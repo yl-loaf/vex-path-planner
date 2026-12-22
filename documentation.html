@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261222.k2" />
+  <link rel="stylesheet" href="style.css?v=20261222.k3" />
   <script>
     (function () {
       try {
@@ -644,36 +644,27 @@
         <div class="docs-sidebar-group">
           <div class="docs-sidebar-title">3. PROS C++ IDE &amp; Build</div>
           <a href="#section-ide-sync" class="docs-sidebar-link">Blocks and C++</a>
-          <a href="#section-ide-crossfile" class="docs-sidebar-link">Multi-File Symbol Indexing</a>
           <a href="#section-ide-compilation" class="docs-sidebar-link">Checking and building</a>
         </div>
 
         <div class="docs-sidebar-group">
           <div class="docs-sidebar-title">4. Hardware &amp; V5 Brain</div>
           <a href="#section-hardware-serial" class="docs-sidebar-link">Web Serial CDC Link</a>
-          <a href="#section-hardware-flasher" class="docs-sidebar-link">8-Slot Brain Flasher</a>
-          <a href="#section-hardware-telemetry" class="docs-sidebar-link">Live Telemetry &amp; Diagnostics</a>
         </div>
 
         <div class="docs-sidebar-group">
           <div class="docs-sidebar-title">5. Motion Profiling &amp; PID</div>
           <a href="#section-pid-tuning" class="docs-sidebar-link">PID Gains (kP, kI, kD)</a>
-          <a href="#section-pid-dyno" class="docs-sidebar-link">Drivetrain Dyno &amp; Gear Ratios</a>
-          <a href="#section-pid-exit" class="docs-sidebar-link">Exit Conditions &amp; Settle Timeout</a>
         </div>
 
         <div class="docs-sidebar-group">
           <div class="docs-sidebar-title">6. Team Collab &amp; Security</div>
-          <a href="#section-collab-realtime" class="docs-sidebar-link">Live Collaborative Editing</a>
-          <a href="#section-collab-otp" class="docs-sidebar-link">5-Min Rolling OTP Security</a>
-          <a href="#section-collab-hex" class="docs-sidebar-link">6-Digit Hex Challenge Invites</a>
-          <a href="#section-collab-admin" class="docs-sidebar-link">Admin &amp; Member Permissions</a>
+          <a href="#section-collab-realtime" class="docs-sidebar-link">Teams, Sign-In &amp; Roles</a>
         </div>
 
         <div class="docs-sidebar-group">
           <div class="docs-sidebar-title">7. Match Replay &amp; Logs</div>
           <a href="#section-replay-logs" class="docs-sidebar-link">Brain CSV Odometry Replay</a>
-          <a href="#section-replay-deviation" class="docs-sidebar-link">Deviation Heatmaps &amp; Slip</a>
         </div>
 
         <div class="docs-sidebar-group">
@@ -1475,8 +1466,9 @@ mogoClamp.<span class="code-fn">set_value</span>(<span class="code-kw">true</spa
           Up to 10 people can edit a team's routines at once. Everyone sees the others' cursors and changes.
         </p>
         <ul>
-          <li><strong>Joining with a code:</strong> you need the team code and the six-digit join code from a teammate's Team page. The join code changes every 5 minutes.</li>
-          <li><strong>Joining by invite:</strong> an admin enters your email and sends you a code. When you open the Team page with that email, you pick the code from three.</li>
+          <li><strong>Signing in:</strong> teams need a Google account. Only people in a team can open its routines.</li>
+          <li><strong>Joining with a code:</strong> a teammate can copy the join code from the top of their Team page. It works for 7 days. An admin can replace it at any time, and it changes when someone is removed.</li>
+          <li><strong>Joining by invitation:</strong> an admin enters the email of your Google account. Sign in on the Team page with that account to accept.</li>
           <li><strong>Roles:</strong> owners and admins choose who is an admin and who can edit code. Everyone else can suggest changes.</li>
         </ul>
       </section>
@@ -1668,13 +1660,13 @@ mogoClamp.<span class="code-fn">set_value</span>(<span class="code-kw">true</spa
   </footer>
 
   <!-- Scripts -->
-  <script src="version.js?v=20261222.k2"></script>
+  <script src="version.js?v=20261222.k3"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <script src="firebase-config.js"></script>
   <script src="analytics-tracker.js"></script>
-  <script src="theme.js?v=20261222.k2"></script>
+  <script src="theme.js?v=20261222.k3"></script>
   <script>
     document.addEventListener("DOMContentLoaded", () => {
       // 1. Display Current App Build Version

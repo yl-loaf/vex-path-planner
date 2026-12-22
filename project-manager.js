@@ -1772,9 +1772,9 @@
         card.innerHTML = `
           <div class="version-item-top">
             <span class="version-source-pill ${sourceClass}">${sourceName}</span>
-            <span class="version-date">${v.dateStr}</span>
+            <span class="version-date">${String(v.dateStr || "").replace(/</g, "&lt;")}</span>
           </div>
-          <div class="version-item-label">${v.label || 'Saved Version'}</div>
+          <div class="version-item-label">${String(v.label || 'Saved Version').replace(/</g, '&lt;')}</div>
           ${authorLine}
           <div class="version-item-footer">
             <span>${v.linesCount} lines · ${(v.sizeBytes / 1024).toFixed(1)} KB</span>
@@ -3464,20 +3464,17 @@
         return false;
       }
       if (!this.project) return false;
-      let user = null;
-      if (typeof firebase !== "undefined" && firebase.auth && firebase.auth().currentUser) {
-        user = firebase.auth().currentUser;
-      }
-      let savedUser = null;
-      try {
-        const raw = localStorage.getItem("lemlib_saved_google_user");
-        if (raw) savedUser = JSON.parse(raw);
-      } catch (_) {}
-      const uid = (user && user.uid) || (savedUser && savedUser.uid) || "";
-      const email = (user && user.email) || (savedUser && savedUser.email) || localStorage.getItem("lemlib_saved_google_email") || "";
+      const user = window.currentGoogleUser();
+      const uid = user?.uid || "";
+      const email = user?.email || "";
 
       if (!uid && !email) {
-        throw new Error("You must be signed in with Google to sync project to cloud");
+        throw new Error("Sign in with Google first to save to your account.");
+      }
+      // Never overwrite an account's project before deciding which copy to keep
+      if (!window.LocalWork.isOwnedBy(uid)) {
+        await this.loadFromCloud(false);
+        if (!window.LocalWork.isOwnedBy(uid)) return false;
       }
 
       // Check if full sync is required (e.g. newly imported or forced)
@@ -3548,7 +3545,7 @@
         const srvUrl = getApiUrl("/api/project");
         if (srvUrl) {
           const payloadProject = { ...this.project, versions: this.versions || {} };
-          const resp = await fetch(srvUrl, {
+          const resp = await window.apiFetch(srvUrl, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -3641,46 +3638,79 @@
       return true;
     }
 
-    async loadFromCloud(force = false) {
+    // True when this browser holds something the user made. isDefaultProject() can't tell, because opening
+    // the planner already rewrites src/autons.cpp.
+    hasOwnWork() {
+      if (!this.project) return false;
+      if (!this.hasOnlyStarterFiles()) return true;
+      if (!this._routinesBelongToPlanner()) return true;
+      let saved = {};
+      try { saved = JSON.parse(localStorage.getItem("vex-lemlib-path-v1")) || {}; } catch (_) {}
+      if (saved.edited !== undefined) return saved.edited;
+      // Saved by an older version, which didn't record edits
+      const starter = ["Red Rush Auton:6", "Blue Solo Awp:5", "Skills Auton:5"];
+      return (saved.paths || []).some((p) => p?.actions?.length > 0 && !starter.includes(`${p.name}:${p.actions.length}`));
+    }
+
+    // Saves everything in this browser as one file that Import can open again
+    downloadBackup() {
+      const data = { name: this.project?.name || "project", files: this.project?.files || {}, paths: this._plannerPaths() };
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+      a.download = `${String(data.name).replace(/[^\w-]+/g, "_")}-backup.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    // Replaces the account's copy with the project and routines in this browser
+    async _keepLocalWork(uid) {
+      window.LocalWork.claim(uid);
+      if (!this.hasOwnWork()) return;
+      await this.saveToCloud(null, false);
+      if (!this._plannerPaths().length) return;
+      const { paths, activePathId, bot } = JSON.parse(localStorage.getItem("vex-lemlib-path-v1"));
+      const pathPayload = { version: 2, paths, activePathId, bot: bot || {}, updatedAt: new Date().toISOString() };
+      const url = getApiUrl("/api/project");
+      if (url) {
+        await window.apiFetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ project: this.project, pathPayload })
+        }).catch(() => {});
+      }
+      if (firebase.firestore) {
+        await firebase.firestore().collection("users").doc(uid).collection("data").doc("path").set(pathPayload)
+          .catch((err) => console.warn("[ProjectManager] Couldn't save routines to the account:", err));
+      }
+    }
+
+    // Pages ask for this from several places at once, so they share one load
+    loadFromCloud(force = false) {
+      if (!this._cloudLoad) {
+        this._cloudLoad = this._loadFromCloud(force).finally(() => { this._cloudLoad = null; });
+      }
+      return this._cloudLoad;
+    }
+
+    async _loadFromCloud(force) {
       // Ensure IndexedDB local project hydration completes before evaluating precedence
       await this.whenReady().catch(() => {});
-      let user = null;
-      if (typeof firebase !== "undefined" && firebase.auth && firebase.auth().currentUser) {
-        user = firebase.auth().currentUser;
-      }
-      let savedUser = null;
-      try {
-        const raw = localStorage.getItem("lemlib_saved_google_user");
-        if (raw) savedUser = JSON.parse(raw);
-      } catch (_) {}
-      const uid = (user && user.uid) || (savedUser && savedUser.uid) || "";
-      const email = (user && user.email) || (savedUser && savedUser.email) || localStorage.getItem("lemlib_saved_google_email") || "";
+      const user = window.currentGoogleUser();
+      const uid = user?.uid || "";
+      const email = user?.email || "";
 
-      if (!uid && !email) {
-        throw new Error("You must be signed in with Google to load project from cloud");
+      if (!uid) {
+        if (force) throw new Error("Sign in with Google first to open the project in your account.");
+        return null;
       }
 
-      const isJustLoggedIn = (typeof sessionStorage !== "undefined" && sessionStorage.getItem("lemlib_just_logged_in") === "true");
-      if (isJustLoggedIn) {
-        console.log("[ProjectManager] User just logged in. Deleting local copy and forcing cloud sync.");
-        try {
-          localStorage.removeItem(STORAGE_KEY_PROJECT);
-          localStorage.removeItem(STORAGE_KEY_PROJECT_DIRTY);
-          await idbDelete(IDB_PROJECT_KEY);
-        } catch (e) {
-          console.warn("Error deleting local copy during login:", e);
-        }
-        force = true;
-        if (typeof sessionStorage !== "undefined") {
-          sessionStorage.removeItem("lemlib_just_logged_in");
-        }
-        this.project = null;
-        this.isDirty = false;
-        this.changedFiles.clear();
-      }
+      const owner = window.LocalWork.owner();
+      const isOtherAccount = Boolean(owner) && owner !== uid;
+      const isFirstSignIn = !owner;
 
       let candidateData = null;
       let candidateSource = "";
+      this._accountUnreachable = false;
 
       // Helper to check if a loaded data is default template
       const checkCandidateDefault = (cand) => {
@@ -3704,7 +3734,7 @@
         if (email) params.set("email", email);
         const srvUrl = getApiUrl(`/api/project?${params.toString()}`);
         if (srvUrl) {
-          const resp = await fetch(srvUrl);
+          const resp = await window.apiFetch(srvUrl);
           if (resp.ok) {
             const json = await resp.json();
             if (json.exists && json.project) {
@@ -3785,13 +3815,17 @@
           }
         } catch (fsErr) {
           console.warn("[ProjectManager] Firestore project load check warning:", fsErr);
+          this._accountUnreachable = true;
         }
       }
 
       if (!candidateData) {
-        if (isJustLoggedIn) {
-          console.log("[ProjectManager] No cloud project found for newly logged in user. Starting with clean default project.");
+        if (this._accountUnreachable) return null;
+        if (isFirstSignIn) {
+          await this._keepLocalWork(uid);
+        } else if (isOtherAccount) {
           this.initDefaultProject();
+          window.LocalWork.claim(uid);
           await this.saveLocal(false);
           this.notifyListeners("load");
           return this.project;
@@ -3813,11 +3847,22 @@
 
       const cloudTime = Number(candidateData.updatedAt) || 0;
       const localTime = Number(this.project?.updatedAt) || 0;
-      const isLocalDefault = this.isDefaultProject();
+      const isLocalDefault = this.isDefaultProject() || !this.hasOwnWork();
       const isCloudDefault = checkCandidateDefault(candidateData);
 
       // Precedence decisions on final load selection
-      if (!force) {
+      if (isFirstSignIn && this.hasOwnWork()) {
+        const same = JSON.stringify(this.project?.files || {}) === JSON.stringify(filesMap);
+        const keepLocal = isCloudDefault || (!same && confirm(
+          `Your account already has a saved project, "${candidateData.name || "Untitled"}", and this browser has one too.\n\n` +
+          "OK: keep this browser's project and replace the one in your account.\n" +
+          "Cancel: open the one in your account. This browser's project is downloaded as a file first."));
+        if (keepLocal) {
+          await this._keepLocalWork(uid);
+          return null;
+        }
+        if (!same) this.downloadBackup();
+      } else if (!force && !isFirstSignIn && !isOtherAccount) {
         if (isLocalDefault) {
           // Local is default (lowest precedence) -> load cloud
           console.log("[ProjectManager] Local workspace is default (lowest precedence). Loading cloud project.");
@@ -3835,6 +3880,7 @@
       const detectedCloudLib = normalizeLibId(candidateData.library || this.detectLibraryForFiles(filesMap));
       const selectorMeta = candidateData.autonSelector || this.detectAutonSelectorInfo(filesMap);
 
+      window.LocalWork.claim(uid);
       this.project = {
         name: candidateData.name || "Override_LemLib_Bot",
         library: detectedCloudLib,

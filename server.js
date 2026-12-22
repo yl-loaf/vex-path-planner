@@ -4,6 +4,8 @@ import fs from 'fs';
 import { fileURLToPath } from 'url';
 import crypto from 'crypto';
 import JSZip from 'jszip';
+import { initializeApp } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -30,6 +32,59 @@ app.use((req, res, next) => {
 
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
+
+// ============================================================================
+// SIGN-IN
+// The browser sends its Firebase ID token with every request for personal or
+// team data. Who the user is comes only from that verified token; a uid or email
+// in the request itself is discarded.
+// ============================================================================
+const AUTH_EMULATOR = process.env.FIREBASE_AUTH_EMULATOR_HOST;
+if (AUTH_EMULATOR) {
+  // With this set, firebase-admin accepts unsigned tokens, so it must never reach a public server.
+  if (process.env.NODE_ENV === 'production' || !/^(127\.0\.0\.1|localhost):\d+$/.test(AUTH_EMULATOR)) {
+    console.error('FIREBASE_AUTH_EMULATOR_HOST turns off sign-in checks and is only for local tests. Refusing to start.');
+    process.exit(1);
+  }
+  console.warn('[Auth] Using the local Auth emulator. Sign-in tokens are NOT verified.');
+}
+// Verifying tokens needs only the project id, not a service-account key.
+const firebaseAuth = getAuth(initializeApp({ projectId: process.env.FIREBASE_PROJECT_ID || 'vex-path-planner' }));
+
+async function requireUser(req, res, next) {
+  const token = /^Bearer (.+)$/i.exec(req.get('authorization') || '')?.[1];
+  if (!token) {
+    return res.status(401).json({ error: 'Sign in to continue.', code: 'SIGN_IN_REQUIRED' });
+  }
+  let claims;
+  try {
+    claims = await firebaseAuth.verifyIdToken(token);
+  } catch (err) {
+    if (err.code === 'auth/internal-error' || /Error fetching public keys|Error while making request/i.test(err.message || '')) {
+      console.error('[Auth] Could not check a sign-in token:', err.message);
+      return res.status(503).json({ error: "Couldn't check your sign-in. Try again in a moment.", code: 'AUTH_UNAVAILABLE' });
+    }
+    return res.status(401).json({ error: 'Your sign-in has expired. Sign in again.', code: 'SIGN_IN_REQUIRED' });
+  }
+  const email = claims.email && claims.email_verified ? claims.email.trim().toLowerCase() : '';
+  req.user = { uid: claims.uid, email };
+  for (const source of [req.body, req.query]) {
+    if (source && typeof source === 'object') {
+      source.uid = claims.uid;
+      source.email = email;
+    }
+  }
+  next();
+}
+
+// Team membership is by email, so anonymous visitors and unconfirmed addresses stop here.
+function requireVerifiedEmail(req, res, next) {
+  if (req.user.email) return next();
+  res.status(403).json({ error: 'Sign in with Google to use teams.', code: 'SIGN_IN_REQUIRED' });
+}
+
+app.use(['/api/project', '/api/session'], requireUser);
+app.use(['/api/team', '/vex-path-planner/api/team'], requireUser, requireVerifiedEmail);
 
 // Cloud Project Storage Store for cross-device sync
 const projectsDir = path.join(__dirname, 'data', 'projects');
@@ -191,10 +246,7 @@ function getTeam(teamId) {
     const fp = getTeamFilePath(teamId);
     if (fs.existsSync(fp)) {
       const team = JSON.parse(fs.readFileSync(fp, 'utf8'));
-      if (team && !team.joinSecret) {
-        team.joinSecret = crypto.randomBytes(16).toString('hex');
-        saveTeam(team);
-      }
+      if (team && upgradeTeam(team)) saveTeam(team);
       return team;
     }
   } catch (e) {
@@ -232,41 +284,48 @@ function deleteTeam(teamId) {
 }
 
 // ----------------------------------------------------------------------------
-// 5-Minute Constantly Changing Join OTP Engine
+// Join codes: random, valid for a week, and replaced when someone is removed
 // ----------------------------------------------------------------------------
-function getTeamJoinOtp(team, timestamp = Date.now()) {
-  if (!team) return '000000';
-  const secret = team.joinSecret || (String(team.teamId) + '_' + String(team.teamCode || 'VEX') + '_otp_secret');
-  // 5-minute rolling time window (300,000 ms)
-  const windowIndex = Math.floor(timestamp / (5 * 60 * 1000));
-  const hmac = crypto.createHmac('sha256', secret).update(String(windowIndex)).digest('hex');
-  // Generate a distinct 6-digit numeric OTP (100000 - 999999)
-  const num = (parseInt(hmac.substring(0, 8), 16) % 900000) + 100000;
-  return String(num);
+const CODE_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
+const INVITE_LIFETIME_MS = 14 * 24 * 60 * 60 * 1000;
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+function cleanJoinCode(text) {
+  const chars = String(text || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return chars.length === 10 ? chars.slice(0, 5) + '-' + chars.slice(5) : '';
 }
 
-function verifyTeamJoinOtp(team, otpCandidate) {
-  if (!team || !otpCandidate) return false;
-  const clean = String(otpCandidate).replace(/\s+/g, '').trim();
-  const now = Date.now();
-  // Check current window and previous window (grace period for rollover)
-  const currentOtp = getTeamJoinOtp(team, now);
-  const prevOtp = getTeamJoinOtp(team, now - 5 * 60 * 1000);
-  return clean === currentOtp || clean === prevOtp;
+function renewJoinCode(team) {
+  const chars = Array.from({ length: 10 }, () => CODE_CHARS[crypto.randomInt(CODE_CHARS.length)]).join('');
+  team.joinCode = cleanJoinCode(chars);
+  team.joinCodeExpiresAt = Date.now() + CODE_LIFETIME_MS;
 }
 
-function getTeamOtpInfo(team) {
-  const now = Date.now();
-  const windowMs = 5 * 60 * 1000;
-  const currentOtp = getTeamJoinOtp(team, now);
-  const remainingMs = windowMs - (now % windowMs);
-  const remainingSeconds = Math.max(1, Math.floor(remainingMs / 1000));
-  return {
-    otp: currentOtp,
-    remainingSeconds,
-    expiresAt: now + remainingMs,
-    intervalSeconds: 300
-  };
+// Teams saved by older versions had a 3-digit code and a shared secret. Returns true if anything changed.
+function upgradeTeam(team) {
+  if (team.joinCode && !team.joinSecret && !team.teamCode) return false;
+  delete team.joinSecret;
+  delete team.teamCode;
+  delete team.otpInfo;
+  team.invites = (team.invites || []).filter(i => i.expiresAt && !i.correctHex);
+  if (!team.joinCode) renewJoinCode(team);
+  return true;
+}
+
+function findTeamByJoinCode(text) {
+  const code = cleanJoinCode(text);
+  if (!code) return null;
+  return listTeams().find(t => t.joinCode === code && t.joinCodeExpiresAt > Date.now()) || null;
+}
+
+// Roles someone can pick for themselves. "Admin" is left out because it grants access.
+const JOIN_ROLES = ['Programmer', 'Builder', 'Driver', 'Strategist', 'Scout', 'Coach', 'Member'];
+function joinRole(role, fallback) {
+  return JOIN_ROLES.includes(role) ? role : fallback;
+}
+
+function safePhotoUrl(url) {
+  return /^https:\/\/[^"'<> ]*$/.test(url || '') ? url : '';
 }
 
 function listTeams() {
@@ -287,68 +346,55 @@ function listTeams() {
   return teams;
 }
 
-// Three random digits only give 900 codes, so check that a new one is free.
-function generateTeamCode() {
-  const taken = new Set(listTeams().map(t => String(t.teamCode || '').toUpperCase()));
-  for (let i = 0; i < 200; i++) {
-    const code = 'VEX-' + crypto.randomInt(100, 1000);
-    if (!taken.has(code)) return code;
-  }
-  let code;
-  do { code = 'VEX-' + crypto.randomInt(10000, 100000); } while (taken.has(code));
-  return code;
-}
-
 function isTeamMember(team, email) {
   const norm = String(email || '').trim().toLowerCase();
   return Boolean(norm) && (team.members || []).some(m => String(m.email || '').trim().toLowerCase() === norm);
 }
 
-function findTeamByOtp(otpCandidate) {
-  if (!otpCandidate) return null;
-  const clean = String(otpCandidate).replace(/\s+/g, '').trim();
-  try {
-    const files = fs.readdirSync(teamsDir);
-    for (const f of files) {
-      if (f.startsWith('team_') && f.endsWith('.json')) {
-        try {
-          const raw = fs.readFileSync(path.join(teamsDir, f), 'utf8');
-          const data = JSON.parse(raw);
-          if (data && verifyTeamJoinOtp(data, clean)) {
-            return data;
-          }
-        } catch (_) {}
-      }
-    }
-  } catch (e) {
-    console.error('Error scanning teams by OTP:', e);
-  }
-  return null;
+function isTeamAdmin(team, email) {
+  const norm = String(email || '').trim().toLowerCase();
+  if (!norm) return false;
+  if (String(team.ownerEmail || '').trim().toLowerCase() === norm) return true;
+  const m = (team.members || []).find(x => String(x.email || '').trim().toLowerCase() === norm);
+  return Boolean(m && (m.isAdmin || m.isOwner || m.role === 'Admin'));
 }
 
-function findTeamByCode(code) {
-  if (!code) return null;
-  const cleanCode = String(code).trim().toUpperCase();
-  try {
-    const files = fs.readdirSync(teamsDir);
-    for (const f of files) {
-      if (f.startsWith('team_') && f.endsWith('.json')) {
-        try {
-          const raw = fs.readFileSync(path.join(teamsDir, f), 'utf8');
-          const data = JSON.parse(raw);
-          if (data && String(data.teamCode || '').toUpperCase() === cleanCode) {
-            return data;
-          }
-          if (data && String(data.teamId || '').toLowerCase() === cleanCode.toLowerCase()) {
-            return data;
-          }
-        } catch (_) {}
-      }
-    }
-  } catch (e) {
-    console.error('Error scanning teams by code:', e);
+// Ends the live connection of someone who is no longer in the team
+function dropFromTeamRoom(teamId, email) {
+  const norm = String(email || '').trim().toLowerCase();
+  teamPresences.get(teamId)?.delete(norm);
+  const room = teamRooms.get(teamId) || new Set();
+  for (const client of [...room]) {
+    if (client.userEmail !== norm) continue;
+    // Out of the room first: writing to an ended response would crash the server
+    room.delete(client);
+    client.end();
   }
-  return null;
+}
+
+// Takes someone out of a team, passing ownership on, or deletes the team if they were the last one.
+function removeFromTeam(teamId, email) {
+  const norm = String(email).trim().toLowerCase();
+  removeUserTeamMapping(norm);
+  const team = getTeam(teamId);
+  if (!team) return null;
+  const removed = team.members.find(m => m.email.toLowerCase() === norm);
+  team.members = team.members.filter(m => m.email.toLowerCase() !== norm);
+  if (team.members.length === 0) {
+    dropFromTeamRoom(teamId, norm);
+    deleteTeam(teamId);
+    return { team: null, removed };
+  }
+  if ((team.ownerEmail || '').toLowerCase() === norm) {
+    const heir = team.members.find(m => m.isAdmin) || team.members[0];
+    heir.isOwner = true;
+    heir.isAdmin = true;
+    team.ownerEmail = heir.email;
+  }
+  team.updatedAt = Date.now();
+  saveTeam(team);
+  dropFromTeamRoom(teamId, norm);
+  return { team, removed };
 }
 
 // In-Memory Real-Time Rooms for Live Cursor & SSE Synchronization
@@ -586,25 +632,20 @@ app.get('/api/project/status', (req, res) => {
 
 // 1. Get current user's team
 app.get(['/api/team/my-team', '/vex-path-planner/api/team/my-team'], (req, res) => {
-  const { email } = req.query;
-  if (!email || typeof email !== 'string') {
-    return res.status(400).json({ error: 'Missing email parameter' });
-  }
-
+  const { email } = req.user;
   const teamId = findUserTeamId(email);
   if (!teamId) {
     return res.json({ hasTeam: false });
   }
 
   const team = getTeam(teamId);
-  if (!team) {
+  if (!team || !isTeamMember(team, email)) {
     // Stale index reference cleanup
     removeUserTeamMapping(email);
     return res.json({ hasTeam: false });
   }
 
   const pMap = teamPresences.get(team.teamId) || new Map();
-  team.otpInfo = getTeamOtpInfo(team);
   res.json({
     hasTeam: true,
     teamId: team.teamId,
@@ -613,35 +654,19 @@ app.get(['/api/team/my-team', '/vex-path-planner/api/team/my-team'], (req, res) 
   });
 });
 
-// 2. Create a new team (Enforces 1 Gmail = 1 Team rule with seamless self-service overwrite/leave support)
+// 2. Create a new team (one account, one team)
 app.post(['/api/team/create', '/vex-path-planner/api/team/create'], (req, res) => {
-  const { email, displayName, teamName, vexTeamNumber, role, photoURL, projectData, pathsData, leaveExisting, forceRecreate } = req.body || {};
-  if (!email || typeof email !== 'string' || !email.includes('@')) {
-    return res.status(400).json({ error: 'Valid Gmail address is required to register a team' });
-  }
+  const { email, displayName, teamName, vexTeamNumber, role, photoURL, projectData, pathsData, leaveExisting } = req.body || {};
 
   const existingTeamId = findUserTeamId(email);
   if (existingTeamId) {
     const existingTeam = getTeam(existingTeamId);
-    if (existingTeam) {
-      if (leaveExisting || forceRecreate) {
-        // Automatically leave/clean previous team so new team can be registered
-        const norm = email.trim().toLowerCase();
-        existingTeam.members = (existingTeam.members || []).filter(m => m.email.toLowerCase() !== norm);
-        if (existingTeam.members.length === 0) {
-          deleteTeam(existingTeamId);
-        } else {
-          if (existingTeam.ownerEmail && existingTeam.ownerEmail.toLowerCase() === norm) {
-            existingTeam.ownerEmail = existingTeam.members[0].email;
-            existingTeam.members[0].isOwner = true;
-          }
-          existingTeam.updatedAt = Date.now();
-          saveTeam(existingTeam);
-        }
-        removeUserTeamMapping(email);
+    if (existingTeam && isTeamMember(existingTeam, email)) {
+      if (leaveExisting) {
+        removeFromTeam(existingTeamId, email);
       } else {
         return res.status(400).json({
-          error: `This Google account (${email}) already belongs to team "${existingTeam.teamName}". Each Gmail account can belong to only 1 team at a time. Please leave your current team first or choose to overwrite it.`,
+          error: `This Google account (${email}) already belongs to team "${existingTeam.teamName}". An account can be in one team at a time, so leave that team first.`,
           code: 'ALREADY_IN_TEAM',
           currentTeamId: existingTeam.teamId,
           currentTeamName: existingTeam.teamName
@@ -654,10 +679,8 @@ app.post(['/api/team/create', '/vex-path-planner/api/team/create'], (req, res) =
   }
 
   const teamId = 'team_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 7);
-  // Friendly team code (e.g. VEX-742)
-  const teamCode = generateTeamCode();
   const now = Date.now();
-  const userRole = role || 'Programmer';
+  const userRole = joinRole(role, 'Programmer');
   const userDisp = (displayName && String(displayName).trim()) || email.split('@')[0];
 
   const initialMember = {
@@ -666,8 +689,9 @@ app.post(['/api/team/create', '/vex-path-planner/api/team/create'], (req, res) =
     role: userRole,
     color: getRoleColor(userRole),
     joinedAt: now,
-    photoURL: photoURL || '',
-    isOwner: true
+    photoURL: safePhotoUrl(photoURL),
+    isOwner: true,
+    isAdmin: true
   };
 
   const initialSnapshot = {
@@ -704,8 +728,6 @@ app.post(['/api/team/create', '/vex-path-planner/api/team/create'], (req, res) =
 
   const newTeam = {
     teamId,
-    teamCode,
-    joinSecret: crypto.randomBytes(16).toString('hex'),
     teamName: (teamName && String(teamName).trim()) || 'VEX Override Team',
     vexTeamNumber: (vexTeamNumber && String(vexTeamNumber).trim().toUpperCase()) || '99999X',
     ownerEmail: email.trim().toLowerCase(),
@@ -747,103 +769,35 @@ app.post(['/api/team/create', '/vex-path-planner/api/team/create'], (req, res) =
     ]
   };
 
+  renewJoinCode(newTeam);
   saveTeam(newTeam);
   setUserTeamMapping(email, teamId);
 
-  console.log(`[TeamCollab] Created team "${newTeam.teamName}" (${newTeam.teamCode}) for ${email}`);
-  newTeam.otpInfo = getTeamOtpInfo(newTeam);
+  console.log(`[TeamCollab] Created team "${newTeam.teamName}" for ${email}`);
   res.json({ success: true, team: newTeam });
 });
 
-// 2.5 Get current live 5-minute rolling OTP for team authorization
-app.get(['/api/team/otp', '/vex-path-planner/api/team/otp'], (req, res) => {
-  const { teamId, email } = req.query || {};
-  if (!teamId) {
-    return res.status(400).json({ error: 'Missing teamId parameter' });
+// 2.5 Replace the join code (admins only)
+app.post(['/api/team/renew-code', '/vex-path-planner/api/team/renew-code'], (req, res) => {
+  const team = getTeam(req.body.teamId || '');
+  if (!team) return res.status(404).json({ error: 'Team not found' });
+  if (!isTeamAdmin(team, req.user.email)) {
+    return res.status(403).json({ error: 'Only team admins can change the join code.' });
   }
-  const team = getTeam(teamId);
-  if (!team) {
-    return res.status(404).json({ error: 'Team not found' });
-  }
-  if (!isTeamMember(team, email)) {
-    return res.status(403).json({ error: 'Only team members can view the join code' });
-  }
-  res.json({
-    success: true,
-    teamId: team.teamId,
-    teamCode: team.teamCode,
-    ...getTeamOtpInfo(team)
-  });
+  renewJoinCode(team);
+  team.updatedAt = Date.now();
+  saveTeam(team);
+  broadcastToTeam(team.teamId, 'sync', { changeSummary: 'Changed the join code' });
+  res.json({ success: true, team });
 });
 
-// 2.7 Get available teams looking for teammates (supports testing & open collaboration)
-app.get(['/api/team/available', '/vex-path-planner/api/team/available'], (req, res) => {
-  try {
-    const files = fs.readdirSync(teamsDir);
-    const teams = [];
-    for (const f of files) {
-      if (f.startsWith('team_') && f.endsWith('.json')) {
-        try {
-          const raw = fs.readFileSync(path.join(teamsDir, f), 'utf8');
-          const data = JSON.parse(raw);
-          if (data && data.teamId && data.teamCode) {
-            teams.push({
-              teamId: data.teamId,
-              teamName: data.teamName || 'VEX Team Workspace',
-              vexTeamNumber: data.vexTeamNumber || 'VEX',
-              teamCode: data.teamCode,
-              memberCount: (data.members || []).length,
-              ownerEmail: data.ownerEmail ? data.ownerEmail.replace(/(?<=.{3}).(?=.*@)/g, '*') : '',
-              createdAt: data.createdAt
-            });
-          }
-        } catch (_) {}
-      }
-    }
-    // Sort recently created/active first
-    teams.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-    res.json({ success: true, teams });
-  } catch (err) {
-    console.error('Error fetching available teams:', err);
-    res.status(500).json({ error: 'Failed to load available teams' });
-  }
-});
-
-// 3. Join an existing team by Team Code & 5-minute OTP (Enforces 1 Gmail = 1 Team rule)
+// 3. Join an existing team with its join code (one account, one team)
 app.post(['/api/team/join', '/vex-path-planner/api/team/join'], (req, res) => {
-  const { email, displayName, teamCode, otp, role, photoURL } = req.body || {};
-  if (!email || !email.includes('@')) {
-    return res.status(400).json({ error: 'Valid Gmail address is required to join a team' });
-  }
-  if (!teamCode || !String(teamCode).trim()) {
-    return res.status(400).json({ error: 'Team Code is required (e.g. VEX-742)' });
-  }
-
-  const clean = cleanEmailKey(email);
-  const userTeams = getUserTeamsIndex();
-
-  let team = findTeamByCode(teamCode);
-  if (!team && otp) {
-    team = findTeamByCode(otp);
-  }
+  const { email, displayName, joinCode, role, photoURL } = req.body || {};
+  const team = findTeamByJoinCode(joinCode);
   if (!team) {
-    team = findTeamByOtp(otp || teamCode);
-  }
-  if (!team) {
-    return res.status(404).json({ error: `Team with code "${teamCode}" not found. Please verify the 6-character code with your teammate.` });
-  }
-
-  // Enforce 5-Minute Constantly Changing OTP requirement
-  const rawOtp = String(otp || (teamCode && /^\d{6}$/.test(String(teamCode).trim()) ? teamCode : '')).trim();
-  if (!rawOtp) {
-    return res.status(400).json({
-      error: `Security Authorization Required: You must enter the live 5-minute Join OTP code. Ask an active teammate on team "${team.teamName}" for the code displayed on their workspace.`
-    });
-  }
-
-  if (!verifyTeamJoinOtp(team, rawOtp)) {
-    return res.status(403).json({
-      error: `Invalid or expired Join OTP for team "${team.teamName}". Join codes rotate every 5 minutes for security. Please request the current live OTP from an active teammate.`
+    return res.status(404).json({
+      error: "That join code isn't valid. It may have expired or been replaced, so ask a teammate for the current one."
     });
   }
 
@@ -851,32 +805,19 @@ app.post(['/api/team/join', '/vex-path-planner/api/team/join'], (req, res) => {
   const existingTeamId = findUserTeamId(email);
   if (existingTeamId && existingTeamId !== team.teamId) {
     const existingTeam = getTeam(existingTeamId);
-    if (req.body && req.body.leaveExisting) {
-      if (existingTeam) {
-        existingTeam.members = (existingTeam.members || []).filter(m => m.email.toLowerCase() !== email.trim().toLowerCase());
-        if (existingTeam.members.length === 0) {
-          deleteTeam(existingTeamId);
-        } else {
-          if (existingTeam.ownerEmail && existingTeam.ownerEmail.toLowerCase() === email.trim().toLowerCase()) {
-            existingTeam.ownerEmail = existingTeam.members[0].email;
-            existingTeam.members[0].isOwner = true;
-          }
-          existingTeam.updatedAt = Date.now();
-          saveTeam(existingTeam);
-        }
-      }
-      removeUserTeamMapping(email);
-    } else {
+    if (req.body.leaveExisting) {
+      removeFromTeam(existingTeamId, email);
+    } else if (existingTeam && isTeamMember(existingTeam, email)) {
       return res.status(400).json({
-        error: `This Google account (${email}) already belongs to team "${existingTeam?.teamName || existingTeamId}". A Google account can only belong to 1 team at a time. Please leave your current team before joining a new one.`,
+        error: `This Google account (${email}) already belongs to team "${existingTeam.teamName}". An account can be in one team at a time, so leave that team first.`,
         code: 'ALREADY_IN_TEAM',
         currentTeamId: existingTeamId,
-        currentTeamName: existingTeam?.teamName
+        currentTeamName: existingTeam.teamName
       });
     }
   }
 
-  const userRole = role || 'Driver';
+  const userRole = joinRole(role, 'Driver');
   const userDisp = (displayName && String(displayName).trim()) || email.split('@')[0];
   const userEmailNorm = email.trim().toLowerCase();
   const now = Date.now();
@@ -890,8 +831,9 @@ app.post(['/api/team/join', '/vex-path-planner/api/team/join'], (req, res) => {
       role: userRole,
       color: getRoleColor(userRole),
       joinedAt: now,
-      photoURL: photoURL || '',
-      isOwner: false
+      photoURL: safePhotoUrl(photoURL),
+      isOwner: false,
+      isAdmin: false
     };
     team.members.push(member);
 
@@ -919,40 +861,24 @@ app.post(['/api/team/join', '/vex-path-planner/api/team/join'], (req, res) => {
 
   setUserTeamMapping(email, team.teamId);
 
-  console.log(`[TeamCollab] User ${email} joined team "${team.teamName}" (${team.teamCode}) as ${userRole}`);
-  team.otpInfo = getTeamOtpInfo(team);
+  console.log(`[TeamCollab] User ${email} joined team "${team.teamName}" as ${userRole}`);
   res.json({ success: true, team });
 });
 
 // 4. Leave team
 app.post(['/api/team/leave', '/vex-path-planner/api/team/leave'], (req, res) => {
-  const { email, teamId } = req.body || {};
-  if (!email) {
-    return res.status(400).json({ error: 'Missing email' });
-  }
-
-  // The index is authoritative; a stale teamId from the client must not win.
-  const targetTeamId = findUserTeamId(email) || teamId;
+  const { email } = req.user;
+  const targetTeamId = findUserTeamId(email);
   if (!targetTeamId) {
-    removeUserTeamMapping(email);
     return res.json({ success: true, message: 'User was not in any team' });
   }
 
-  removeUserTeamMapping(email);
-
-  const team = getTeam(targetTeamId);
-  if (team) {
-    const userEmailNorm = email.trim().toLowerCase();
-    const removedMember = team.members.find(m => m.email.toLowerCase() === userEmailNorm);
-    team.members = team.members.filter(m => m.email.toLowerCase() !== userEmailNorm);
-
-    if (team.members.length > 0) {
-      if (removedMember && removedMember.isOwner) {
-        team.members[0].isOwner = true;
-        team.ownerEmail = team.members[0].email;
-      }
-      const now = Date.now();
-      team.versionHistory.unshift({
+  const result = removeFromTeam(targetTeamId, email);
+  if (result && result.team) {
+    const { team, removed: removedMember } = result;
+    const userEmailNorm = email;
+    const now = Date.now();
+    team.versionHistory.unshift({
         id: 'v_' + now + '_leave',
         timestamp: now,
         dateStr: new Date(now).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) + ' · ' + new Date(now).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
@@ -963,14 +889,11 @@ app.post(['/api/team/leave', '/vex-path-planner/api/team/leave'], (req, res) => 
         actionSummary: `${removedMember?.displayName || email} left the team`,
         editType: 'member_leave',
         snapshot: null
-      });
-      if (team.versionHistory.length > 500) team.versionHistory.length = 500;
-      team.updatedAt = now;
-      saveTeam(team);
-      broadcastToTeam(targetTeamId, 'member_left', { email: userEmailNorm, team });
-    } else {
-      deleteTeam(targetTeamId);
-    }
+    });
+    if (team.versionHistory.length > 500) team.versionHistory.length = 500;
+    team.updatedAt = now;
+    saveTeam(team);
+    broadcastToTeam(targetTeamId, 'member_left', { email: userEmailNorm, team });
   }
 
   console.log(`[TeamCollab] User ${email} left team ${targetTeamId}`);
@@ -978,14 +901,15 @@ app.post(['/api/team/leave', '/vex-path-planner/api/team/leave'], (req, res) => 
 });
 
 // Everything that edits a workspace requires a current member of that team.
-const MEMBER_ONLY = /^(\/vex-path-planner)?\/api\/team\/(sync-edit|sync-progress|presence|import-project|comment\/\w+|strategy\/\w+|version\/restore)$/;
-app.post('*', (req, res, next) => {
-  if (!MEMBER_ONLY.test(req.path)) return next();
-  const { teamId, email } = req.body || {};
-  if (!teamId) return res.status(400).json({ error: 'Missing teamId parameter' });
+// app.use matches like Express routes do (any case, optional trailing slash), so no spelling slips past.
+const MEMBER_ONLY = ['content', 'sync-edit', 'sync-progress', 'presence', 'import-project', 'comment', 'strategy', 'version', 'events', 'data']
+  .flatMap(p => [`/api/team/${p}`, `/vex-path-planner/api/team/${p}`]);
+app.use(MEMBER_ONLY, (req, res, next) => {
+  const teamId = req.method === 'POST' ? req.body?.teamId : req.query.teamId;
+  if (!teamId || typeof teamId !== 'string') return res.status(400).json({ error: 'Missing teamId parameter' });
   const team = getTeam(teamId);
   if (!team) return res.status(404).json({ error: 'Team not found' });
-  if (!isTeamMember(team, email)) {
+  if (!isTeamMember(team, req.user.email)) {
     return res.status(403).json({ error: 'You are not a member of this team' });
   }
   next();
@@ -1001,9 +925,6 @@ app.get(['/api/team/data', '/vex-path-planner/api/team/data'], (req, res) => {
   const team = getTeam(teamId);
   if (!team) {
     return res.status(404).json({ error: 'Team not found' });
-  }
-  if (!isTeamMember(team, req.query.email)) {
-    return res.status(403).json({ error: 'You are not a member of this team' });
   }
 
   const pMap = teamPresences.get(team.teamId) || new Map();
@@ -1042,11 +963,9 @@ app.post(['/api/team/settings', '/vex-path-planner/api/team/settings'], (req, re
   }
 
   const normEmail = email.toLowerCase().trim();
-  const isOwner = (team.ownerEmail && team.ownerEmail.toLowerCase().trim() === normEmail);
   const requester = team.members.find(m => m.email.toLowerCase().trim() === normEmail);
-  const isAdmin = isOwner || Boolean(requester && (requester.isAdmin || requester.role === 'Admin' || requester.isOwner));
 
-  if (!isAdmin) {
+  if (!isTeamAdmin(team, normEmail)) {
     return res.status(403).json({ error: 'Forbidden: Only team admins and the team owner can modify permissions and roles.' });
   }
 
@@ -1112,11 +1031,9 @@ app.post(['/api/team/kick-member', '/vex-path-planner/api/team/kick-member'], (r
   const normEmail = email.toLowerCase().trim();
   const normTarget = targetEmail.toLowerCase().trim();
 
-  const isOwner = (team.ownerEmail && team.ownerEmail.toLowerCase().trim() === normEmail);
   const requester = team.members.find(m => m.email.toLowerCase().trim() === normEmail);
-  const isAdmin = isOwner || Boolean(requester && (requester.isAdmin || requester.role === 'Admin' || requester.isOwner));
 
-  if (!isAdmin) {
+  if (!isTeamAdmin(team, normEmail)) {
     return res.status(403).json({ error: 'Forbidden: Only team admins and the team owner can kick members.' });
   }
 
@@ -1137,6 +1054,9 @@ app.post(['/api/team/kick-member', '/vex-path-planner/api/team/kick-member'], (r
 
   const kicked = team.members.splice(kickedIdx, 1)[0];
   if (findUserTeamId(normTarget) === team.teamId) removeUserTeamMapping(normTarget);
+  // They know the current code and might have an unused invitation
+  renewJoinCode(team);
+  team.invites = (team.invites || []).filter(i => i.targetEmail !== normTarget);
   const now = Date.now();
   team.updatedAt = now;
 
@@ -1163,15 +1083,11 @@ app.post(['/api/team/kick-member', '/vex-path-planner/api/team/kick-member'], (r
     changeSummary: `Kicked ${kicked.displayName || kicked.email} from the team`,
     editType: 'member_kick'
   });
+  dropFromTeamRoom(teamId, normTarget);
   res.json({ success: true, team, kicked });
 });
 
-// Helper for generating 6-digit hexadecimal invite code
-function generate6DigitHex() {
-  return crypto.randomBytes(3).toString('hex').toUpperCase();
-}
-
-// Create 6-digit hex invitation (Admins / Owner only)
+// Invite someone by email (admins only)
 app.post(['/api/team/invite/create', '/vex-path-planner/api/team/invite/create'], (req, res) => {
   const { teamId, email, targetEmail } = req.body || {};
   if (!teamId || !email || !targetEmail) {
@@ -1182,71 +1098,60 @@ app.post(['/api/team/invite/create', '/vex-path-planner/api/team/invite/create']
   if (!team) return res.status(404).json({ error: 'Team not found' });
 
   const normEmail = email.toLowerCase().trim();
-  const isOwner = (team.ownerEmail && team.ownerEmail.toLowerCase().trim() === normEmail);
   const requester = team.members.find(m => m.email.toLowerCase().trim() === normEmail);
-  const isAdmin = isOwner || Boolean(requester && (requester.isAdmin || requester.role === 'Admin' || requester.isOwner));
 
-  if (!isAdmin) {
+  if (!isTeamAdmin(team, normEmail)) {
     return res.status(403).json({ error: 'Only team admins can create invitations.' });
   }
 
   const normTarget = targetEmail.toLowerCase().trim();
-  const correctHex = generate6DigitHex();
-  let fake1 = generate6DigitHex();
-  while (fake1 === correctHex) fake1 = generate6DigitHex();
-  let fake2 = generate6DigitHex();
-  while (fake2 === correctHex || fake2 === fake1) fake2 = generate6DigitHex();
-
-  // Shuffle 3 options
-  const options = [correctHex, fake1, fake2].sort(() => Math.random() - 0.5);
+  if (typeof targetEmail !== 'string' || !/^[^@\s/]+@[^@\s/]+$/.test(normTarget)) {
+    return res.status(400).json({ error: 'Enter a valid email address.' });
+  }
+  if (isTeamMember(team, normTarget)) {
+    return res.status(400).json({ error: `${normTarget} is already in this team.` });
+  }
 
   const invite = {
-    id: 'inv_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 6),
     teamId: team.teamId,
     teamName: team.teamName,
-    teamCode: team.teamCode,
-    correctHex,
-    options,
     targetEmail: normTarget,
     invitedBy: requester?.displayName || normEmail.split('@')[0],
     invitedByEmail: normEmail,
-    status: 'pending',
-    createdAt: Date.now()
+    createdAt: Date.now(),
+    expiresAt: Date.now() + INVITE_LIFETIME_MS
   };
 
   if (!team.invites) team.invites = [];
-  team.invites = team.invites.filter(inv => inv.targetEmail !== normTarget || inv.status !== 'pending');
+  team.invites = team.invites.filter(inv => inv.targetEmail !== normTarget && inv.expiresAt > Date.now());
   team.invites.unshift(invite);
   saveTeam(team);
 
-  res.json({ success: true, invite });
+  res.json({ success: true, invite, invites: team.invites });
 });
 
-// Verify 6-digit hex code challenge and join team
-app.post(['/api/team/invite/verify', '/vex-path-planner/api/team/invite/verify'], (req, res) => {
-  const { teamId, inviteId, email, selectedHex, displayName, role } = req.body || {};
-  if (!teamId || !email || !selectedHex) {
-    return res.status(400).json({ error: 'Missing parameters' });
-  }
-
-  const team = getTeam(teamId);
+// Withdraw an invitation (admins only)
+app.post(['/api/team/invite/revoke', '/vex-path-planner/api/team/invite/revoke'], (req, res) => {
+  const { teamId, targetEmail } = req.body || {};
+  const team = getTeam(teamId || '');
   if (!team) return res.status(404).json({ error: 'Team not found' });
-
-  const normEmail = email.toLowerCase().trim();
-  const invite = (team.invites || []).find(inv => inv.targetEmail === normEmail && (!inviteId || inv.id === inviteId) && inv.status === 'pending');
-  if (!invite) {
-    return res.status(404).json({ error: 'No active invitation found for this user.' });
+  if (!isTeamAdmin(team, req.user.email)) {
+    return res.status(403).json({ error: 'Only team admins can withdraw invitations.' });
   }
+  const target = String(targetEmail || '').trim().toLowerCase();
+  team.invites = (team.invites || []).filter(i => i.targetEmail !== target);
+  saveTeam(team);
+  res.json({ success: true, invites: team.invites });
+});
 
-  if (String(selectedHex).toUpperCase().trim() !== invite.correctHex.toUpperCase()) {
-    invite.status = 'rejected';
-    invite.rejectedAt = Date.now();
-    saveTeam(team);
-    return res.status(400).json({
-      success: false,
-      error: 'Incorrect verification code. Invitation has been declined.',
-      declined: true
-    });
+// Accept an invitation. It is addressed to an email, and the token proves this user owns it.
+app.post(['/api/team/invite/accept', '/vex-path-planner/api/team/invite/accept'], (req, res) => {
+  const { teamId, displayName, role } = req.body || {};
+  const normEmail = req.user.email;
+  const team = getTeam(teamId || '');
+  const invite = team && (team.invites || []).find(i => i.targetEmail === normEmail && i.expiresAt > Date.now());
+  if (!invite) {
+    return res.status(404).json({ error: 'This invitation has expired or was withdrawn. Ask the team for a new one.' });
   }
 
   // One account, one team: same rule as creating or joining by code
@@ -1259,11 +1164,10 @@ app.post(['/api/team/invite/verify', '/vex-path-planner/api/team/invite/verify']
     });
   }
 
-  invite.status = 'accepted';
-  invite.acceptedAt = Date.now();
+  team.invites = team.invites.filter(i => i !== invite);
 
   const existingIdx = team.members.findIndex(m => m.email.toLowerCase().trim() === normEmail);
-  const finalRole = role || 'Programmer';
+  const finalRole = joinRole(role, 'Programmer');
   const finalName = displayName || normEmail.split('@')[0];
 
   if (existingIdx === -1) {
@@ -1305,48 +1209,23 @@ app.post(['/api/team/invite/verify', '/vex-path-planner/api/team/invite/verify']
   res.json({ success: true, team });
 });
 
-// Decline invitation
+// Decline an invitation
 app.post(['/api/team/invite/decline', '/vex-path-planner/api/team/invite/decline'], (req, res) => {
-  const { teamId, email, inviteId } = req.body || {};
-  const team = teamId ? getTeam(teamId) : null;
-  if (team && team.invites) {
-    const normEmail = (email || '').toLowerCase().trim();
-    const inv = team.invites.find(i => i.targetEmail === normEmail && (!inviteId || i.id === inviteId) && i.status === 'pending');
-    if (inv) {
-      inv.status = 'declined';
-      inv.declinedAt = Date.now();
-      saveTeam(team);
-    }
+  const team = getTeam(req.body.teamId || '');
+  if (team) {
+    team.invites = (team.invites || []).filter(i => i.targetEmail !== req.user.email);
+    saveTeam(team);
   }
   res.json({ success: true });
 });
 
-// Get pending invitations for email
+// Invitations waiting for the signed-in user
 app.get(['/api/team/invite/pending', '/vex-path-planner/api/team/invite/pending'], (req, res) => {
-  const { email } = req.query;
-  if (!email) return res.json({ pending: [] });
-  const normEmail = email.toLowerCase().trim();
-  const found = [];
-  for (const team of listTeams()) {
-    if (team.invites && Array.isArray(team.invites)) {
-      for (const inv of team.invites) {
-        if (inv.targetEmail === normEmail && inv.status === 'pending') {
-          // Do not send correctHex to client! Only send the 3 options
-          found.push({
-            id: inv.id,
-            teamId: inv.teamId,
-            teamName: inv.teamName,
-            teamCode: inv.teamCode,
-            options: inv.options,
-            targetEmail: inv.targetEmail,
-            invitedBy: inv.invitedBy,
-            createdAt: inv.createdAt
-          });
-        }
-      }
-    }
-  }
-  res.json({ pending: found });
+  const now = Date.now();
+  const pending = listTeams()
+    .flatMap(t => (t.invites || []).map(i => ({ ...i, teamId: t.teamId, teamName: t.teamName })))
+    .filter(i => i.targetEmail === req.user.email && i.expiresAt > now);
+  res.json({ pending });
 });
 
 // 6. Real-time path & action sync edit (Stores up to 500 version history entries with author attribution)
@@ -1440,6 +1319,22 @@ app.post(['/api/team/sync-edit', '/vex-path-planner/api/team/sync-edit'], (req, 
   });
 });
 
+// 6b. Save content that has no history entry of its own (suggestions, linked repository, resolved comments)
+app.post(['/api/team/content', '/vex-path-planner/api/team/content'], (req, res) => {
+  const team = getTeam(req.body.teamId);
+  const lock = team.syncLock;
+  if (lock && lock.active && Date.now() - (lock.updatedAt || 0) < 90000 && String(lock.authorEmail || '').toLowerCase() !== req.user.email) {
+    return res.status(423).json({ error: 'Another teammate is importing into this team. Try again when it finishes.', locked: true });
+  }
+  for (const key of ['pathPayload', 'project', 'comments', 'strategies', 'suggestions', 'githubRepo']) {
+    if (req.body[key] !== undefined && req.body[key] !== null) team[key] = req.body[key];
+  }
+  team.updatedAt = Date.now();
+  saveTeam(team);
+  broadcastToTeam(team.teamId, 'content', {}, req.user.email);
+  res.json({ success: true, updatedAt: team.updatedAt });
+});
+
 // 7. Presence Heartbeat & Live Cursor Sharing
 app.post(['/api/team/presence', '/vex-path-planner/api/team/presence'], (req, res) => {
   const { teamId, email, displayName, role, cursor, activeWaypoint, activeRoutine } = req.body || {};
@@ -1479,15 +1374,11 @@ app.post(['/api/team/presence', '/vex-path-planner/api/team/presence'], (req, re
 // 8. Server-Sent Events (SSE) Stream for Instant Multi-User Sync
 app.get(['/api/team/events', '/vex-path-planner/api/team/events'], (req, res) => {
   const { teamId, email } = req.query;
-  if (!teamId) {
-    return res.status(400).send('Missing teamId');
-  }
 
   res.writeHead(200, {
     'Content-Type': 'text/event-stream',
     'Cache-Control': 'no-cache, no-transform',
-    'Connection': 'keep-alive',
-    'Access-Control-Allow-Origin': '*'
+    'Connection': 'keep-alive'
   });
 
   let room = teamRooms.get(teamId);
@@ -1496,7 +1387,8 @@ app.get(['/api/team/events', '/vex-path-planner/api/team/events'], (req, res) =>
     teamRooms.set(teamId, room);
   }
 
-  res.userEmail = email ? email.trim().toLowerCase() : '';
+  res.userEmail = email;
+  res.on('error', () => room.delete(res));
   room.add(res);
 
   // Send initial connection event

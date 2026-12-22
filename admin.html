@@ -4,12 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>VEX Team Admin &amp; Permissions Dashboard | LemLib Suite</title>
-  <meta name="description" content="Manage VEX team member permissions, roles, 6-digit hex verification invitations, and member administration." />
+  <meta name="description" content="Invite teammates, set roles and permissions, and remove members of your VEX team." />
   <link rel="icon" type="image/x-icon" href="favicon.ico" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261222.k2" />
+  <link rel="stylesheet" href="style.css?v=20261222.k3" />
   <style>
     @keyframes team-spin {
       from { transform: rotate(0deg); }
@@ -63,7 +63,8 @@
           Only the team owner and admins can manage members and invites.
         </p>
         <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
-          <a href="team.html" class="btn-team-primary" style="text-decoration:none;padding:8px 18px;font-size:0.82rem;border-radius: var(--radius);">
+          <button type="button" id="btnGateSignIn" class="btn-team-primary" style="padding:8px 18px;font-size:0.82rem;display:none;">Sign in with Google</button>
+          <a href="team.html" class="btn-team-secondary" style="text-decoration:none;padding:8px 18px;font-size:0.82rem;border-radius: var(--radius);">
             Back to team
           </a>
           <a href="index.html" class="btn-team-secondary" style="text-decoration:none;padding:8px 18px;font-size:0.82rem;border-radius: var(--radius);">
@@ -83,9 +84,8 @@
                 <span id="badgeAdminRole" class="badge" style="background:var(--amber);color:#fff;font-size:0.75rem;padding:2px 6px;font-weight:700;border-radius: var(--radius);font-family:var(--font-mono);">ADMIN</span>
               </div>
               <div style="display:flex;align-items:center;gap:16px;margin-top:6px;font-size:0.78rem;font-family:var(--font-mono);color:var(--muted);flex-wrap:wrap;">
-                <span>TEAM CODE: <code id="lblBannerTeamCode" style="color:var(--accent-text);font-weight:700;background:var(--card);padding:2px 6px;border-radius: var(--radius);">---</code></span>
-                <span>ROLLING OTP: <strong id="lblBannerTeamOtp" style="color:var(--amber);">------</strong></span>
-                <span>MEMBERS: <strong id="lblBannerMemberCount" style="color:var(--green-text);">0</strong></span>
+                <span>Join code: <strong id="lblBannerJoinCode" style="color:var(--text-heading);">---</strong> <button type="button" id="btnRenewCode" class="btn-xs-clean" title="Make a new code and turn off this one">Replace</button></span>
+                <span>Members: <strong id="lblBannerMemberCount" style="color:var(--green-text);">0</strong></span>
               </div>
             </div>
           </div>
@@ -101,7 +101,7 @@
           You can view this page but not change it. Ask an admin if you need access.
         </div>
 
-      <!-- 6-Digit Hexadecimal Invite Generator -->
+      <!-- Invitations by email -->
       <section class="team-section-card" style="padding:20px 24px;border-radius: var(--radius);border:1px solid var(--border);background:var(--panel);">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
           <div>
@@ -109,33 +109,16 @@
               Invite a teammate
             </h3>
             <p style="margin:3px 0 0;font-size:0.75rem;color:var(--muted);">
-              Create a code and send it to them yourself.
+              Use the address of their Google account. They'll see the invitation when they sign in on the Team page.
             </p>
           </div>
         </div>
 
         <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:14px;">
           <input type="email" id="txtNewInviteEmail" class="form-input" placeholder="teammate@gmail.com" style="flex:1;min-width:280px;padding:8px 12px;font-size:0.82rem;border-radius: var(--radius);" />
-          <button type="button" id="btnGenerateHexInvite" class="btn-team-primary" style="padding:8px 18px;font-size:0.82rem;background:var(--accent);border:1px solid var(--accent);border-radius: var(--radius);white-space:nowrap;">
-            Generate Hex Invite
+          <button type="button" id="btnSendInvite" class="btn-team-primary" style="padding:8px 18px;font-size:0.82rem;background:var(--accent);border:1px solid var(--accent);border-radius: var(--radius);white-space:nowrap;">
+            Send invitation
           </button>
-        </div>
-
-        <!-- Latest Generated Invite Card -->
-        <div id="latestInviteCard" style="display:none;margin-top:16px;background:var(--accent-soft);border:1px solid var(--accent-line);border-radius: var(--radius);padding:16px 20px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
-            <div>
-              <span style="font-size:0.72rem;color:var(--accent-text);font-weight:700;">Invite Generated for <span id="lblLatestInviteEmail">user@email</span></span>
-              <div style="margin-top:4px;display:flex;align-items:center;gap:12px;">
-                <span style="font-size:0.8rem;color:var(--text);">Code to share</span>
-                <span id="lblLatestHexCode" style="font-family:var(--font-mono);font-size:1.6rem;font-weight:700;color:var(--green-text);background:var(--card);border:1px solid var(--green-line);padding:2px 14px;border-radius: var(--radius);">------</span>
-                <button type="button" id="btnCopyLatestHex" class="btn-team-secondary" style="font-size:0.75rem;padding:5px 12px;border-radius: var(--radius);">Copy Code</button>
-              </div>
-            </div>
-            <div style="font-size:0.75rem;color:var(--muted);max-width:320px;">
-              When they open the Team page with that email, they pick this code from three.
-            </div>
-          </div>
         </div>
 
         <!-- Pending Invites List -->
@@ -187,39 +170,6 @@
 
     </main>
 
-    <!-- FULL-SCREEN 6-DIGIT HEX INVITATION NOTIFICATION OVERLAY -->
-    <div id="fullScreenInviteModal" class="fullscreen-invite-overlay" style="display:none;">
-      <div class="fullscreen-invite-card" style="border-radius: var(--radius);box-shadow:none;border:1px solid var(--border);">
-        <div class="invite-header-badge" style="border-radius: var(--radius);font-family:var(--font-mono);">Team invitation</div>
-        <h2 style="margin:0 0 10px;font-size:1.4rem;color:var(--text-heading);font-weight:700;">
-          Join <span id="lblInvitedTeamName" style="color:var(--accent-text);">Team</span>
-        </h2>
-        <p style="font-size:0.85rem;color:var(--muted);line-height:1.5;margin:0 0 16px;">
-          <strong id="lblInvitedBy" style="color:var(--text-heading);">Team Admin</strong> has invited your account (<code id="lblInvitedUserEmail" style="color:var(--accent-text);background:var(--accent-soft);padding:1px 6px;border-radius: var(--radius);">user@example.com</code>) to their team.
-        </p>
-
-        <div class="invite-verify-box" style="border-radius: var(--radius);border:1px solid var(--border);">
-          <div style="display:inline-flex;align-items:center;gap:6px;background:var(--amber-soft);border:1px solid var(--amber-line);color:var(--amber-text);padding:3px 8px;border-radius: var(--radius);font-size:0.75rem;font-family:var(--font-mono);font-weight:700;">
-            Confirm your invite
-          </div>
-          <p style="font-size:0.82rem;color:var(--text);margin:10px 0 14px;line-height:1.4;">
-            Your administrator provided a <strong>6-character invite code</strong>. Choose it below to join:
-          </p>
-
-          <div class="hex-options-grid" id="hexOptionsGrid">
-            <!-- 3 choices dynamically populated -->
-          </div>
-          <div id="hexVerifyFeedback" style="font-size:0.78rem;font-weight:700;margin-top:12px;min-height:20px;"></div>
-        </div>
-
-        <div style="display:flex;gap:12px;justify-content:center;margin-top:20px;">
-          <button type="button" id="btnDeclineTeamInvite" class="btn-decline-invite" style="border-radius: var(--radius);">
-            Decline Invitation
-          </button>
-        </div>
-      </div>
-    </div>
-
     <!-- Toast Notification Container -->
     <div id="teamToast" class="team-toast" style="border-radius: var(--radius);box-shadow:none;border:1px solid var(--border);font-family:var(--font-mono);">
       <span id="teamToastMsg">Action completed</span>
@@ -227,13 +177,14 @@
   </div>
 
   <!-- Scripts -->
-  <script src="version.js?v=20261222.k2"></script>
+  <script src="version.js?v=20261222.k3"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script src="firebase-config.js?v=20261222.k2"></script>
+  <script src="firebase-config.js?v=20261222.k3"></script>
   <script src="analytics-tracker.js"></script>
-  <script src="theme.js?v=20261222.k2"></script>
-  <script src="admin.js?v=20261222.k2"></script>
+  <script src="theme.js?v=20261222.k3"></script>
+  <script src="team-store.js?v=20261222.k3"></script>
+  <script src="admin.js?v=20261222.k3"></script>
 </body>
 </html>

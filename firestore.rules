@@ -1,34 +1,188 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Default deny rule
+    // Everything not matched below is denied. That includes team_rosters, which
+    // older versions used: membership now lives on the team document itself.
     match /{document=**} {
       allow read, write: if false;
     }
 
-    // Rules for public analytics stats
+    // Public visit counter
     match /stats/{summaryId} {
       allow read: if true;
       allow write: if true;
     }
 
-    // Rules for teams and team presence
+    // Each account's own projects, settings and session record
+    match /users/{userId}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // ------------------------------------------------------------------------
+    // Teams
+    //
+    // memberEmails, adminEmails and ownerEmail decide who can do what. The
+    // members array holds names and roles for display.
+    // Anonymous visitors have no email, so they can't reach any team data.
+    // ------------------------------------------------------------------------
+    function verified() {
+      return request.auth != null
+        && request.auth.token.get('email', '') != ''
+        && request.auth.token.get('email_verified', false) == true;
+    }
+    function me() {
+      return request.auth.token.email.lower();
+    }
+    function teamPath(teamId) {
+      return /databases/$(database)/documents/teams/$(teamId);
+    }
+    function invitePath(teamId) {
+      return /databases/$(database)/documents/team_invites/$(teamId + '__' + me());
+    }
+    function nowMs() {
+      return request.time.toMillis();
+    }
+    function isMemberOf(teamId) {
+      return verified() && me() in get(teamPath(teamId)).data.memberEmails;
+    }
+    function isAdminOf(teamId) {
+      return verified() && me() in get(teamPath(teamId)).data.adminEmails;
+    }
+
+    // What every stored team must look like
+    function validTeam(teamId, d) {
+      return d.teamId == teamId
+        && d.teamName is string && d.teamName.size() <= 200
+        && d.memberEmails is list && d.memberEmails.size() >= 1 && d.memberEmails.size() <= 100
+        && d.members is list && d.members.size() == d.memberEmails.size()
+        && d.adminEmails is list && d.memberEmails.hasAll(d.adminEmails)
+        && d.ownerEmail in d.adminEmails
+        && d.joinCode is string && d.joinCode.matches('^[A-HJ-NP-Z2-9]{5}-[A-HJ-NP-Z2-9]{5}$')
+        && d.joinCodeExpiresAt is number;
+    }
+
+    // A person adding themselves: exactly one new entry, theirs, with no privileges
+    function addsOnlyMe(before, after) {
+      let added = after.members.removeAll(before.members);
+      return after.diff(before).affectedKeys().hasOnly(['memberEmails', 'members', 'joinProof', 'updatedAt'])
+        && !(me() in before.memberEmails)
+        && after.memberEmails == before.memberEmails.concat([me()])
+        && after.members.size() == before.members.size() + 1
+        && added.size() == 1
+        && added[0].keys().hasOnly(['email', 'displayName', 'role', 'color', 'joinedAt', 'photoURL', 'isOwner', 'isAdmin'])
+        && added[0].email == me()
+        && added[0].displayName is string && added[0].displayName.size() <= 100
+        && added[0].role in ['Programmer', 'Builder', 'Driver', 'Strategist', 'Scout', 'Coach', 'Member']
+        && added[0].color.matches('^#[0-9a-fA-F]{6}$')
+        && added[0].photoURL.matches('^(https://[^"\'<> ]*)?$')
+        && added[0].isOwner == false
+        && added[0].isAdmin == false;
+    }
+
+    // The proof names the joiner, so a value left behind by an earlier join is no use to anyone else.
+    function hasJoinCode(before, after) {
+      return after.get('joinProof', '') == me() + ' ' + before.joinCode
+        && before.joinCodeExpiresAt > nowMs();
+    }
+
+    // An invitation works once: accepting it has to delete it in the same write.
+    function usesInvite(teamId) {
+      return exists(invitePath(teamId))
+        && get(invitePath(teamId)).data.expiresAt > nowMs()
+        && !existsAfter(invitePath(teamId));
+    }
+
+    function removesOnlyMe(before, after) {
+      let removed = before.members.removeAll(after.members);
+      return after.diff(before).affectedKeys().hasOnly(['memberEmails', 'adminEmails', 'members', 'updatedAt'])
+        && before.ownerEmail != me()
+        && after.memberEmails == before.memberEmails.removeAll([me()])
+        && after.adminEmails == before.adminEmails.removeAll([me()])
+        && after.members.removeAll(before.members).size() == 0
+        && removed.size() == 1
+        && removed[0].email.lower() == me();
+    }
+
+    // Admins manage people but can't add anyone who hasn't agreed to join. Removing
+    // someone must also replace the join code, because that person knows the old one.
+    function adminChange(before, after) {
+      return me() in before.adminEmails
+        && before.memberEmails.hasAll(after.memberEmails)
+        && (after.ownerEmail == before.ownerEmail || before.ownerEmail == me())
+        && (after.memberEmails.size() == before.memberEmails.size() || after.joinCode != before.joinCode || before.ownerEmail == me() && !(me() in after.memberEmails));
+    }
+
+    function contentChange(before, after) {
+      return me() in before.memberEmails
+        && after.diff(before).affectedKeys().hasOnly([
+          'pathPayload', 'project', 'projectFiles', 'comments', 'strategies', 'suggestions',
+          'versionHistory', 'githubRepo', 'syncLock', 'updatedAt'
+        ]);
+    }
+
+    // Teams saved before this version have no memberEmails. Only their owner can open and convert them.
+    function convertsOldTeam(before, after) {
+      return !('memberEmails' in before)
+        && before.ownerEmail == me()
+        && after.ownerEmail == me();
+    }
+
     match /teams/{teamId} {
-      allow read, write: if request.auth != null;
-      
-      match /presence/{memberId} {
-        allow read, write: if request.auth != null;
+      allow get, list: if verified()
+        && (me() in resource.data.memberEmails || resource.data.ownerEmail == me());
+
+      allow create: if verified()
+        && teamId.matches('^team_[a-z0-9]+_[a-z0-9]+$')
+        && validTeam(teamId, request.resource.data)
+        && request.resource.data.ownerEmail == me()
+        && request.resource.data.memberEmails == [me()]
+        && request.resource.data.members[0].email == me();
+
+      allow update: if verified()
+        && validTeam(teamId, request.resource.data)
+        && (convertsOldTeam(resource.data, request.resource.data)
+          || contentChange(resource.data, request.resource.data)
+          || adminChange(resource.data, request.resource.data)
+          || removesOnlyMe(resource.data, request.resource.data)
+          || (addsOnlyMe(resource.data, request.resource.data)
+            && (hasJoinCode(resource.data, request.resource.data) || usesInvite(teamId))));
+
+      allow delete: if verified() && resource.data.ownerEmail == me();
+
+      match /presence/{uid} {
+        allow read: if isMemberOf(teamId);
+        allow create, update: if isMemberOf(teamId)
+          && uid == request.auth.uid
+          && request.resource.data.email == me();
+        allow delete: if verified() && uid == request.auth.uid;
       }
     }
 
-    // Rules for rosters
-    match /team_rosters/{rosterId} {
-      allow read, write: if request.auth != null;
+    // Turns a join code into a team id. Codes are random and can't be listed.
+    match /team_join_codes/{code} {
+      allow get: if verified();
+      allow create: if verified()
+        && request.resource.data.keys().hasOnly(['teamId', 'teamName', 'createdAt'])
+        && me() in getAfter(teamPath(request.resource.data.teamId)).data.adminEmails
+        && getAfter(teamPath(request.resource.data.teamId)).data.joinCode == code;
+      allow delete: if verified() && (resource == null || isAdminOf(resource.data.teamId));
     }
 
-    // Rules for user session management
-    match /users/{userId}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+    // Invitations, stored as {teamId}__{invited email}. Only the invited account and the team's admins see them.
+    match /team_invites/{inviteId} {
+      allow get: if verified()
+        && (inviteId.split('__')[1] == me() || isAdminOf(inviteId.split('__')[0]));
+      allow list: if verified() && resource.data.targetEmail == me();
+      allow create, update: if isAdminOf(request.resource.data.teamId)
+        && inviteId == request.resource.data.teamId + '__' + request.resource.data.targetEmail
+        && request.resource.data.keys().hasOnly(['teamId', 'teamName', 'targetEmail', 'invitedBy', 'invitedByEmail', 'createdAt', 'expiresAt'])
+        && request.resource.data.targetEmail == request.resource.data.targetEmail.lower()
+        && request.resource.data.teamName == get(teamPath(request.resource.data.teamId)).data.teamName
+        && request.resource.data.invitedBy is string && request.resource.data.invitedBy.size() <= 100
+        && request.resource.data.invitedByEmail == me()
+        && request.resource.data.expiresAt is number;
+      allow delete: if verified()
+        && (inviteId.split('__')[1] == me() || isAdminOf(inviteId.split('__')[0]));
     }
   }
 }

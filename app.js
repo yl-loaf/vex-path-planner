@@ -2790,6 +2790,13 @@
     });
   }
 
+  // Routines can come from a teammate or a downloaded file. Names, conditions and code are escaped
+  // where they're shown; every other field is a number or an id, so it never needs HTML characters.
+  const TEXT_FIELD = /name|label|cond|code|desc|comment|note|text|callback|expr|duration|file|[./]/i;
+  function cleanField(key, value) {
+    return typeof value === "string" && !TEXT_FIELD.test(key) ? value.replace(/[<>"'`&]/g, "") : value;
+  }
+
   function restoreState(snapshotStr) {
     if (!snapshotStr) return;
     isHistoryApplying = true;
@@ -2888,14 +2895,14 @@
       ap.pose = pose;
       ap.actions = actions;
     }
-    const data = {
-      version: 2,
-      paths,
-      activePathId,
-      bot,
-      conditions,
-      savedAt: new Date().toISOString(),
-    };
+    const data = { version: 2, paths, activePathId, bot, conditions };
+    // savedAt is when the content last changed, so opening the page doesn't make this copy look newer
+    let before = {};
+    try { before = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch (_) {}
+    const same = before.savedAt && JSON.stringify([before.paths, before.bot]) === JSON.stringify([paths, bot]);
+    data.savedAt = same ? before.savedAt : new Date().toISOString();
+    if (isInteractive) data.edited = true;
+    else if (before.edited !== undefined) data.edited = before.edited;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
       localStorage.setItem("lemlib_conditions", JSON.stringify(conditions));
@@ -2935,7 +2942,7 @@
         syncLibrarySelectorsUI();
         return;
       }
-      const data = JSON.parse(raw);
+      const data = JSON.parse(raw, cleanField);
       if (data.bot) bot = { ...bot, ...data.bot };
       bot.library = normalizeLibraryId(data.bot?.library || data.library || localStorage.getItem("vex_active_library") || "lemlib");
       if (Array.isArray(data.conditions) && data.conditions.length) {
@@ -3005,7 +3012,7 @@
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const data = JSON.parse(reader.result);
+        const data = JSON.parse(reader.result, cleanField);
         if (Array.isArray(data.paths) && data.paths.length) {
           paths = data.paths.map((p) => ({
             id: p.id || uidPath(),
@@ -5014,7 +5021,7 @@
         // Build options for condition dropdown
         const condOptionsHtml = conditions.map((c) => {
           const isSel = condExpr === c.name;
-          return `<option value="${escapeHtml(c.name)}" ${isSel ? 'selected' : ''}>${c.name} (${c.value ? 'true' : 'false'})</option>`;
+          return `<option value="${escapeHtml(c.name)}" ${isSel ? 'selected' : ''}>${escapeHtml(c.name)} (${c.value ? 'true' : 'false'})</option>`;
         }).join("");
 
         // Build dynamic preset chips from condition variables
@@ -10479,6 +10486,7 @@
 
   function applyPathPayload(data) {
     if (!data) return;
+    data = JSON.parse(JSON.stringify(data), cleanField);
     cloudApplying = true;
     try {
       if (data.bot) bot = { ...bot, ...data.bot };
@@ -10533,7 +10541,7 @@
         if (email) params.set("email", email);
         const srvUrl = getApiUrl(`/api/project/status?${params.toString()}`);
         if (srvUrl) {
-          const res = await fetch(srvUrl);
+          const res = await window.apiFetch(srvUrl);
           if (res.ok) {
             const st = await res.json();
             if (st.exists) {
@@ -10582,34 +10590,41 @@
     }
   }
 
-  async function cloudLoad(force = false) {
-    const activeUser = cloudUser || getSavedGoogleUser();
-    if (!activeUser) return;
+  let cloudLoading = null;
+  function cloudLoad(force = false) {
+    if (!cloudLoading) cloudLoading = runCloudLoad(force).finally(() => { cloudLoading = null; });
+    return cloudLoading;
+  }
 
-    const isJustLoggedIn = (typeof sessionStorage !== "undefined" && sessionStorage.getItem("lemlib_just_logged_in") === "true");
-    if (isJustLoggedIn) {
-      console.log("[CloudLoad] User just logged in. Clearing local path copy and forcing cloud sync.");
-      try {
-        localStorage.removeItem(STORAGE_KEY);
-      } catch (e) {
-        console.warn("Error deleting local path copy:", e);
-      }
-      force = true;
-    }
+  async function runCloudLoad(force) {
+    const activeUser = cloudUser;
+    if (!activeUser) return;
+    // Work made before the first sign-in is kept; another account's work is replaced
+    const owner = window.LocalWork.owner();
+    const isOtherAccount = Boolean(owner) && owner !== activeUser.uid;
 
     setCloudStatus("Loading…", "busy");
     try {
       // 1. Load active project workspace using ProjectManager.loadFromCloud (checks both server and Firestore)
+      let useAccountCopy = force || isOtherAccount || window.ProjectManager?.hasOwnWork() === false;
       if (window.ProjectManager) {
         const loadedProj = await window.ProjectManager.loadFromCloud(force);
         if (loadedProj) {
+          if (!owner) useAccountCopy = true;
           loadProjectAutonsIntoPlanner(false, true);
           updateProjectBanner();
         }
       }
 
+      if (!window.LocalWork.isOwnedBy(activeUser.uid)) throw new Error("Your account's project couldn't be read");
+
       // 2. Load path payload if available from server or Firestore
       let pathLoaded = false;
+      let localTime = 0;
+      try { localTime = Date.parse(JSON.parse(localStorage.getItem(STORAGE_KEY)).savedAt) || 0; } catch (_) {}
+      const hasRoutines = paths.some((p) => p.actions?.length > 0);
+      // Routines saved here more recently win, for example ones just copied from a team
+      const isNewer = (payload) => useAccountCopy || !hasRoutines || (Date.parse(payload.updatedAt) || Number(payload.updatedAt) || 0) > localTime;
       const uid = activeUser.uid;
       const email = activeUser.email || "";
 
@@ -10626,12 +10641,14 @@
         if (email) params.set("email", email);
         const srvUrl = getApiUrl(`/api/project?${params.toString()}`);
         if (srvUrl) {
-          const srvRes = await fetch(srvUrl);
+          const srvRes = await window.apiFetch(srvUrl);
           if (srvRes.ok) {
             const srvData = await srvRes.json();
             if (srvData.exists && srvData.pathPayload) {
-              applyPathPayload(srvData.pathPayload);
-              saveLocal();
+              if (isNewer(srvData.pathPayload)) {
+                applyPathPayload(srvData.pathPayload);
+                saveLocal();
+              }
               pathLoaded = true;
             }
           }
@@ -10647,8 +10664,10 @@
           const snap = await ref.get();
           if (snap.exists) {
             const pathData = snap.data();
-            applyPathPayload(pathData);
-            saveLocal();
+            if (isNewer(pathData)) {
+              applyPathPayload(pathData);
+              saveLocal();
+            }
             pathLoaded = true;
           }
         } catch (fsErr) {
@@ -10656,7 +10675,7 @@
         }
       }
 
-      if (isJustLoggedIn) {
+      if (isOtherAccount) {
         if (!pathLoaded) {
           console.log("[CloudLoad] No cloud path found. Resetting to default paths.");
           paths = [
@@ -10676,9 +10695,6 @@
           renderFlow();
           draw();
         }
-        if (typeof sessionStorage !== "undefined") {
-          sessionStorage.removeItem("lemlib_just_logged_in");
-        }
       }
 
       setCloudStatus("Synced", "ok");
@@ -10693,8 +10709,10 @@
       console.warn("[CloudSave] Aborted: This instance is deactivated by single-instance session guard.");
       return;
     }
-    const activeUser = cloudUser || getSavedGoogleUser();
+    const activeUser = cloudUser;
     if (!activeUser || cloudApplying) return;
+    // Decide which copy to keep before saving over the account's
+    if (!window.LocalWork.isOwnedBy(activeUser.uid)) return cloudLoad();
     setCloudStatus("Saving…", "busy");
     try {
       const payload = pathPayload();
@@ -10708,7 +10726,7 @@
       try {
         const srvUrl = getApiUrl("/api/project");
         if (srvUrl) {
-          await fetch(srvUrl, {
+          await window.apiFetch(srvUrl, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -10891,13 +10909,10 @@
           localStorage.setItem("gdrive_access_token", cred.credential.accessToken);
           localStorage.setItem("gdrive_token_expiry", Date.now() + 3500 * 1000);
         }
-        if (typeof sessionStorage !== "undefined") {
-          sessionStorage.setItem("lemlib_just_logged_in", "true");
-        }
         cloudUser = cred.user;
         saveGoogleUserProfile(cred.user);
         updateAuthUI();
-        await cloudLoad(true);
+        await cloudLoad();
       }
     } catch (e) {
       console.error("Google sign-in error:", e);
@@ -11005,6 +11020,7 @@
     if (homeBtnOut) homeBtnOut.onclick = handleSignOut;
 
     firebase.auth().onAuthStateChanged(async (user) => {
+      user = window.googleUser(user);
       cloudUser = user;
       if (window.SessionGuard) {
         window.SessionGuard.setUser(user);
@@ -11034,7 +11050,6 @@
           if (cached) {
             // Keep saved account visible so user knows they are remembered and can re-sync with 1 click
             updateAuthUI(cached, true);
-            cloudLoad(false);
           } else {
             updateAuthUI();
           }
@@ -11044,7 +11059,7 @@
 
     // Save on tab close or navigation, but never clobber server with untouched default template
     window.addEventListener("beforeunload", () => {
-      const activeUser = cloudUser || getSavedGoogleUser();
+      const activeUser = cloudUser;
       if (cloudReady && activeUser && !cloudApplying) {
         const isDefault = window.ProjectManager?.isDefaultProject ? window.ProjectManager.isDefaultProject() : false;
         if (!isDefault || window.ProjectManager?.isDirty) {
@@ -11053,7 +11068,7 @@
       }
     });
     document.addEventListener("visibilitychange", () => {
-      const activeUser = cloudUser || getSavedGoogleUser();
+      const activeUser = cloudUser;
       if (document.visibilityState === "hidden") {
         if (cloudReady && activeUser && !cloudApplying) {
           const isDefault = window.ProjectManager?.isDefaultProject ? window.ProjectManager.isDefaultProject() : false;
@@ -11068,7 +11083,7 @@
       }
     });
     window.addEventListener("focus", () => {
-      const activeUser = cloudUser || getSavedGoogleUser();
+      const activeUser = cloudUser;
       if (activeUser && !cloudApplying && !window.ProjectManager?.isDirty) {
         cloudLoad(false);
       }
@@ -16355,7 +16370,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
         if (!file) return;
         const read = /\.zip$/i.test(file.name)
           ? window.ProjectManager.readProjectZip(file)
-          : file.text().then((text) => JSON.parse(text));
+          : file.text().then((text) => JSON.parse(text, cleanField));
         read.then((data) => {
             if (data.files) {
               const targetName = file.name || (data.name ? `${data.name}.json` : "Imported Project");
@@ -16421,7 +16436,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
                 closeModal();
 
                 // Immediately sync imported workspace to Firebase Firestore
-                const currentUser = (typeof firebase !== "undefined" && firebase.auth) ? firebase.auth().currentUser : null;
+                const currentUser = window.currentGoogleUser();
                 if (currentUser) {
                   try {
                     if (window.ImportProgressModal) {

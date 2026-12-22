@@ -6,27 +6,8 @@
 
   let currentUser = null;
   let currentTeam = null;
-  let firestoreUnsub = null;
-  let inviteListenerUnsub = null;
-
-  // --------------------------------------------------------------------------
-  // FIREBASE INITIALIZATION & HELPERS
-  // --------------------------------------------------------------------------
-  function getFirestoreDb() {
-    if (typeof firebase !== "undefined" && firebase.firestore) {
-      try { return firebase.firestore(); } catch (_) {}
-    }
-    return null;
-  }
-
-  function resolveApiUrl(path) {
-    if (typeof window !== "undefined" && typeof window.getApiUrl === "function") {
-      return window.getApiUrl(path);
-    }
-    const host = (window && window.location && window.location.hostname) ? window.location.hostname : "";
-    if (host.includes("github.io")) return null;
-    return path;
-  }
+  let stopWatch = null;
+  const Store = window.TeamStore;
 
   function escapeHtml(str) {
     if (str === null || str === undefined) return "";
@@ -38,12 +19,9 @@
       .replace(/'/g, "&#039;");
   }
 
-  function getCleanEmailKeys(email) {
-    if (!email) return [];
-    const lower = email.toLowerCase().trim();
-    const replaced = lower.replace(/[^a-zA-Z0-9]/g, "_");
-    const noDots = lower.replace(/\./g, "_dot_").replace(/@/g, "_at_");
-    return Array.from(new Set([replaced, noDots]));
+  // Colours come from shared team data, so only accept real colours
+  function safeColor(value) {
+    return /^(#[0-9a-f]{3,8}|var\(--[a-z0-9-]+\))$/i.test(String(value)) ? value : "var(--accent-text)";
   }
 
   function getRoleColor(role) {
@@ -58,15 +36,6 @@
     }
   }
 
-  function generate6DigitHex() {
-    const chars = "0123456789ABCDEF";
-    let code = "";
-    for (let i = 0; i < 6; i++) {
-      code += chars[Math.floor(Math.random() * 16)];
-    }
-    return code;
-  }
-
   function showToast(msg, kind = "") {
     const toast = document.getElementById("teamToast");
     const tMsg = document.getElementById("teamToastMsg");
@@ -78,303 +47,11 @@
   }
 
   function isCurrentUserOwner() {
-    if (!currentTeam || !currentUser || !currentUser.email) return false;
-    const myEmail = currentUser.email.toLowerCase().trim();
-    if (currentTeam.ownerEmail && currentTeam.ownerEmail.toLowerCase().trim() === myEmail) {
-      return true;
-    }
-    const myMember = (currentTeam.members || []).find(m => (m.email || "").toLowerCase().trim() === myEmail);
-    return Boolean(myMember && myMember.isOwner);
+    return Store.isOwner(currentTeam, currentUser?.email);
   }
 
   function isCurrentUserAdmin() {
-    if (!currentTeam || !currentUser || !currentUser.email) return false;
-    if (isCurrentUserOwner()) return true;
-    const myEmail = currentUser.email.toLowerCase().trim();
-    const myMember = (currentTeam.members || []).find(m => (m.email || "").toLowerCase().trim() === myEmail);
-    return Boolean(myMember && (myMember.isAdmin || myMember.role === "Admin" || myMember.isOwner));
-  }
-
-  // --------------------------------------------------------------------------
-  // FIRESTORE SYNC & SAVE
-  // --------------------------------------------------------------------------
-  async function fsSaveTeamDoc(team) {
-    const db = getFirestoreDb();
-    if (!team || !team.teamId) return false;
-    try {
-      if (db) {
-        await db.collection("teams").doc(team.teamId).set(team, { merge: true });
-        if (team.teamCode) {
-          const codeKey = team.teamCode.trim().toUpperCase();
-          await db.collection("teams").doc(codeKey).set(team, { merge: true });
-        }
-      }
-      try {
-        localStorage.setItem("lemlib_active_team", JSON.stringify(team));
-      } catch (_) {}
-      return true;
-    } catch (e) {
-      console.warn("[AdminDashboard] Firestore save notice:", e);
-      return false;
-    }
-  }
-
-  function subscribeTeam(teamId) {
-    if (firestoreUnsub) {
-      try { firestoreUnsub(); } catch (_) {}
-      firestoreUnsub = null;
-    }
-    const db = getFirestoreDb();
-    if (!db || !teamId) return;
-
-    try {
-      firestoreUnsub = db.collection("teams").doc(teamId).onSnapshot((doc) => {
-        if (doc && doc.exists) {
-          const remote = doc.data();
-          if (remote) {
-            const myEmail = (currentUser?.email || "").toLowerCase().trim();
-            if (myEmail && Array.isArray(remote.members) && remote.members.length > 0) {
-              const stillMember = remote.members.some(m => (m.email || "").toLowerCase().trim() === myEmail);
-              if (!stillMember && !isCurrentUserOwner()) {
-                alert("You have been removed from this team by an administrator.");
-                window.location.href = "team.html";
-                return;
-              }
-            }
-            if (remote.updatedAt > (currentTeam?.updatedAt || 0)) {
-              currentTeam = remote;
-              renderAll();
-            }
-          }
-        }
-      });
-    } catch (e) {
-      console.warn("[AdminDashboard] Live team subscription notice:", e);
-    }
-  }
-
-  // --------------------------------------------------------------------------
-  // FULLSCREEN 6-DIGIT HEX INVITATION NOTIFICATION
-  // --------------------------------------------------------------------------
-  function listenForPendingInvites(userEmail) {
-    if (!userEmail) return;
-    if (inviteListenerUnsub) {
-      try { inviteListenerUnsub(); } catch (_) {}
-      inviteListenerUnsub = null;
-    }
-
-    const db = getFirestoreDb();
-    const cleanKeys = getCleanEmailKeys(userEmail);
-
-    if (db) {
-      // Listen directly to the user's invite document in Firestore
-      try {
-        const docRef = db.collection("team_invites").doc(cleanKeys[0]);
-        inviteListenerUnsub = docRef.onSnapshot((doc) => {
-          if (doc && doc.exists) {
-            const data = doc.data();
-            if (data && data.status === "pending") {
-              showFullScreenInviteModal(data);
-            }
-          }
-        });
-      } catch (e) {
-        console.warn("[AdminDashboard] Invite listener notice:", e);
-      }
-    }
-
-    // Also poll server API if available
-    const apiRoute = resolveApiUrl(`/api/team/invite/pending?email=${encodeURIComponent(userEmail)}`);
-    if (apiRoute) {
-      fetch(apiRoute).then(r => r.json()).then(data => {
-        if (data && Array.isArray(data.pending) && data.pending.length > 0) {
-          showFullScreenInviteModal(data.pending[0]);
-        }
-      }).catch(() => {});
-    }
-  }
-
-  function showFullScreenInviteModal(invite) {
-    const modal = document.getElementById("fullScreenInviteModal");
-    if (!modal) return;
-
-    const lblTeam = document.getElementById("lblInvitedTeamName");
-    const lblBy = document.getElementById("lblInvitedBy");
-    const lblEmail = document.getElementById("lblInvitedUserEmail");
-    const grid = document.getElementById("hexOptionsGrid");
-    const feedback = document.getElementById("hexVerifyFeedback");
-
-    if (lblTeam) lblTeam.textContent = invite.teamName || "VEX Team";
-    if (lblBy) lblBy.textContent = invite.invitedBy || "Team Admin";
-    if (lblEmail) lblEmail.textContent = invite.targetEmail || currentUser?.email || "";
-    if (feedback) { feedback.textContent = ""; feedback.style.color = ""; }
-
-    const options = Array.isArray(invite.options) && invite.options.length === 3
-      ? invite.options
-      : [];
-
-    if (grid) {
-      grid.innerHTML = "";
-      options.forEach(hex => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "hex-option-card";
-        btn.innerHTML = `
-          <span style="font-size:0.75rem;color:var(--muted);">Code Option</span>
-          <span class="hex-code-val">${escapeHtml(hex)}</span>
-        `;
-
-        btn.addEventListener("click", () => handleHexCodeSelection(btn, hex, invite));
-        grid.appendChild(btn);
-      });
-    }
-
-    const btnDecline = document.getElementById("btnDeclineTeamInvite");
-    if (btnDecline) {
-      btnDecline.onclick = () => {
-        if (confirm("Are you sure you want to decline this team invitation?")) {
-          declineTeamInvite(invite);
-        }
-      };
-    }
-
-    modal.style.display = "flex";
-  }
-
-  async function handleHexCodeSelection(selectedBtn, chosenHex, invite) {
-    const feedback = document.getElementById("hexVerifyFeedback");
-    const grid = document.getElementById("hexOptionsGrid");
-    const allBtns = grid ? grid.querySelectorAll(".hex-option-card") : [];
-    allBtns.forEach(b => { b.disabled = true; });
-
-    let isCorrect = false;
-
-    // Verify against server endpoint first if available
-    const apiRoute = resolveApiUrl("/api/team/invite/verify");
-    if (apiRoute) {
-      try {
-        const res = await fetch(apiRoute, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            teamId: invite.teamId,
-            inviteId: invite.id,
-            email: currentUser?.email,
-            selectedHex: chosenHex,
-            displayName: currentUser?.displayName,
-            role: "Programmer"
-          })
-        });
-        const data = await res.json();
-        if (data.success) {
-          isCorrect = true;
-          if (data.team) {
-            localStorage.setItem("lemlib_active_team", JSON.stringify(data.team));
-          }
-        }
-      } catch (_) {}
-    }
-
-    // Client-side Firestore verification fallback
-    if (!isCorrect && invite.correctHex) {
-      isCorrect = (chosenHex.toUpperCase().trim() === invite.correctHex.toUpperCase().trim());
-    }
-
-    if (isCorrect) {
-      selectedBtn.classList.add("correct");
-      if (feedback) {
-        feedback.textContent = "Correct authorization code! Joining team workspace...";
-        feedback.style.color = "var(--green-text)";
-      }
-
-      // Mark invite accepted in Firestore
-      try {
-        const db = getFirestoreDb();
-        if (db && invite.targetEmail) {
-          const cleanKey = getCleanEmailKeys(invite.targetEmail)[0];
-          await db.collection("team_invites").doc(cleanKey).update({ status: "accepted", acceptedAt: Date.now() });
-
-          // Add to team roster
-          await db.collection("team_rosters").doc(cleanKey).set({
-            teamId: invite.teamId,
-            email: invite.targetEmail.toLowerCase().trim(),
-            teamName: invite.teamName,
-            joinedAt: Date.now()
-          }, { merge: true });
-        }
-      } catch (_) {}
-
-      setTimeout(() => {
-        const modal = document.getElementById("fullScreenInviteModal");
-        if (modal) modal.style.display = "none";
-        window.location.href = "team.html";
-      }, 1200);
-    } else {
-      selectedBtn.classList.add("incorrect");
-      if (feedback) {
-        feedback.textContent = "Incorrect verification code! Invitation declined.";
-        feedback.style.color = "var(--red-text)";
-      }
-
-      // Mark invite rejected
-      try {
-        const db = getFirestoreDb();
-        if (db && invite.targetEmail) {
-          const cleanKey = getCleanEmailKeys(invite.targetEmail)[0];
-          await db.collection("team_invites").doc(cleanKey).update({ status: "rejected", rejectedAt: Date.now() });
-        }
-      } catch (_) {}
-
-      setTimeout(() => {
-        const modal = document.getElementById("fullScreenInviteModal");
-        if (modal) modal.style.display = "none";
-        alert("Incorrect verification code. The team invitation has been declined.");
-      }, 1500);
-    }
-  }
-
-  async function declineTeamInvite(invite) {
-    const modal = document.getElementById("fullScreenInviteModal");
-    if (modal) modal.style.display = "none";
-
-    const apiRoute = resolveApiUrl("/api/team/invite/decline");
-    if (apiRoute) {
-      fetch(apiRoute, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ teamId: invite.teamId, email: currentUser?.email, inviteId: invite.id })
-      }).catch(() => {});
-    }
-
-    try {
-      const db = getFirestoreDb();
-      if (db && invite.targetEmail) {
-        const cleanKey = getCleanEmailKeys(invite.targetEmail)[0];
-        await db.collection("team_invites").doc(cleanKey).update({ status: "declined", declinedAt: Date.now() });
-      }
-    } catch (_) {}
-
-    showToast("Team invitation declined.");
-  }
-
-  // --------------------------------------------------------------------------
-  // ADMIN ACCESS CHECK & GATE ENFORCEMENT
-  // --------------------------------------------------------------------------
-  // Returns null on a static host, where there is no server to ask.
-  async function postApi(path, body) {
-    const route = resolveApiUrl(path);
-    if (!route) return null;
-    try {
-      const res = await fetch(route, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body)
-      });
-      const data = await res.json();
-      return { ok: res.ok, data, error: data.error || `Server returned ${res.status}` };
-    } catch (_) {
-      return { ok: false, data: null, error: "Couldn't reach the server." };
-    }
+    return Store.isAdmin(currentTeam, currentUser?.email);
   }
 
   function checkAdminAccess() {
@@ -382,6 +59,8 @@
     const content = document.getElementById("adminMainContent");
     const msg = document.getElementById("adminAccessDeniedMsg");
 
+    const btnSignIn = document.getElementById("btnGateSignIn");
+    if (btnSignIn) btnSignIn.style.display = currentUser ? "none" : "";
     if (!currentUser || !currentUser.email) {
       if (content) content.style.display = "none";
       if (gate) gate.style.display = "block";
@@ -392,7 +71,7 @@
     if (!currentTeam || !currentTeam.teamId) {
       if (content) content.style.display = "none";
       if (gate) gate.style.display = "block";
-      if (msg) msg.textContent = "No active team workspace detected. You must join or create a VEX team as an administrator to use the Admin Dashboard.";
+      if (msg) msg.textContent = loadError || "You aren't in a team yet. Create or join one on the Team page.";
       return false;
     }
 
@@ -400,7 +79,7 @@
     if (!isAdmin) {
       if (content) content.style.display = "none";
       if (gate) gate.style.display = "block";
-      if (msg) msg.textContent = `Access Denied: You are signed in as a standard member (${currentUser.email}) on "${currentTeam.teamName || 'this team'}". Only team administrators and the workspace owner can access the Admin Dashboard.`;
+      if (msg) msg.textContent = `You're signed in as ${currentUser.email}. Only admins of "${currentTeam.teamName || "this team"}" can use this page.`;
       return false;
     }
 
@@ -426,18 +105,15 @@
   function renderTeamBanner() {
     if (!currentTeam) {
       document.getElementById("lblBannerTeamName").textContent = "No Active Workspace Selected";
-      document.getElementById("lblBannerTeamCode").textContent = "---";
-      document.getElementById("lblBannerTeamOtp").textContent = "------";
+      document.getElementById("lblBannerJoinCode").textContent = "---";
       document.getElementById("lblBannerMemberCount").textContent = "0";
       return;
     }
 
     document.getElementById("lblAdminTeamName").textContent = currentTeam.teamName || "Team Admin";
     document.getElementById("lblBannerTeamName").textContent = currentTeam.teamName || "VEX Team Workspace";
-    document.getElementById("lblBannerTeamCode").textContent = currentTeam.teamCode || "---";
-
-    const otp = currentTeam.otpInfo?.otp || "------";
-    document.getElementById("lblBannerTeamOtp").textContent = otp;
+    document.getElementById("lblBannerJoinCode").textContent =
+      currentTeam.joinCodeExpiresAt > Date.now() ? currentTeam.joinCode : "Expired";
     document.getElementById("lblBannerMemberCount").textContent = String((currentTeam.members || []).length);
 
     const isOwner = isCurrentUserOwner();
@@ -446,7 +122,7 @@
     const roleBadge = document.getElementById("badgeAdminRole");
     if (roleBadge) {
       if (isOwner) {
-        roleBadge.textContent = "OWNER & SUPERADMIN";
+        roleBadge.textContent = "Owner";
         roleBadge.style.background = "var(--amber)";
       } else if (isAdmin) {
         roleBadge.textContent = "ADMINISTRATOR";
@@ -518,7 +194,7 @@
           </select>
         `;
       } else {
-        roleSelect = `<span class="member-role-tag ${m.role ? m.role.toLowerCase() : 'programmer'}" style="background:${roleColor}22;border:1px solid ${roleColor}66;color:${roleColor};padding:3px 8px;border-radius:var(--radius);font-weight:700;">${escapeHtml(m.role || 'Programmer')}</span>`;
+        roleSelect = `<span class="member-role-tag ${escapeHtml(m.role ? m.role.toLowerCase() : 'programmer')}" style="background:${safeColor(roleColor)}22;border:1px solid ${safeColor(roleColor)}66;color:${safeColor(roleColor)};padding:3px 8px;border-radius:var(--radius);font-weight:700;">${escapeHtml(m.role || 'Programmer')}</span>`;
       }
 
       let actionHtml = "";
@@ -539,7 +215,7 @@
       } else if (canManage) {
         actionHtml = `
           <button type="button" class="btn-kick-member" data-idx="${idx}" style="background:var(--red-soft);border:1px solid var(--red-line);color:var(--red-text);padding:4px 10px;border-radius:var(--radius);font-size:0.75rem;cursor:pointer;font-weight:700;">
-            Kick
+            Remove
           </button>
         `;
       } else {
@@ -611,398 +287,177 @@
       });
 
       tbody.querySelectorAll(".btn-kick-member").forEach(btn => {
-        btn.addEventListener("click", async (e) => {
-          if (!isCurrentUserAdmin()) {
-            alert("Only team admins can kick members.");
-            return;
-          }
-          const i = parseInt(e.currentTarget.getAttribute("data-idx"), 10);
-          const targetMem = members[i];
-          if (!targetMem) return;
-
-          const isTargetOwner = targetMem.isOwner || (currentTeam.ownerEmail && currentTeam.ownerEmail.toLowerCase().trim() === (targetMem.email || "").toLowerCase().trim());
-          if (isTargetOwner) {
-            alert("Cannot kick the team owner.");
-            return;
-          }
-
-          const memName = targetMem.displayName || targetMem.email || "this member";
-          if (!confirm(`Are you sure you want to kick "${memName}" from the team?\nThey will immediately lose access to the workspace.`)) {
-            return;
-          }
-
-          const kicked = members.splice(i, 1)[0];
-          currentTeam.updatedAt = Date.now();
-
-          // Add history checkpoint
-          const now = Date.now();
-          currentTeam.versionHistory = currentTeam.versionHistory || [];
-          currentTeam.versionHistory.unshift({
-            id: "v_" + now + "_kick",
-            timestamp: now,
-            dateStr: new Date(now).toLocaleDateString([], { month: "short", day: "numeric" }) + " · " + new Date(now).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-            authorEmail: currentUser.email,
-            authorName: currentUser.displayName || currentUser.email.split("@")[0],
-            authorRole: "Admin",
-            actionSummary: `Kicked ${kicked.displayName || kicked.email} from the team`,
-            editType: "member_kick"
-          });
-
-          // Server-side kick
-          const apiRoute = resolveApiUrl("/api/team/kick-member");
-          if (apiRoute) {
-            fetch(apiRoute, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                teamId: currentTeam.teamId,
-                email: currentUser.email,
-                targetEmail: kicked.email
-              })
-            }).catch(() => {});
-          }
-
-          // Delete from Firestore team_rosters
+        btn.addEventListener("click", async () => {
+          const target = members[parseInt(btn.getAttribute("data-idx"), 10)];
+          if (!target) return;
+          const name = target.displayName || target.email;
+          if (!confirm(`Remove "${name}" from the team?\nThey lose access right away, and the join code changes.`)) return;
           try {
-            const db = getFirestoreDb();
-            if (db && kicked.email) {
-              const cleanKeys = getCleanEmailKeys(kicked.email);
-              for (const k of cleanKeys) {
-                db.collection("team_rosters").doc(k).delete().catch(() => {});
-              }
-            }
-          } catch (_) {}
-
-          await fsSaveTeamDoc(currentTeam);
-          renderAll();
-          showToast(`Kicked ${kicked.displayName || kicked.email} from the team.`, "warning");
+            applyMembership(await Store.removeMember(currentTeam.teamId, target.email, currentUser));
+            showToast(`Removed ${name} from the team.`, "warning");
+          } catch (err) {
+            alert(`Couldn't remove ${name}. ${err.message}`);
+          }
         });
       });
 
       tbody.querySelectorAll(".btn-admin-self-leave").forEach(btn => {
         btn.addEventListener("click", async () => {
-          if (!confirm("Are you sure you want to leave this team workspace?\nYou will be removed from the roster and can join another team or create a new one.")) {
+          if (!confirm("Leave this team?\nYou'll need a join code or an invitation to come back.")) return;
+          if (stopWatch) stopWatch();
+          try {
+            await Store.leave(currentTeam.teamId, currentUser.email);
+          } catch (err) {
+            alert(`You weren't removed from the team. ${err.message}`);
             return;
           }
-          const myEmail = (currentUser?.email || "").toLowerCase().trim();
-          const idx = (currentTeam.members || []).findIndex(m => (m.email || "").toLowerCase().trim() === myEmail);
-          if (idx !== -1) {
-            currentTeam.members.splice(idx, 1);
-          }
-          currentTeam.updatedAt = Date.now();
-          await fsSaveTeamDoc(currentTeam);
-          try {
-            localStorage.removeItem("lemlib_active_team");
-            localStorage.removeItem("lemlib_user_team_id");
-            const uTeams = JSON.parse(localStorage.getItem("lemlib_user_teams") || "{}");
-            const cleanKeys = getCleanEmailKeys(myEmail);
-            cleanKeys.forEach(k => { delete uTeams[k]; });
-            localStorage.setItem("lemlib_user_teams", JSON.stringify(uTeams));
-          } catch (_) {}
-
-          const apiRoute = resolveApiUrl("/api/team/leave");
-          if (apiRoute) {
-            fetch(apiRoute, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ teamId: currentTeam.teamId, email: myEmail })
-            }).catch(() => {});
-          }
-
-          alert("You have successfully left the team workspace. Redirecting to team join gateway...");
+          try { localStorage.removeItem("lemlib_active_team"); } catch (_) {}
           window.location.href = "team.html";
         });
       });
     }
   }
 
+  function applyMembership(saved) {
+    Object.assign(currentTeam, Store.membershipOf(saved));
+    renderAll();
+  }
+
   function renderPendingInvites() {
     const container = document.getElementById("pendingInvitesList");
     if (!container || !currentTeam) return;
 
-    const invites = (currentTeam.invites || []).filter(i => i.status === "pending");
+    const invites = Store.openInvites(currentTeam);
     if (invites.length === 0) {
-      container.innerHTML = `<div style="font-size:0.78rem;color:var(--muted);padding:8px 0;">No pending invites. Enter a Gmail address above to invite a new teammate.</div>`;
+      container.innerHTML = '<div style="font-size:0.78rem;color:var(--muted);">No one is waiting to answer an invitation.</div>';
       return;
     }
 
-    container.innerHTML = "";
-    invites.forEach(inv => {
-      const card = document.createElement("div");
-      card.style.cssText = "background:var(--hover);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;";
-      card.innerHTML = `
+    container.innerHTML = invites.map(inv => `
+      <div style="border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
         <div>
           <div style="font-weight:700;color:var(--text-heading);font-size:0.82rem;">${escapeHtml(inv.targetEmail)}</div>
-          <div style="font-size:0.72rem;color:var(--muted);margin-top:2px;">
-            Invited by ${escapeHtml(inv.invitedBy || 'Admin')} ·
-            Code: <strong style="font-family:var(--font-mono);color:var(--green-text);">${escapeHtml(inv.correctHex)}</strong>
-          </div>
+          <div style="font-size:0.72rem;color:var(--muted);margin-top:2px;">Invited by ${escapeHtml(inv.invitedBy)} · expires ${new Date(inv.expiresAt).toLocaleDateString([], { month: "short", day: "numeric" })}</div>
         </div>
-        <div style="display:flex;align-items:center;gap:8px;">
-          <button type="button" class="btn-copy-code btn-team-secondary" style="font-size:0.72rem;padding:3px 8px;">Copy</button>
-          <button type="button" class="btn-revoke-inv btn-xs-clean" style="color:var(--red-text);background:var(--red-soft);border:1px solid var(--red-line);padding:3px 8px;border-radius:var(--radius);font-size:0.72rem;cursor:pointer;font-weight:700;">Revoke</button>
-        </div>
-      `;
+        <button type="button" class="btn-revoke-invite btn-team-secondary" data-email="${escapeHtml(inv.targetEmail)}" style="color:var(--red-text);border-color:var(--red-line);padding:3px 8px;font-size:0.72rem;">Withdraw</button>
+      </div>`).join("");
 
-      card.querySelector(".btn-copy-code").addEventListener("click", () => {
-        navigator.clipboard?.writeText(inv.correctHex);
-        showToast(`Copied code ${inv.correctHex}!`);
-      });
-
-      card.querySelector(".btn-revoke-inv").addEventListener("click", async () => {
-        if (!confirm(`Revoke invitation for ${inv.targetEmail}?`)) return;
-        inv.status = "revoked";
-        currentTeam.updatedAt = Date.now();
-
+    container.querySelectorAll(".btn-revoke-invite").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        const email = btn.getAttribute("data-email");
+        if (!confirm(`Withdraw the invitation for ${email}?`)) return;
         try {
-          const db = getFirestoreDb();
-          if (db && inv.targetEmail) {
-            const cleanKey = getCleanEmailKeys(inv.targetEmail)[0];
-            db.collection("team_invites").doc(cleanKey).delete().catch(() => {});
-          }
-        } catch (_) {}
-
-        await fsSaveTeamDoc(currentTeam);
-        renderPendingInvites();
-        showToast("Invitation revoked.");
+          currentTeam.invites = await Store.revokeInvite(currentTeam.teamId, email);
+          renderPendingInvites();
+          showToast("Invitation withdrawn.");
+        } catch (err) {
+          alert(`Couldn't withdraw the invitation. ${err.message}`);
+        }
       });
-
-      container.appendChild(card);
     });
   }
 
-  // --------------------------------------------------------------------------
-  // CREATE 6-DIGIT HEX INVITE
-  // --------------------------------------------------------------------------
-  function makeLocalInvite(targetEmail) {
-    const correctHex = generate6DigitHex();
-    let fake1 = generate6DigitHex();
-    while (fake1 === correctHex) fake1 = generate6DigitHex();
-    let fake2 = generate6DigitHex();
-    while (fake2 === correctHex || fake2 === fake1) fake2 = generate6DigitHex();
-
-    const options = [correctHex, fake1, fake2].sort(() => Math.random() - 0.5);
-
-    return {
-      id: "inv_" + Date.now().toString(36) + "_" + Math.random().toString(36).substring(2, 6),
-      teamId: currentTeam.teamId,
-      teamName: currentTeam.teamName,
-      teamCode: currentTeam.teamCode,
-      correctHex,
-      options,
-      targetEmail,
-      invitedBy: currentUser.displayName || currentUser.email.split("@")[0],
-      invitedByEmail: currentUser.email,
-      status: "pending",
-      createdAt: Date.now()
-    };
-  }
-
-  async function executeCreateHexInvite() {
-    if (!currentTeam || !currentUser) {
-      alert("Please ensure you are signed in and an active team is loaded.");
+  async function sendInvite() {
+    const input = document.getElementById("txtNewInviteEmail");
+    const btn = document.getElementById("btnSendInvite");
+    const email = Store.norm(input?.value);
+    if (!/^[^@\s\/]+@[^@\s\/]+$/.test(email)) {
+      alert("Enter your teammate's email address.");
       return;
     }
-    if (!isCurrentUserAdmin()) {
-      alert("Only team administrators and the team owner can generate invites.");
+    if ((currentTeam.members || []).some(m => Store.norm(m.email) === email)) {
+      alert(`${email} is already in this team.`);
       return;
     }
-
-    const emailInput = document.getElementById("txtNewInviteEmail");
-    const targetEmail = emailInput?.value.trim().toLowerCase();
-    if (!targetEmail || !targetEmail.includes("@")) {
-      alert("Please enter a valid recipient Gmail address.");
-      return;
-    }
-
-    // Check if already in team
-    if ((currentTeam.members || []).some(m => (m.email || "").toLowerCase().trim() === targetEmail)) {
-      alert(`${targetEmail} is already a member of this team.`);
-      return;
-    }
-
-    // The server issues and later verifies the code, so ask it first.
-    const created = await postApi("/api/team/invite/create", { teamId: currentTeam.teamId, email: currentUser.email, targetEmail });
-    if (created && !created.ok) {
-      alert(created.error);
-      return;
-    }
-
-    const invite = created ? created.data.invite : makeLocalInvite(targetEmail);
-    const correctHex = invite.correctHex;
-
-    // Store in currentTeam
-    if (!currentTeam.invites) currentTeam.invites = [];
-    currentTeam.invites = currentTeam.invites.filter(i => i.targetEmail !== targetEmail || i.status !== "pending");
-    currentTeam.invites.unshift(invite);
-    currentTeam.updatedAt = Date.now();
-
-    // Store in Firestore collection team_invites with key cleanEmailKey
+    btn.disabled = true;
     try {
-      const db = getFirestoreDb();
-      if (db) {
-        const cleanKey = getCleanEmailKeys(targetEmail)[0];
-        await db.collection("team_invites").doc(cleanKey).set(invite);
-      }
-    } catch (e) {
-      console.warn("[AdminDashboard] Firestore invite write notice:", e);
+      currentTeam.invites = await Store.invite(currentTeam, email, currentUser);
+      input.value = "";
+      renderPendingInvites();
+      showToast(`Invited ${email}. They'll see it when they sign in on the Team page.`);
+    } catch (err) {
+      alert(`Couldn't send the invitation. ${err.message}`);
+    } finally {
+      btn.disabled = false;
     }
+  }
 
-    await fsSaveTeamDoc(currentTeam);
-
-    // Show latest invite card
-    const card = document.getElementById("latestInviteCard");
-    const lblEmail = document.getElementById("lblLatestInviteEmail");
-    const lblHex = document.getElementById("lblLatestHexCode");
-    if (card && lblEmail && lblHex) {
-      lblEmail.textContent = targetEmail;
-      lblHex.textContent = correctHex;
-      card.style.display = "block";
+  async function saveRoles() {
+    try {
+      applyMembership(await Store.saveRoles(currentTeam.teamId, currentTeam.members, currentUser));
+      showToast("Saved roles and permissions.");
+    } catch (err) {
+      alert(`Roles and permissions weren't saved. ${err.message}`);
     }
+  }
 
-    const copyBtn = document.getElementById("btnCopyLatestHex");
-    if (copyBtn) {
-      copyBtn.onclick = () => {
-        navigator.clipboard?.writeText(correctHex);
-        showToast(`Copied code ${correctHex}!`);
-      };
+  async function renewCode() {
+    if (!confirm("Replace the join code?\nThe old one stops working. People already in the team stay in it.")) return;
+    try {
+      applyMembership(await Store.renewCode(currentTeam.teamId));
+      showToast("The team has a new join code.");
+    } catch (err) {
+      alert(`Couldn't replace the join code. ${err.message}`);
     }
-
-    if (emailInput) emailInput.value = "";
-    renderPendingInvites();
-    showToast(`Generated invite code ${correctHex} for ${targetEmail}!`);
   }
 
   // --------------------------------------------------------------------------
-  // SAVE PERMISSIONS BUTTON
-  // --------------------------------------------------------------------------
-  async function executeSaveAllPermissions() {
-    if (!currentTeam) return;
-    if (!isCurrentUserAdmin()) {
-      alert("Only team administrators and the team owner can modify permissions.");
-      return;
-    }
-
-    currentTeam.updatedAt = Date.now();
-
-    const saved = await postApi("/api/team/settings", {
-      teamId: currentTeam.teamId,
-      email: currentUser.email,
-      members: currentTeam.members,
-      teamName: currentTeam.teamName
-    });
-    if (saved && !saved.ok) {
-      alert(`Permissions weren't saved. ${saved.error}`);
-      return;
-    }
-
-    await fsSaveTeamDoc(currentTeam);
-    renderAll();
-    showToast("Saved team member roles and permissions!");
-  }
-
-  // --------------------------------------------------------------------------
-  // AUTHENTICATION & INITIALIZATION
+  // SIGN-IN
   // --------------------------------------------------------------------------
   function initAuth() {
     const btnGoogleSignIn = document.getElementById("btnGoogleSignIn");
     const btnSignOut = document.getElementById("btnSignOut");
     const authUser = document.getElementById("authUser");
 
-    if (btnGoogleSignIn) {
-      btnGoogleSignIn.addEventListener("click", () => {
-        if (typeof firebase === "undefined" || !firebase.auth) {
-          alert("Firebase SDK initializing... please try again in a moment.");
-          return;
-        }
-        const provider = new firebase.auth.GoogleAuthProvider();
-        firebase.auth().signInWithPopup(provider).catch((err) => {
-          console.warn("Sign in notice:", err);
-          alert("Sign in note: " + (err.message || err));
-        });
-      });
-    }
+    const signIn = () => Store.signIn().catch((err) => alert(err.message));
+    btnGoogleSignIn?.addEventListener("click", signIn);
+    document.getElementById("btnGateSignIn")?.addEventListener("click", signIn);
+    btnSignOut?.addEventListener("click", async () => {
+      if (stopWatch) stopWatch();
+      await firebase.auth().signOut().catch(() => {});
+      window.location.reload();
+    });
 
-    if (btnSignOut) {
-      btnSignOut.addEventListener("click", () => {
-        if (typeof firebase !== "undefined" && firebase.auth) {
-          firebase.auth().signOut().then(() => {
-            currentUser = null;
-            window.location.reload();
-          });
-        }
-      });
-    }
-
-    if (typeof firebase !== "undefined" && firebase.auth) {
-      firebase.auth().onAuthStateChanged((user) => {
-        if (user && !user.isAnonymous) {
-          currentUser = {
-            uid: user.uid,
-            email: user.email,
-            displayName: user.displayName || user.email.split("@")[0],
-            photoURL: user.photoURL || ""
-          };
-          if (authUser) {
-            authUser.textContent = currentUser.displayName;
-            authUser.hidden = false;
-          }
-          if (btnGoogleSignIn) btnGoogleSignIn.hidden = true;
-          if (btnSignOut) btnSignOut.hidden = false;
-
-          // Check pending invites for this logged in user
-          listenForPendingInvites(currentUser.email);
-        } else {
-          currentUser = null;
-          if (authUser) authUser.hidden = true;
-          if (btnGoogleSignIn) btnGoogleSignIn.hidden = false;
-          if (btnSignOut) btnSignOut.hidden = true;
-        }
-        loadInitialTeam();
-      });
-    } else {
-      loadInitialTeam();
-    }
+    const show = (user) => {
+      currentUser = Store.accountOf(user);
+      if (authUser) {
+        authUser.textContent = currentUser ? currentUser.displayName : "";
+        authUser.hidden = !currentUser;
+      }
+      if (btnGoogleSignIn) btnGoogleSignIn.hidden = Boolean(currentUser);
+      if (btnSignOut) btnSignOut.hidden = !currentUser;
+      loadTeam();
+    };
+    if (typeof firebase !== "undefined" && firebase.auth) firebase.auth().onAuthStateChanged(show);
+    else show(null);
   }
 
-  async function loadInitialTeam() {
-    if (!currentUser) {
+  let loadError = "";
+  async function loadTeam() {
+    const account = currentUser;
+    if (stopWatch) stopWatch();
+    stopWatch = null;
+    currentTeam = null;
+    loadError = "";
+    if (account) {
       try {
-        const savedEmail = localStorage.getItem("lemlib_saved_google_email");
-        if (savedEmail && savedEmail.includes("@")) {
-          currentUser = {
-            email: savedEmail.toLowerCase().trim(),
-            displayName: savedEmail.split("@")[0],
-            uid: "user_" + savedEmail.replace(/[^a-z0-9]/g, "_")
-          };
-          const authUser = document.getElementById("authUser");
-          if (authUser) {
-            authUser.textContent = currentUser.displayName;
-            authUser.hidden = false;
-          }
-        }
-      } catch (_) {}
-    }
-
-    // The server's copy is current; the cached one covers static hosting.
-    const route = currentUser && resolveApiUrl(`/api/team/my-team?email=${encodeURIComponent(currentUser.email)}`);
-    if (route) {
-      try {
-        const data = await (await fetch(route)).json();
-        if (data.hasTeam && data.team) currentTeam = data.team;
-      } catch (_) {}
-    }
-
-    try {
-      const raw = !currentTeam && localStorage.getItem("lemlib_active_team");
-      if (raw) {
-        currentTeam = JSON.parse(raw);
-        if (currentTeam && currentTeam.teamId) {
-          subscribeTeam(currentTeam.teamId);
-        }
+        const found = await Store.find(account.email);
+        if (currentUser !== account) return;
+        currentTeam = found.team;
+        if (found.legacy) loadError = `Your team "${found.legacy.team.teamName}" needs an update first. Open the Team page to do that.`;
+      } catch (err) {
+        if (currentUser !== account) return;
+        loadError = `Couldn't load your team. ${err.message}`;
       }
-    } catch (_) {}
-
+    }
+    if (currentTeam && !Store.usesServer()) {
+      stopWatch = Store.watch(currentTeam.teamId, (remote) => {
+        // Only redraw when someone joined, left or answered, so unsaved role choices aren't lost
+        const people = (t) => JSON.stringify([t.memberEmails, t.adminEmails, t.joinCode, (t.invites || []).length]);
+        if (!currentTeam || people(remote) === people(currentTeam)) return;
+        applyMembership(remote);
+      }, () => loadTeam());
+    }
     renderAll();
   }
 
@@ -1012,13 +467,10 @@
   document.addEventListener("DOMContentLoaded", () => {
     initAuth();
 
-    document.getElementById("btnGenerateHexInvite")?.addEventListener("click", executeCreateHexInvite);
-    document.getElementById("btnAdminSaveAll")?.addEventListener("click", executeSaveAllPermissions);
-
-    // Search filter input
-    document.getElementById("txtSearchMembers")?.addEventListener("input", () => {
-      renderMembersTable();
-    });
+    document.getElementById("btnSendInvite")?.addEventListener("click", sendInvite);
+    document.getElementById("btnAdminSaveAll")?.addEventListener("click", saveRoles);
+    document.getElementById("btnRenewCode")?.addEventListener("click", renewCode);
+    document.getElementById("txtSearchMembers")?.addEventListener("input", renderMembersTable);
   });
 
 })();

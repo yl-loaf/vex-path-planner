@@ -437,7 +437,7 @@
     const url = getApiUrl("/api/session/register");
     if (!url) return { success: true, conflict: false };
     try {
-      const resp = await fetch(url, {
+      const resp = await window.apiFetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -461,7 +461,7 @@
     const url = getApiUrl("/api/session/heartbeat");
     if (!url) return;
     try {
-      const resp = await fetch(url, {
+      const resp = await window.apiFetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -564,7 +564,7 @@
     // Release server registration if any
     if (currentUser) {
       try {
-        fetch(getApiUrl("/api/session/release"), {
+        window.apiFetch(getApiUrl("/api/session/release"), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -678,7 +678,7 @@
 
     if (currentUser && instanceStatus === "ACTIVE") {
       try {
-        fetch(getApiUrl("/api/session/release"), {
+        window.apiFetch(getApiUrl("/api/session/release"), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({

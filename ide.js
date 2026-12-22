@@ -510,7 +510,7 @@
       // If the folder name is different, create a brand new project and a new Google Drive file!
       if (window.GoogleDriveSync && window.ProjectManager && window.ProjectManager.project) {
         try {
-          const hasDriveAuth = !!(localStorage.getItem("gdrive_access_token") || (typeof firebase !== "undefined" && firebase.auth && firebase.auth().currentUser));
+          const hasDriveAuth = !!(localStorage.getItem("gdrive_access_token") || window.currentGoogleUser());
           if (hasDriveAuth) {
             const driveFileName = `${finalProjName}.vexproj.json`;
             const driveRes = await window.GoogleDriveSync.saveProject(window.ProjectManager.project, driveFileName, isDifferentName);
@@ -531,7 +531,7 @@
       const selectorNote = selectorInfo && selectorInfo.hasSelector
         ? ` • ${selectorInfo.kind === "rw_template" ? "RW" : "EZ"} Auton Selector (${selectorInfo.routes?.length || 0} routes)`
         : "";
-      const currentUser = cloudUser || (typeof firebase !== "undefined" && firebase.auth && firebase.auth().currentUser) || (localStorage.getItem("lemlib_saved_google_user") ? JSON.parse(localStorage.getItem("lemlib_saved_google_user")) : null);
+      const currentUser = cloudUser || window.currentGoogleUser();
       if (currentUser && window.ProjectManager) {
         try {
           updateAutosaveUI("saving", null, "Syncing to server...");
@@ -1068,12 +1068,7 @@
             if (window.SessionGuard) {
               window.SessionGuard.setUser(cachedUser);
             }
-            updateAuthUI(cachedUser);
-            ProjectManager.loadFromCloud(false).then((proj) => {
-              if (proj) {
-                syncIdeViewsWithProject();
-              }
-            }).catch(console.error);
+            updateAuthUI();
           }
         }
       } catch (_) {}
@@ -1081,6 +1076,7 @@
       if (typeof firebase === "undefined" || !firebase.apps || !firebase.apps.length || !firebase.auth) return;
 
       firebase.auth().onAuthStateChanged((user) => {
+        user = window.googleUser(user);
         cloudUser = user;
         if (window.SessionGuard) {
           window.SessionGuard.setUser(user);
@@ -1111,7 +1107,7 @@
       });
 
       document.addEventListener("visibilitychange", () => {
-        const hasUser = cloudUser || localStorage.getItem("lemlib_saved_google_user");
+        const hasUser = cloudUser;
         if (document.visibilityState === "visible" && hasUser && !ProjectManager.isDirty) {
           ProjectManager.loadFromCloud(false).then((proj) => {
             if (proj) {
@@ -1127,9 +1123,6 @@
 
       if (btnSignIn) {
         btnSignIn.onclick = () => {
-          if (typeof sessionStorage !== "undefined") {
-            sessionStorage.setItem("lemlib_just_logged_in", "true");
-          }
           const provider = new firebase.auth.GoogleAuthProvider();
           provider.addScope("https://www.googleapis.com/auth/drive.file");
           firebase.auth().signInWithPopup(provider).then((res) => {
@@ -1149,9 +1142,6 @@
       }
       if (btnSwitch) {
         btnSwitch.onclick = () => {
-          if (typeof sessionStorage !== "undefined") {
-            sessionStorage.setItem("lemlib_just_logged_in", "true");
-          }
           const provider = new firebase.auth.GoogleAuthProvider();
           provider.addScope("https://www.googleapis.com/auth/drive.file");
           provider.setCustomParameters({ prompt: "select_account" });
@@ -1172,7 +1162,9 @@
         const btnModalConnect = document.getElementById("btnGdriveModalConnect");
         const btnModalSkip = document.getElementById("btnGdriveModalSkip");
 
-        if (gdriveModal && (!gdriveToken || gdriveExpiry < Date.now() + 60000)) {
+        // New visitors see the tour first, so leave this for their next visit
+        const tourDone = localStorage.getItem("lemlib_tutorial_completed_v1") === "true";
+        if (gdriveModal && tourDone && localStorage.getItem("lemlib_gdrive_prompt_skipped") !== "true" && (!gdriveToken || gdriveExpiry < Date.now() + 60000)) {
           gdriveModal.removeAttribute("hidden");
 
           if (btnModalConnect) {
@@ -1207,7 +1199,8 @@
           if (btnModalSkip) {
             btnModalSkip.onclick = () => {
               gdriveModal.setAttribute("hidden", "true");
-              showToast("Working offline. You can sign in to Google Drive anytime from Project menu.");
+              localStorage.setItem("lemlib_gdrive_prompt_skipped", "true");
+              showToast("Your project stays in this browser. You can sign in any time.");
             };
           }
         }
@@ -1759,7 +1752,7 @@
       header.style.justifyContent = "space-between";
       header.title = "Click to expand/collapse folder";
       header.innerHTML = `
-        <span><strong>${title}</strong></span>
+        <span><strong>${escapeHtmlIde(title)}</strong></span>
         <span style="font-size:12px; opacity:0.6; margin-left:8px;">${isCollapsed ? "►" : "▼"}</span>
       `;
 
@@ -1784,9 +1777,9 @@
           item.className = `ide-file-item ${f === activeFile ? "active" : ""}`;
           const subPath = f.includes("/") ? f.substring(f.indexOf("/") + 1) : f;
           item.innerHTML = `
-            <span class="ide-file-name" title="${f}">${subPath}</span>
+            <span class="ide-file-name" title="${escapeHtmlIde(f)}">${escapeHtmlIde(subPath)}</span>
             <div class="ide-file-item-actions">
-              <button type="button" class="ide-file-del-btn" title="Delete file (${subPath})" data-del-file="${f}">Delete</button>
+              <button type="button" class="ide-file-del-btn" title="Delete file (${escapeHtmlIde(subPath)})" data-del-file="${escapeHtmlIde(f)}">Delete</button>
             </div>
           `;
           item.onclick = async (e) => {
@@ -1833,8 +1826,8 @@
       const baseName = f.includes("/") ? f.split("/").pop() : f;
 
       tab.innerHTML = `
-        <span class="ide-tab-label">${baseName}</span>
-        ${openTabs.length > 1 ? `<button type="button" class="ide-tab-close" data-file="${f}">&times;</button>` : ""}
+        <span class="ide-tab-label">${escapeHtmlIde(baseName)}</span>
+        ${openTabs.length > 1 ? `<button type="button" class="ide-tab-close" data-file="${escapeHtmlIde(f)}">&times;</button>` : ""}
       `;
 
       tab.onclick = (e) => {
@@ -2024,8 +2017,8 @@
         row.className = "ide-sym-row";
         row.title = `Declared in ${item.file}:${item.line} · Click to insert snippet into code`;
         row.innerHTML = `
-          <span class="ide-sym-name">${item.name}</span>
-          <span class="ide-sym-type">${item.type ? item.type.replace("pros::", "") : ""}</span>
+          <span class="ide-sym-name">${escapeHtmlIde(item.name)}</span>
+          <span class="ide-sym-type">${escapeHtmlIde((item.type || "").replace("pros::", ""))}</span>
         `;
         row.onclick = () => {
           insertSnippet(item.snippet || `${item.name};`);
@@ -2500,8 +2493,8 @@
       const div = document.createElement("div");
       div.className = `ide-intel-item ${idx === intelSelectedIndex ? "selected" : ""}`;
       div.innerHTML = `
-        <span class="ide-intel-label">${item.name}</span>
-        <span class="ide-intel-kind-tag">${item.kind}</span>
+        <span class="ide-intel-label">${escapeHtmlIde(item.name)}</span>
+        <span class="ide-intel-kind-tag">${escapeHtmlIde(item.kind)}</span>
       `;
       div.onclick = (e) => {
         e.stopPropagation();
@@ -3992,10 +3985,10 @@
               <span style="color:${badgeColor};font-size:0.75rem;font-weight:600;">${badgeText}</span>
             </div>
             <div class="smartport-type" style="color:var(--muted);">
-              ${dev.type} ${dev.rpm !== null && dev.rpm !== undefined ? `• ${dev.rpm} RPM` : ''}
+              ${escapeHtmlIde(dev.type)} ${dev.rpm !== null && dev.rpm !== undefined ? `• ${dev.rpm} RPM` : ''}
             </div>
             <div class="smartport-val" style="color:var(--text-heading);font-weight:600;">
-              ${dev.name}
+              ${escapeHtmlIde(dev.name)}
               ${!isLive && !isSim ? '<span style="color:var(--muted);font-size:0.75rem;font-weight:normal;"> (Awaiting stream)</span>' : ''}
             </div>
           `;
@@ -5193,7 +5186,7 @@
             statusClone.innerHTML = `
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-weight:600;font-size:0.84rem;">
                 <span>Fetching files: <strong>${pctStr}%</strong> (${prog.current || 0}/${prog.total || 0})</span>
-                <span style="font-family:var(--font-mono);font-size:0.75rem;max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);" title="${prog.filename || ''}">${prog.filename || ''}</span>
+                <span style="font-family:var(--font-mono);font-size:0.75rem;max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);" title="${escapeHtmlIde(prog.filename)}">${escapeHtmlIde(prog.filename)}</span>
               </div>
               <div style="width:100%;height:6px;background:var(--hover);border-radius:var(--radius);overflow:hidden;">
                 <div style="width:${pctStr}%;height:100%;background:var(--accent);transition:width 0.1s linear;"></div>

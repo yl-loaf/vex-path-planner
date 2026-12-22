@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs/editor/editor.main.css" />
-  <link rel="stylesheet" href="style.css?v=20261222.k2" />
+  <link rel="stylesheet" href="style.css?v=20261222.k3" />
   <script>
     (function () {
       try {
@@ -137,8 +137,7 @@
     <div class="project-banner" id="projectBanner">
       <div class="project-banner-left">
         <strong class="project-name-label" id="lblTeamNameRibbon">Override_LemLib_Team</strong>
-        <span class="project-file-label">Code: <code id="btnCopyTeamCode" class="team-code-badge" style="cursor:pointer;" title="Click to copy team code"><span id="lblTeamCode">---</span> (Copy)</code></span>
-        <span class="project-variable-pill" id="btnCopyTeamOtp" style="cursor:pointer;" title="Join code for new teammates. Changes every 5 minutes. Click to copy an invite.">Join code: <strong id="lblTeamOtp">------</strong> <span id="lblTeamOtpTimer" style="color:var(--amber);font-weight:700;">(5:00)</span></span>
+        <button type="button" class="project-variable-pill" id="btnCopyJoinCode" style="cursor:pointer;" title="Copy an invitation with this code">Join code: <strong id="lblTeamJoinCode">---</strong></button>
         <span class="project-raw-badge" id="connStatusPill" style="display:inline-flex;align-items:center;gap:6px;">
           <span class="presence-pulse" style="position:static;display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);"></span>
           <span id="connStatusText">Connected</span>
@@ -591,18 +590,14 @@
             </div>
           </div>
 
-          <!-- 6-Digit Hex Invite Generator Card -->
+          <!-- Invitations by email -->
           <div style="background:var(--card);border:1px solid var(--border);border-radius: var(--radius);padding:16px 18px;">
-            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
-              <div style="display:flex;align-items:center;gap:8px;">
-                <strong style="font-size:0.88rem;color:var(--text-heading);">Invite by email</strong>
-              </div>
-              <span style="font-size:0.72rem;color:var(--muted);">They pick your code from three to join</span>
-            </div>
-            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
-              <input type="email" id="txtAdminInviteEmail" class="form-input" placeholder="teammate@gmail.com (recipient Gmail)..." style="flex:1;min-width:240px;padding:8px 12px;font-size:0.8rem;" />
-              <button type="button" id="btnAdminGenerateHexInvite" class="btn-team-primary" style="padding:8px 16px;font-size:0.8rem;white-space:nowrap;background:var(--accent);">
-                Create invite
+            <strong style="font-size:0.88rem;color:var(--text-heading);">Invite by email</strong>
+            <p style="margin:3px 0 10px;font-size:0.75rem;color:var(--muted);">Use the address of their Google account. They'll see the invitation when they sign in on this page.</p>
+            <div id="adminInviteForm" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+              <input type="email" id="txtAdminInviteEmail" class="form-input" placeholder="teammate@gmail.com" aria-label="Teammate's email" style="flex:1;min-width:240px;padding:8px 12px;font-size:0.8rem;" />
+              <button type="button" id="btnAdminSendInvite" class="btn-team-primary" style="padding:8px 16px;font-size:0.8rem;white-space:nowrap;">
+                Send invitation
               </button>
             </div>
             <!-- Live Active Invites Strip -->
@@ -729,20 +724,17 @@
         </div>
 
         <div class="team-setup-body">
-          <!-- Google / Workspace Account Configuration -->
-          <div style="background:var(--card);border:1px solid var(--border);border-radius: var(--radius);padding:12px 14px;margin-bottom:16px;">
-            <label for="txtUserAccountEmail" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-size:0.76rem;color:var(--muted);font-weight:700;">
-              <span>Your email</span>
-              <span id="badgeAuthStatus" style="font-size:0.75rem;background:var(--green-soft);color:var(--green-text);padding:2px 8px;border-radius: var(--radius);font-weight:700;">Account Ready</span>
-            </label>
-            <div style="display:flex;gap:8px;">
-              <input type="email" id="txtUserAccountEmail" class="form-input" placeholder="e.g. teammate@example.com" style="flex:1;font-size:0.84rem;" />
-              <button type="button" id="btnGateSignInDirect" class="btn-team-secondary" style="font-size:0.76rem;padding:6px 12px;white-space:nowrap;" title="Authenticate with Google Popup if supported">
-                Google Sign-In
-              </button>
+          <!-- Google account -->
+          <div style="background:var(--card);border:1px solid var(--border);border-radius: var(--radius);padding:12px 14px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+            <div style="flex:1;min-width:180px;">
+              <div style="font-weight:700;font-size:0.82rem;color:var(--text-heading);">Google account</div>
+              <div id="lblGateAccount" style="font-size:0.75rem;color:var(--muted);margin-top:3px;overflow-wrap:anywhere;">Checking sign-in…</div>
             </div>
-            <span style="font-size:0.75rem;color:var(--muted);margin-top:4px;display:block;">Teammates see this address. It is remembered in this browser.</span>
+            <button type="button" id="btnGateSignInDirect" class="btn-team-secondary" style="font-size:0.76rem;padding:6px 12px;white-space:nowrap;">Sign in with Google</button>
           </div>
+
+          <!-- Loading problems, old teams that need updating -->
+          <div id="gateNote" style="display:none;background:var(--amber-soft);border:1px solid var(--amber-line);border-radius: var(--radius);padding:12px 14px;margin-bottom:16px;font-size:0.8rem;line-height:1.5;color:var(--text);"></div>
 
           <!-- Google Drive Backup & Recovery -->
           <div style="background:var(--card);border:1px solid var(--border);border-radius: var(--radius);padding:12px 14px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;">
@@ -751,7 +743,7 @@
                 <span>Restore from Google Drive</span>
               </div>
               <div style="font-size:0.75rem;color:var(--muted);margin-top:3px;line-height:1.35;">
-                Load a team you saved to your Drive.
+                Start a new team from a copy saved in your Drive.
               </div>
             </div>
             <button type="button" id="btnRestoreFromDrive" class="btn-team-secondary" style="font-size:0.75rem;padding:6px 12px;white-space:nowrap;border-color:var(--accent);color:var(--accent-text);" title="Restore team file from your personal Google Drive">
@@ -847,26 +839,10 @@
 
             <!-- PANE 2: Join Team -->
             <div id="paneGateJoin" style="display:none;">
-              <!-- 5-Minute OTP Security Callout -->
-              <div style="background:var(--amber-soft);border:1px solid var(--amber-line);border-radius: var(--radius);padding:12px;margin-bottom:16px;font-size:0.76rem;line-height:1.45;color:var(--text);">
-                <strong style="color:var(--amber-text);">You need two codes.</strong><br/>
-                Ask a teammate for the team code and the join code at the top of their Team page. The join code changes every 5 minutes.<br/>
-                <span style="color:var(--green-text);font-size:0.72rem;margin-top:4px;display:inline-block;">You only need them once.</span>
-              </div>
-
               <div class="form-group">
-                <label for="txtJoinCode">Team Code</label>
-                <input type="text" id="txtJoinCode" class="form-input" placeholder="e.g. VEX-742" style="font-family:var(--font-mono);text-transform:uppercase;font-size:1.1rem;text-align:center;" />
-                <span style="font-size:0.75rem;color:var(--muted);display:block;margin-top:4px;">Shown at the top of the Team page.</span>
-              </div>
-
-              <div class="form-group">
-                <label for="txtJoinOtp" style="display:flex;align-items:center;justify-content:space-between;">
-                  <span>Join code</span>
-                  <span style="background:var(--accent-soft);border:1px solid var(--accent-line);color:var(--accent-text);padding:2px 8px;border-radius: var(--radius);font-size:0.75rem;font-weight:700;">Changes Every 5 Min</span>
-                </label>
-                <input type="text" id="txtJoinOtp" class="form-input" placeholder="e.g. 482910" maxlength="8" style="font-family:var(--font-mono);font-size:1.15rem;text-align:center;color:var(--accent-text);font-weight:700;" />
-                <span style="font-size:0.75rem;color:var(--muted);display:block;margin-top:4px;">Six digits, shown next to the team code.</span>
+                <label for="txtJoinCode">Join code</label>
+                <input type="text" id="txtJoinCode" class="form-input" placeholder="ABCDE-FGH23" autocomplete="off" spellcheck="false" style="font-family:var(--font-mono);text-transform:uppercase;font-size:1.1rem;text-align:center;" />
+                <span style="font-size:0.75rem;color:var(--muted);display:block;margin-top:4px;">A teammate can copy it from the top of their Team page. If an admin invited you by email, you don't need one.</span>
               </div>
 
               <div class="form-group">
@@ -887,9 +863,6 @@
         </div>
       </div>
     </div>
-
-    <!-- Hidden alias for backwards compatibility -->
-    <div id="modalTeamGate" style="display:none;"></div>
 
     <!-- =========================================================================
          MODALS & OVERLAYS
@@ -1150,8 +1123,7 @@
           <div style="margin-bottom:14px;background:var(--card);border:1px solid var(--border);border-radius: var(--radius);padding:12px;">
             <div style="font-weight:700;font-size:0.82rem;color:var(--accent-text);margin-bottom:4px;" id="lblSettingsTeamHeader">Team Details</div>
             <div style="font-size:0.75rem;color:var(--text);display:flex;gap:16px;flex-wrap:wrap;">
-              <span>Code: <strong id="lblSettingsCode" style="color:var(--text-heading);">---</strong></span>
-              <span>5-Min Join OTP: <strong id="lblSettingsOtp" style="color:var(--amber);">------</strong></span>
+              <span>Join code: <strong id="lblSettingsCode" style="color:var(--text-heading);font-family:var(--font-mono);">---</strong> <button type="button" class="btn-renew-code btn-xs-clean" title="Make a new code and turn off this one">Replace</button></span>
               <span>Members: <strong id="lblSettingsMemCount" style="color:var(--green-text);">0</strong></span>
             </div>
           </div>
@@ -1195,33 +1167,6 @@
         <div class="modal-footer" style="display:flex;justify-content:flex-end;gap:8px;">
           <button type="button" id="btnRejectDiff" class="btn-team-secondary">Keep Local Version</button>
           <button type="button" id="btnAcceptDiff" class="btn-team-primary" style="background:var(--green);border-color:var(--green);">Accept &amp; Merge Diffs</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- GOOGLE DRIVE CLOUD PROJECT SELECTOR MODAL (INCOGNITO / NEW DEVICE AUTO-RECOVERY) -->
-    <div id="modalDriveProjectSelector" class="modal-overlay" style="display:none;">
-      <div class="modal-box" style="max-width:620px;width:95%;">
-        <div class="modal-header">
-          <div style="display:flex;align-items:center;gap:10px;">
-            <div>
-              <h3 style="margin:0;font-size:1.05rem;">Saved teams found</h3>
-              <p style="margin:2px 0 0;font-size:0.72rem;color:var(--muted);">Restoring team projects for your Google account</p>
-            </div>
-          </div>
-          <button type="button" id="btnCloseDriveSelectorModal" class="modal-close">&times;</button>
-        </div>
-        <div class="modal-body">
-          <div style="background:var(--accent-soft);border:1px solid var(--accent-line);border-radius: var(--radius);padding:12px;margin-bottom:14px;font-size:0.78rem;color:var(--text);line-height:1.45;">
-            <strong>Nothing is saved on this device.</strong><br/>
-            These teams are saved to your account. Choose one to open it.
-          </div>
-          <div id="driveProjectsListContainer" style="display:flex;flex-direction:column;gap:8px;max-height:300px;overflow-y:auto;">
-            <!-- Dynamically populated team projects from Drive / Cloud -->
-          </div>
-        </div>
-        <div class="modal-footer" style="display:flex;justify-content:flex-end;">
-          <button type="button" id="btnCancelDriveSelector" class="btn-team-secondary">Create a new team instead</button>
         </div>
       </div>
     </div>
@@ -1283,7 +1228,7 @@
         <div class="modal-body">
           <div style="background:var(--red-soft);border:1px solid var(--red-line);border-radius: var(--radius);padding:12px;margin-bottom:14px;font-size:0.78rem;color:var(--red-text);line-height:1.45;">
             <strong>You will lose access.</strong><br/>
-            You are about to exit <strong id="lblExitTeamTargetName">this team</strong>. You will lose active access to live path edits, consensus votes, and team version history until you re-join with a valid 5-minute OTP.
+            You are about to exit <strong id="lblExitTeamTargetName">this team</strong>. You will lose active access to live path edits, consensus votes, and team version history until you join again with a code or an invitation.
           </div>
 
           <div class="form-group" style="background:var(--card);border:1px solid var(--border);border-radius: var(--radius);padding:12px;margin-bottom:12px;">
@@ -1642,36 +1587,21 @@
       </div>
     </div>
 
-    <!-- FULL-SCREEN 6-DIGIT HEX INVITATION NOTIFICATION OVERLAY -->
-    <div id="fullScreenInviteModal" class="fullscreen-invite-overlay" style="display:none;">
+    <!-- Invitation for the signed-in user -->
+    <div id="fullScreenInviteModal" class="fullscreen-invite-overlay" role="dialog" aria-modal="true" aria-labelledby="inviteTitle" style="display:none;">
       <div class="fullscreen-invite-card">
-        <div class="invite-header-badge">Team invitation</div>
-        <h2 style="margin:0 0 10px;font-size:1.4rem;color:var(--text-heading);font-weight:700;">
-          Join <span id="lblInvitedTeamName" style="color:var(--accent-text);">Team</span>
+        <h2 id="inviteTitle" style="margin:0 0 10px;font-size:1.3rem;color:var(--text-heading);font-weight:700;">
+          Join <span id="lblInvitedTeamName">a team</span>?
         </h2>
-        <p style="font-size:0.85rem;color:var(--muted);line-height:1.5;margin:0 0 16px;">
-          <strong id="lblInvitedBy" style="color:var(--text-heading);">Team Admin</strong> has invited your account (<code id="lblInvitedUserEmail" style="color:var(--accent-text);background:var(--accent-soft);padding:1px 6px;border-radius: var(--radius);">user@example.com</code>) to their team.
+        <p style="font-size:0.85rem;color:var(--muted);line-height:1.5;margin:0 0 16px;overflow-wrap:anywhere;">
+          <strong id="lblInvitedBy" style="color:var(--text-heading);">A teammate</strong> invited <span id="lblInvitedUserEmail">you</span>. Everyone in the team can see and edit its routines.
         </p>
-
-        <div class="invite-verify-box">
-          <div style="display:inline-flex;align-items:center;gap:6px;background:var(--amber-soft);border:1px solid var(--amber-line);color:var(--amber-text);padding:3px 10px;border-radius: var(--radius);font-size:0.75rem;font-weight:700;">
-            Confirm your invite
-          </div>
-          <p style="font-size:0.82rem;color:var(--text);margin:10px 0 14px;line-height:1.4;">
-            Your administrator provided a <strong>6-character invite code</strong>. Choose it below to join:
-          </p>
-
-          <div class="hex-options-grid" id="hexOptionsGrid">
-            <!-- 3 choices dynamically populated -->
-          </div>
-          <div id="hexVerifyFeedback" style="font-size:0.78rem;font-weight:700;margin-top:12px;min-height:20px;"></div>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+          <button type="button" id="btnAcceptTeamInvite" class="btn-team-primary">Join team</button>
+          <button type="button" id="btnDeclineTeamInvite" class="btn-team-secondary">Decline</button>
+          <button type="button" id="btnLaterTeamInvite" class="btn-team-secondary">Not now</button>
         </div>
-
-        <div style="display:flex;gap:12px;justify-content:center;margin-top:20px;">
-          <button type="button" id="btnDeclineTeamInvite" class="btn-decline-invite" style="border-radius: var(--radius);">
-            Decline Invitation
-          </button>
-        </div>
+        <div id="inviteFeedback" role="status" style="font-size:0.78rem;color:var(--text);margin-top:12px;min-height:20px;"></div>
       </div>
     </div>
 
@@ -1682,22 +1612,23 @@
   </div>
 
   <!-- Scripts -->
-  <script src="version.js?v=20261222.k2"></script>
+  <script src="version.js?v=20261222.k3"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script src="firebase-config.js?v=20261222.k2"></script>
+  <script src="firebase-config.js?v=20261222.k3"></script>
   <script src="analytics-tracker.js"></script>
-  <script src="theme.js?v=20261222.k2"></script>
-  <script src="cpp-parser.js?v=20261222.k2"></script>
-  <script src="codegen.js?v=20261222.k2"></script>
-  <script src="starter-projects.js?v=20261222.k2"></script>
-  <script src="project-manager.js?v=20261222.k2"></script>
-  <script src="v5-brain-serial.js?v=20261222.k2"></script>
-  <script src="scoring-engine.js?v=20261222.k2"></script>
-  <script src="match-analysis-engine.js?v=20261222.k2"></script>
-  <script src="google-drive-sync.js?v=20261222.k2"></script>
+  <script src="theme.js?v=20261222.k3"></script>
+  <script src="cpp-parser.js?v=20261222.k3"></script>
+  <script src="codegen.js?v=20261222.k3"></script>
+  <script src="starter-projects.js?v=20261222.k3"></script>
+  <script src="project-manager.js?v=20261222.k3"></script>
+  <script src="v5-brain-serial.js?v=20261222.k3"></script>
+  <script src="scoring-engine.js?v=20261222.k3"></script>
+  <script src="match-analysis-engine.js?v=20261222.k3"></script>
+  <script src="google-drive-sync.js?v=20261222.k3"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs/loader.min.js"></script>
-  <script src="team.js?v=20261222.k2"></script>
+  <script src="team-store.js?v=20261222.k3"></script>
+  <script src="team.js?v=20261222.k3"></script>
 </body>
 </html>

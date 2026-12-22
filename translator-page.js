@@ -207,6 +207,7 @@
       activePathId,
       bot,
       savedAt: new Date().toISOString(),
+      edited: true,
     };
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
@@ -217,15 +218,13 @@
 
   async function cloudLoad() {
     if (!cloudReady || !cloudUser) return;
-    const isJustLoggedIn = (typeof sessionStorage !== "undefined" && sessionStorage.getItem("lemlib_just_logged_in") === "true");
-    if (isJustLoggedIn) {
-      console.log("[Translator] User just logged in. Clearing local copy and forcing cloud sync.");
-      try {
-        localStorage.removeItem(STORAGE_KEY);
-      } catch (e) {
-        console.warn("Error deleting local copy:", e);
-      }
-    }
+    // The first page opened after a sign-in decides which copy to keep; the planner does that
+    const owner = window.LocalWork.owner();
+    const isOtherAccount = Boolean(owner) && owner !== cloudUser.uid;
+    const hasRoutines = paths.some((p) => p.actions?.length > 0);
+    if (!owner && hasRoutines) return;
+    let localTime = 0;
+    try { localTime = Date.parse(JSON.parse(localStorage.getItem(STORAGE_KEY)).savedAt) || 0; } catch (_) {}
 
     try {
       setCloudStatus("Loading…", "busy");
@@ -233,12 +232,13 @@
         .firestore()
         .collection("users")
         .doc(cloudUser.uid)
-        .collection("paths")
-        .doc("current")
+        .collection("data")
+        .doc("path")
         .get();
       if (doc.exists) {
         const d = doc.data();
-        if (d && Array.isArray(d.paths) && d.paths.length) {
+        const isNewer = !hasRoutines || isOtherAccount || (Date.parse(d?.updatedAt) || 0) > localTime;
+        if (d && isNewer && Array.isArray(d.paths) && d.paths.length) {
           cloudApplying = true;
           paths = d.paths.map((p) => ({
             id: p.id || uidPath(),
@@ -252,26 +252,7 @@
           syncSlotUI();
           cloudApplying = false;
           setCloudStatus("In sync", "ok");
-          if (isJustLoggedIn && typeof sessionStorage !== "undefined") {
-            sessionStorage.removeItem("lemlib_just_logged_in");
-          }
           return;
-        }
-      }
-
-      if (isJustLoggedIn) {
-        console.log("[Translator] Cloud is empty for newly logged in user. Initializing clean default routines.");
-        paths = [{
-          id: uidPath(),
-          name: "Routine 1",
-          pose: { x: -60, y: -60, theta: 0 },
-          actions: []
-        }];
-        activePathId = paths[0].id;
-        saveLocal();
-        syncSlotUI();
-        if (typeof sessionStorage !== "undefined") {
-          sessionStorage.removeItem("lemlib_just_logged_in");
         }
       }
 
@@ -287,20 +268,21 @@
       console.warn("[CloudSave] Aborted: Instance is deactivated by single-instance session guard.");
       return;
     }
-    if (!cloudReady || !cloudUser || cloudApplying) return;
+    if (!cloudReady || !cloudUser || cloudApplying || !window.LocalWork.isOwnedBy(cloudUser.uid)) return;
     try {
       setCloudStatus("Syncing…", "busy");
       await firebase
         .firestore()
         .collection("users")
         .doc(cloudUser.uid)
-        .collection("paths")
-        .doc("current")
+        .collection("data")
+        .doc("path")
         .set({
+          version: 2,
           paths,
           activePathId,
           bot,
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          updatedAt: new Date().toISOString(),
         });
       setCloudStatus("In sync", "ok");
     } catch (e) {
@@ -636,9 +618,6 @@
     const btnIn = document.getElementById("btnGoogleSignIn");
     if (btnIn) {
       btnIn.onclick = async () => {
-        if (typeof sessionStorage !== "undefined") {
-          sessionStorage.setItem("lemlib_just_logged_in", "true");
-        }
         const provider = new firebase.auth.GoogleAuthProvider();
         provider.setCustomParameters({ prompt: "select_account" });
         try {
@@ -656,9 +635,6 @@
     const btnSwitch = document.getElementById("btnSwitchAccount");
     if (btnSwitch) {
       btnSwitch.onclick = async () => {
-        if (typeof sessionStorage !== "undefined") {
-          sessionStorage.setItem("lemlib_just_logged_in", "true");
-        }
         const provider = new firebase.auth.GoogleAuthProvider();
         provider.setCustomParameters({ prompt: "select_account" });
         try {
@@ -685,6 +661,7 @@
     }
 
     firebase.auth().onAuthStateChanged(async (user) => {
+      user = window.googleUser(user);
       cloudUser = user;
       if (window.SessionGuard) {
         window.SessionGuard.setUser(user);

@@ -68,13 +68,18 @@
   // UTILITY HELPERS
   // --------------------------------------------------------------------------
   function escapeHtml(str) {
-    if (!str) return "";
+    if (str === null || str === undefined || str === false) return "";
     return String(str)
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;")
       .replace(/'/g, "&#039;");
+  }
+
+  // Colours come from shared team data, so only accept real colours
+  function safeColor(value) {
+    return /^(#[0-9a-f]{3,8}|var\(--[a-z0-9-]+\))$/i.test(String(value)) ? value : "var(--accent-text)";
   }
 
   function showToast(msg, kind = "") {
@@ -109,37 +114,16 @@
     }
   }
 
-  function cleanEmailKey(email) {
-    if (!email || typeof email !== "string") return "";
-    return email.trim().toLowerCase().replace(/[^a-z0-9_.-]/g, "_");
-  }
-
-  function getCleanEmailKeys(email) {
-    if (!email || typeof email !== "string") return [];
-    const norm = email.trim().toLowerCase();
-    const k1 = norm.replace(/[^a-z0-9_.-]/g, "_");
-    const k2 = norm.replace(/[^a-z0-9]/g, "_");
-    return Array.from(new Set([norm, k1, k2]));
-  }
-
-  const isStaticHost = typeof window !== "undefined" && window.location && (
-    window.location.hostname.includes("github.io") ||
-    window.location.protocol === "file:"
-  );
+  const Store = window.TeamStore;
 
   function resolveApiUrl(path) {
-    if (isStaticHost) return null;
-    const pathname = (typeof window !== "undefined" && window.location) ? window.location.pathname : "";
-    if (pathname.includes("/vex-path-planner/")) {
-      return "/vex-path-planner" + path;
-    }
-    return path;
+    return Store.serverUrl(path);
   }
 
   async function safeFetchJson(url, options = {}) {
     if (!url) return { ok: false, isBypassed: true };
     try {
-      const res = await fetch(url, options);
+      const res = await window.apiFetch(url, options);
       const contentType = res.headers.get("content-type") || "";
       if (!res.ok) {
         if (contentType.includes("application/json")) {
@@ -2571,7 +2555,7 @@
         rowsHtml += `
           <tr class="collision-hit-row">
             <td><strong>#${c.stepIdx + 1}</strong></td>
-            <td><span class="badge ${badgeClass(c.actionType)}">${c.actionType}</span></td>
+            <td><span class="badge ${escapeHtml(badgeClass(c.actionType))}">${escapeHtml(c.actionType)}</span></td>
             <td><strong>${c.point ? c.point.t.toFixed(2) + "s" : "—"}</strong></td>
             <td><span style="display:inline-block; padding:3px 8px; border-radius:var(--radius); font-size:0.75rem; font-weight:700; ${sev.badgeCss}">${sev.label}</span></td>
             <td><code>(${c.point ? c.point.x.toFixed(1) : 0}", ${c.point ? c.point.y.toFixed(1) : 0}", ${c.point ? Math.round(c.point.theta) : 0}°)</code></td>
@@ -2719,8 +2703,16 @@
   }
 
   // The server and imports store sources under project.files; the editor works on projectFiles.
+  // Numbers in a routine are typed by teammates, so make sure they really are numbers
+  const NUMBER_FIELD = /^(x|y|theta|heading|timeout|duration|delayMs|count|times|bulge|lead|(max|min|default).*|cp[12][XY]|offset(X|Y|Theta)|earlyExitRange|driftScaler|robot[WL]|trackWidth|driveRpm|(lateral|angular)K[pd])$/;
+  function cleanRoutines(payload) {
+    return payload && JSON.parse(JSON.stringify(payload), (key, value) =>
+      typeof value === "string" && NUMBER_FIELD.test(key) ? Number(value) || 0 : value);
+  }
+
   function attachProjectFiles(team, previous = null) {
     if (!team) return team;
+    team.pathPayload = cleanRoutines(team.pathPayload);
     const stored = team.project?.files;
     if (stored && Object.keys(stored).length > 0) team.projectFiles = { ...stored };
     else if (!team.projectFiles && previous?.projectFiles) team.projectFiles = previous.projectFiles;
@@ -2752,7 +2744,7 @@
     if (!currentTeam || !currentUser) return false;
     const normEmail = (currentUser.email || "").toLowerCase();
     const member = (currentTeam.members || []).find(m => (m.email || "").toLowerCase() === normEmail);
-    if (!member) return true;
+    if (!member) return false;
     if (member.isOwner || member.isAdmin) return true;
     if (member.canEditCode !== undefined) return member.canEditCode;
     const role = member.role || currentUser.role || "";
@@ -2901,7 +2893,8 @@
         version: 2,
         paths: activePaths,
         activePathId: activePaths[activeRoutineIndex]?.id || activePaths[0]?.id,
-        savedAt: new Date().toISOString()
+        savedAt: new Date().toISOString(),
+        edited: true
       }));
       if (window.ProjectManager) {
         if (!window.ProjectManager.project) window.ProjectManager.initDefaultProject();
@@ -2921,8 +2914,7 @@
     const modal = document.getElementById("modalTeamSettings");
     if (!modal) return;
 
-    document.getElementById("lblSettingsCode").textContent = currentTeam.teamCode || "---";
-    document.getElementById("lblSettingsOtp").textContent = getTeamJoinOtp(currentTeam);
+    renderJoinCode();
     document.getElementById("lblSettingsMemCount").textContent = String((currentTeam.members || []).length);
     document.getElementById("lblSettingsTeamHeader").textContent = `Team Details: ${currentTeam.teamName || 'VEX Team'}`;
 
@@ -2984,7 +2976,7 @@
           </select>
         `;
       } else {
-        roleSelectOrTag = `<span class="member-role-tag ${m.role ? m.role.toLowerCase() : 'programmer'}">${escapeHtml(m.role || 'Programmer')}</span>`;
+        roleSelectOrTag = `<span class="member-role-tag ${escapeHtml(m.role ? m.role.toLowerCase() : 'programmer')}">${escapeHtml(m.role || 'Programmer')}</span>`;
       }
 
       let actionHtml = "";
@@ -3004,8 +2996,8 @@
         `;
       } else if (canManage) {
         actionHtml = `
-          <button type="button" class="btn-team-kick" data-idx="${idx}" style="background:var(--red-soft);border:1px solid var(--red-line);color:var(--red-text);padding:3px 8px;border-radius:var(--radius);font-size:0.72rem;cursor:pointer;font-weight:700;" title="Kick member from team">
-            Kick
+          <button type="button" class="btn-team-kick" data-idx="${idx}" style="background:var(--red-soft);border:1px solid var(--red-line);color:var(--red-text);padding:3px 8px;border-radius:var(--radius);font-size:0.72rem;cursor:pointer;font-weight:700;" title="Remove from team">
+            Remove
           </button>
         `;
       } else {
@@ -3074,83 +3066,79 @@
       });
 
       container.querySelectorAll(".btn-team-kick").forEach(btn => {
-        btn.addEventListener("click", async (e) => {
-          if (!isCurrentUserAdmin()) {
-            alert("Only team admins can kick members.");
-            return;
-          }
-          const i = parseInt(e.currentTarget.getAttribute("data-idx"), 10);
-          const targetMem = members[i];
-          if (!targetMem) return;
-
-          const isTargetOwner = targetMem.isOwner || (currentTeam.ownerEmail && currentTeam.ownerEmail.toLowerCase().trim() === (targetMem.email || "").toLowerCase().trim());
-          if (isTargetOwner) {
-            alert("Cannot kick the team owner.");
-            return;
-          }
-
-          const memName = targetMem.displayName || targetMem.email || "this member";
-          if (!confirm(`Are you sure you want to kick "${memName}" from the team?\nThey will immediately be removed from the team workspace.`)) {
-            return;
-          }
-
-          const kicked = members.splice(i, 1)[0];
-          recordVersionHistoryEntry(`Kicked ${kicked.displayName || kicked.email} from the team`, "member_kick");
-          currentTeam.updatedAt = Date.now();
-
-          // Server-side kick
-          const apiRoute = resolveApiUrl("/api/team/kick-member");
-          if (apiRoute) {
-            safeFetchJson(apiRoute, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                teamId: currentTeam.teamId,
-                email: currentUser.email,
-                targetEmail: kicked.email
-              })
-            }).catch(() => {});
-          }
-
-          // Remove from team_rosters collection in Firestore
-          try {
-            const db = getFirestoreDb();
-            if (db && kicked.email) {
-              const cleanKeys = getCleanEmailKeys(kicked.email);
-              for (const k of cleanKeys) {
-                db.collection("team_rosters").doc(k).delete().catch(() => {});
-              }
-            }
-          } catch (_) {}
-
-          await fsSaveTeamDoc(currentTeam);
-          renderSettingsRosterTable();
-          renderMemberList();
-          renderVersionHistory();
-          showToast(`Kicked ${kicked.displayName || kicked.email} from the team.`, "warning");
-        });
+        btn.addEventListener("click", () => removeTeammate(members[parseInt(btn.getAttribute("data-idx"), 10)]));
       });
+    }
 
-      container.querySelectorAll(".btn-self-leave-team").forEach(btn => {
-        btn.addEventListener("click", () => {
-          openExitTeamDialog();
-        });
-      });
+    container.querySelectorAll(".btn-self-leave-team").forEach(btn => {
+      btn.addEventListener("click", () => openExitTeamDialog());
+    });
+  }
+
+  async function removeTeammate(member) {
+    if (!member || !currentTeam) return;
+    const name = member.displayName || member.email;
+    if (!confirm(`Remove "${name}" from the team?\nThey lose access right away, and the join code changes.`)) return;
+    try {
+      const saved = await Store.removeMember(currentTeam.teamId, member.email, currentUser);
+      applyMembership(saved);
+      showToast(`Removed ${name} from the team.`, "warning");
+    } catch (err) {
+      alert(`Couldn't remove ${name}. ${err.message}`);
     }
   }
 
-  // --------------------------------------------------------------------------
-  // ADMIN DASHBOARD & 6-DIGIT HEX INVITATION SYSTEM
-  // --------------------------------------------------------------------------
-  function generate6DigitHex() {
-    const chars = "0123456789ABCDEF";
-    let code = "";
-    for (let i = 0; i < 6; i++) {
-      code += chars[Math.floor(Math.random() * 16)];
-    }
-    return code;
+  let loadedPeople = "";
+  function rememberPeople(team) {
+    loadedPeople = JSON.stringify([team.members, team.ownerEmail]);
   }
 
+  // Switches to a newer copy of the team. Role choices made here but not saved yet are kept,
+  // unless the people in the team changed in the meantime.
+  function takeRemoteTeam(remote) {
+    const before = loadedPeople;
+    const members = currentTeam.members;
+    rememberPeople(remote);
+    currentTeam = attachProjectFiles(remote, currentTeam);
+    if (loadedPeople === before) {
+      currentTeam.members = members;
+      renderAdminPendingInvites();
+    } else {
+      renderTeamAdminView();
+      renderSettingsRosterTable();
+    }
+    renderJoinCode();
+    renderMemberList();
+  }
+
+  // Updates everything on the page that shows who is in the team
+  function applyMembership(saved) {
+    if (!currentTeam) return;
+    Object.assign(currentTeam, Store.membershipOf(saved));
+    rememberPeople(currentTeam);
+    renderJoinCode();
+    renderTeamAdminView(document.getElementById("txtAdminSearchMembers")?.value || "");
+    renderMemberList();
+    renderSettingsRosterTable();
+    renderVersionHistory();
+  }
+
+  // Codes last a week, and only admins can replace them
+  function renderJoinCode() {
+    const valid = currentTeam?.joinCode && currentTeam.joinCodeExpiresAt > Date.now();
+    const text = valid ? currentTeam.joinCode : "Expired";
+    ["lblTeamJoinCode", "lblSettingsCode"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = text;
+    });
+    document.querySelectorAll(".btn-renew-code").forEach(btn => {
+      btn.style.display = isCurrentUserAdmin() ? "" : "none";
+    });
+  }
+
+  // --------------------------------------------------------------------------
+  // ADMIN VIEW & INVITATIONS
+  // --------------------------------------------------------------------------
   function renderTeamAdminView(filterQuery = "") {
     if (!currentTeam) return;
     const countEl = document.getElementById("lblAdminMemberCount");
@@ -3184,7 +3172,7 @@
     if (!canManage) {
       html += `
         <div style="background:var(--red-soft);border:1px solid var(--red-line);border-radius:var(--radius);padding:12px 16px;margin:12px;font-size:0.78rem;color:var(--red-text);line-height:1.45;">
-          <strong>Read-Only Mode:</strong> You are viewing this dashboard as a normal team member. Only team administrators and the workspace owner can modify member roles, change editing permissions, generate hex invitations, or kick members.
+          <strong>Read-Only Mode:</strong> You are viewing this dashboard as a normal team member. Only team administrators and the workspace owner can modify member roles, change editing permissions, invite people, or remove members.
         </div>
       `;
     }
@@ -3230,7 +3218,7 @@
             </select>
           `;
         } else {
-          roleSelectOrTag = `<span class="member-role-tag ${m.role ? m.role.toLowerCase() : 'programmer'}" style="background:${roleColor}22;color:${roleColor};border-color:${roleColor}55;">${escapeHtml(m.role || 'Programmer')}</span>`;
+          roleSelectOrTag = `<span class="member-role-tag ${escapeHtml(m.role ? m.role.toLowerCase() : 'programmer')}" style="background:${safeColor(roleColor)}22;color:${safeColor(roleColor)};border-color:${safeColor(roleColor)}55;">${escapeHtml(m.role || 'Programmer')}</span>`;
         }
 
         let actionHtml = "";
@@ -3240,8 +3228,8 @@
           actionHtml = `<span style="font-size:0.75rem;color:var(--muted);font-weight:600;">(You)</span>`;
         } else if (canManage) {
           actionHtml = `
-            <button type="button" class="btn-admin-kick" data-email="${escapeHtml(email)}" data-name="${escapeHtml(m.displayName || email)}" style="background:var(--red-soft);border:1px solid var(--red-line);color:var(--red-text);padding:4px 10px;border-radius:var(--radius);font-size:0.75rem;cursor:pointer;font-weight:700;transition:all 0.15s ease;" title="Kick member from team workspace">
-              Kick
+            <button type="button" class="btn-admin-kick" data-email="${escapeHtml(email)}" data-name="${escapeHtml(m.displayName || email)}" style="background:var(--red-soft);border:1px solid var(--red-line);color:var(--red-text);padding:4px 10px;border-radius:var(--radius);font-size:0.75rem;cursor:pointer;font-weight:700;transition:all 0.15s ease;" title="Remove from team">
+              Remove
             </button>
           `;
         } else {
@@ -3252,7 +3240,7 @@
           <tr style="border-bottom:1px solid var(--border);">
             <td style="padding:10px 14px;color:var(--text-heading);">
               <div style="display:flex;align-items:center;gap:10px;">
-                <div style="width:32px;height:32px;border-radius:50%;background:${roleColor}25;border:1px solid ${roleColor}66;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.8rem;color:${roleColor};">
+                <div style="width:32px;height:32px;border-radius:50%;background:${safeColor(roleColor)}25;border:1px solid ${safeColor(roleColor)}66;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.8rem;color:${safeColor(roleColor)};">
                   ${escapeHtml((m.displayName || email)[0].toUpperCase())}
                 </div>
                 <div>
@@ -3326,70 +3314,9 @@
       });
 
       wrap.querySelectorAll(".btn-admin-kick").forEach(btn => {
-        btn.addEventListener("click", async (e) => {
-          if (!isCurrentUserAdmin()) {
-            alert("Only team administrators can kick members.");
-            return;
-          }
-          const targetEmail = e.currentTarget.getAttribute("data-email");
-          const targetName = e.currentTarget.getAttribute("data-name") || targetEmail;
-          if (!targetEmail) return;
-
-          const myEm = (currentUser?.email || "").toLowerCase().trim();
-          if (targetEmail.toLowerCase().trim() === myEm) {
-            if (confirm("Do you want to leave this team workspace?\nYou will be removed from the team and can join another team or create a new team.")) {
-              openExitTeamDialog();
-            }
-            return;
-          }
-
-          const mem = (currentTeam.members || []).find(m => (m.email || "").toLowerCase().trim() === targetEmail.toLowerCase().trim());
-          const isTargetOwner = mem?.isOwner || (currentTeam.ownerEmail && currentTeam.ownerEmail.toLowerCase().trim() === targetEmail.toLowerCase().trim());
-          if (isTargetOwner) {
-            alert("The team owner cannot be kicked.");
-            return;
-          }
-
-          if (!confirm(`Are you sure you want to kick "${targetName}" (${targetEmail}) from the workspace?\nThey will immediately lose access and be removed from all active sessions.`)) {
-            return;
-          }
-
-          const idx = (currentTeam.members || []).findIndex(m => (m.email || "").toLowerCase().trim() === targetEmail.toLowerCase().trim());
-          if (idx !== -1) {
-            const kicked = currentTeam.members.splice(idx, 1)[0];
-            recordVersionHistoryEntry(`Kicked ${kicked.displayName || kicked.email} from the workspace`, "member_kick");
-            currentTeam.updatedAt = Date.now();
-
-            const apiRoute = resolveApiUrl("/api/team/kick-member");
-            if (apiRoute) {
-              safeFetchJson(apiRoute, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  teamId: currentTeam.teamId,
-                  email: currentUser.email,
-                  targetEmail: kicked.email
-                })
-              }).catch(() => {});
-            }
-
-            try {
-              const db = getFirestoreDb();
-              if (db && kicked.email) {
-                const cleanKeys = getCleanEmailKeys(kicked.email);
-                for (const k of cleanKeys) {
-                  db.collection("team_rosters").doc(k).delete().catch(() => {});
-                }
-              }
-            } catch (_) {}
-
-            await fsSaveTeamDoc(currentTeam);
-            renderTeamAdminView(document.getElementById("txtAdminSearchMembers")?.value || "");
-            renderMemberList();
-            renderSettingsRosterTable();
-            renderVersionHistory();
-            showToast(`Kicked ${targetName} from the workspace.`, "warning");
-          }
+        btn.addEventListener("click", () => {
+          const target = Store.norm(btn.getAttribute("data-email"));
+          removeTeammate((currentTeam.members || []).find(m => Store.norm(m.email) === target));
         });
       });
     }
@@ -3399,62 +3326,36 @@
     const container = document.getElementById("adminActiveInvitesContainer");
     if (!container || !currentTeam) return;
 
-    const invites = (currentTeam.invites || []).filter(inv => inv.status === "pending");
+    const canManage = isCurrentUserAdmin();
+    const form = document.getElementById("adminInviteForm");
+    if (form) form.style.display = canManage ? "flex" : "none";
+
+    const invites = Store.openInvites(currentTeam);
     if (invites.length === 0) {
-      container.innerHTML = `<div style="font-size:0.75rem;color:var(--muted);">No pending invites. Enter a Gmail above to generate a 6-digit hex verification invite.</div>`;
+      container.innerHTML = '<div style="font-size:0.75rem;color:var(--muted);">No one is waiting to answer an invitation.</div>';
       return;
     }
 
-    let html = `
-      <div style="font-weight:700;font-size:0.78rem;color:var(--text);margin-bottom:4px;">Pending invites (${invites.length}):</div>
-      <div style="display:flex;flex-direction:column;gap:6px;">
-    `;
-
-    invites.forEach((inv) => {
-      html += `
-        <div style="display:flex;align-items:center;justify-content:space-between;background:var(--accent-soft);border:1px solid var(--accent-line);border-radius:var(--radius);padding:8px 12px;flex-wrap:wrap;gap:8px;">
-          <div style="display:flex;align-items:center;gap:10px;">
-            <div>
-              <div style="font-weight:700;font-size:0.78rem;color:var(--text-heading);">${escapeHtml(inv.targetEmail)}</div>
-              <div style="font-size:0.75rem;color:var(--muted);">Invited by ${escapeHtml(inv.invitedBy || 'Admin')} · ${new Date(inv.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>
-            </div>
-          </div>
-          <div style="display:flex;align-items:center;gap:8px;">
-            <span style="font-size:0.72rem;color:var(--text);">Share Code:</span>
-            <code style="font-family:var(--font-mono);font-size:1.05rem;font-weight:700;color:var(--green-text);background:var(--panel);border:1px solid var(--green-line);padding:2px 8px;border-radius:var(--radius);">${escapeHtml(inv.correctHex)}</code>
-            <button type="button" class="btn-copy-admin-hex btn-team-secondary" data-code="${escapeHtml(inv.correctHex)}" style="font-size:0.72rem;padding:3px 8px;">Copy</button>
-            ${isCurrentUserAdmin() ? `
-              <button type="button" class="btn-revoke-admin-hex btn-team-secondary" data-id="${escapeHtml(inv.id)}" style="font-size:0.72rem;padding:3px 8px;color:var(--red-text);border-color:var(--red-line);">Revoke</button>
-            ` : ''}
-          </div>
+    container.innerHTML = `<div style="font-weight:700;font-size:0.78rem;color:var(--text);margin-bottom:4px;">Waiting for an answer (${invites.length})</div>` + invites.map(inv => `
+      <div style="display:flex;align-items:center;justify-content:space-between;border:1px solid var(--border);border-radius:var(--radius);padding:8px 12px;flex-wrap:wrap;gap:8px;">
+        <div>
+          <div style="font-weight:700;font-size:0.78rem;color:var(--text-heading);">${escapeHtml(inv.targetEmail)}</div>
+          <div style="font-size:0.75rem;color:var(--muted);">Invited by ${escapeHtml(inv.invitedBy)} · expires ${new Date(inv.expiresAt).toLocaleDateString([], { month: "short", day: "numeric" })}</div>
         </div>
-      `;
-    });
+        ${canManage ? `<button type="button" class="btn-revoke-invite btn-team-secondary" data-email="${escapeHtml(inv.targetEmail)}" style="font-size:0.72rem;padding:3px 8px;color:var(--red-text);border-color:var(--red-line);">Withdraw</button>` : ""}
+      </div>`).join("");
 
-    html += `</div>`;
-    container.innerHTML = html;
-
-    container.querySelectorAll(".btn-copy-admin-hex").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const code = btn.getAttribute("data-code");
-        if (code) {
-          navigator.clipboard.writeText(code).then(() => {
-            showToast(`Copied 6-digit hex code: ${code}! Share with your teammate.`);
-          }).catch(() => {
-            prompt("Copy code:", code);
-          });
-        }
-      });
-    });
-
-    container.querySelectorAll(".btn-revoke-admin-hex").forEach(btn => {
+    container.querySelectorAll(".btn-revoke-invite").forEach(btn => {
       btn.addEventListener("click", async () => {
-        const id = btn.getAttribute("data-id");
-        if (!confirm("Revoke this invitation?")) return;
-        currentTeam.invites = (currentTeam.invites || []).filter(inv => inv.id !== id);
-        await fsSaveTeamDoc(currentTeam);
-        renderAdminPendingInvites();
-        showToast("Invitation revoked.");
+        const email = btn.getAttribute("data-email");
+        if (!confirm(`Withdraw the invitation for ${email}?`)) return;
+        try {
+          currentTeam.invites = await Store.revokeInvite(currentTeam.teamId, email);
+          renderAdminPendingInvites();
+          showToast("Invitation withdrawn.");
+        } catch (err) {
+          alert(`Couldn't withdraw the invitation. ${err.message}`);
+        }
       });
     });
   }
@@ -3467,331 +3368,117 @@
       });
     }
 
-    const btnGenerateHex = document.getElementById("btnAdminGenerateHexInvite");
-    if (btnGenerateHex) {
-      btnGenerateHex.addEventListener("click", async () => {
-        if (!isCurrentUserAdmin()) {
-          alert("Only team administrators can generate invites.");
-          return;
-        }
-        const txtEmail = document.getElementById("txtAdminInviteEmail");
-        const targetEmail = (txtEmail?.value || "").trim().toLowerCase();
-        if (!targetEmail || !targetEmail.includes("@")) {
-          alert("Please enter a valid Gmail address for the invited teammate.");
-          return;
-        }
-
-        // The server issues and later verifies the code, so ask it first.
-        const apiRoute = resolveApiUrl("/api/team/invite/create");
-        let invite;
-        if (apiRoute) {
-          const res = await safeFetchJson(apiRoute, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ teamId: currentTeam.teamId, email: currentUser.email, targetEmail })
-          });
-          if (!res.ok || !res.data?.invite) {
-            alert(res.data?.error || res.error || "Couldn't create the invite.");
-            return;
-          }
-          invite = res.data.invite;
-        } else {
-          invite = makeLocalInvite(targetEmail);
-        }
-        const correctHex = invite.correctHex;
-
-        if (!currentTeam.invites) currentTeam.invites = [];
-        currentTeam.invites = currentTeam.invites.filter(i => i.targetEmail !== targetEmail || i.status !== "pending");
-        currentTeam.invites.unshift(invite);
-
-        await fsSaveTeamDoc(currentTeam);
-        try {
-          const db = getFirestoreDb();
-          if (db) {
-            const cleanKey = getCleanEmailKeys(targetEmail)[0];
-            await db.collection("team_invites").doc(cleanKey).set(invite, { merge: true });
-          }
-        } catch (_) {}
-
-        if (txtEmail) txtEmail.value = "";
-        renderAdminPendingInvites();
-        showToast(`6-Digit Hex Invite Code generated: ${correctHex}! Share with ${targetEmail}`);
-      });
-    }
-
-    const btnSavePermissions = document.getElementById("btnAdminSavePermissions");
-    if (btnSavePermissions) {
-      btnSavePermissions.addEventListener("click", async () => {
-        if (!isCurrentUserAdmin()) {
-          alert("Only team administrators can save permissions.");
-          return;
-        }
-
-        recordVersionHistoryEntry("Updated team member permissions and roles", "permissions_update");
-        currentTeam.updatedAt = Date.now();
-
-        await fsSaveTeamDoc(currentTeam);
-
-        const apiRoute = resolveApiUrl("/api/team/settings");
-        if (apiRoute) {
-          const res = await safeFetchJson(apiRoute, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ teamId: currentTeam.teamId, email: currentUser.email, members: currentTeam.members })
-          });
-          if (!res.ok) {
-            alert(`Permissions weren't saved. ${res.data?.error || res.error || ""}`);
-            return;
-          }
-        }
-
-        renderMemberList();
-        renderSettingsRosterTable();
-        renderVersionHistory();
-        showToast("Team permissions and roles saved & synced across all teammates!");
-      });
-    }
-  }
-
-  function makeLocalInvite(targetEmail) {
-    const correctHex = generate6DigitHex();
-    let fake1 = generate6DigitHex();
-    while (fake1 === correctHex) fake1 = generate6DigitHex();
-    let fake2 = generate6DigitHex();
-    while (fake2 === correctHex || fake2 === fake1) fake2 = generate6DigitHex();
-
-    const options = [correctHex, fake1, fake2].sort(() => Math.random() - 0.5);
-
-    return {
-      id: "inv_" + Date.now().toString(36) + "_" + Math.random().toString(36).substring(2, 6),
-      teamId: currentTeam.teamId,
-      teamName: currentTeam.teamName,
-      teamCode: currentTeam.teamCode,
-      correctHex,
-      options,
-      targetEmail,
-      invitedBy: currentUser?.displayName || currentUser?.email.split("@")[0],
-      invitedByEmail: currentUser?.email,
-      status: "pending",
-      createdAt: Date.now()
-    };
-  }
-
-  // Full-screen 6-digit hex invite verification system
-  let pendingInviteListenerUnsub = null;
-  function listenForPendingInvites(userEmail) {
-    if (!userEmail) return;
-    if (pendingInviteListenerUnsub) {
-      try { pendingInviteListenerUnsub(); } catch (_) {}
-      pendingInviteListenerUnsub = null;
-    }
-
-    const db = getFirestoreDb();
-    const cleanKeys = getCleanEmailKeys(userEmail);
-
-    if (db) {
-      try {
-        const docRef = db.collection("team_invites").doc(cleanKeys[0]);
-        pendingInviteListenerUnsub = docRef.onSnapshot((doc) => {
-          if (doc && doc.exists) {
-            const data = doc.data();
-            if (data && data.status === "pending") {
-              showFullScreenInviteModal(data);
-            }
-          }
-        });
-      } catch (e) {
-        console.warn("[TeamCollab] Invite listener notice:", e);
+    document.getElementById("btnAdminSendInvite")?.addEventListener("click", async (e) => {
+      const btn = e.currentTarget;
+      const input = document.getElementById("txtAdminInviteEmail");
+      const email = Store.norm(input?.value);
+      if (!/^[^@\s\/]+@[^@\s\/]+$/.test(email)) {
+        alert("Enter your teammate's email address.");
+        return;
       }
-    }
+      if ((currentTeam.members || []).some(m => Store.norm(m.email) === email)) {
+        alert(`${email} is already in this team.`);
+        return;
+      }
+      btn.disabled = true;
+      try {
+        currentTeam.invites = await Store.invite(currentTeam, email, currentUser);
+        input.value = "";
+        renderAdminPendingInvites();
+        showToast(`Invited ${email}. They'll see it when they sign in on the Team page.`);
+      } catch (err) {
+        alert(`Couldn't send the invitation. ${err.message}`);
+      } finally {
+        btn.disabled = false;
+      }
+    });
 
-    const apiRoute = resolveApiUrl(`/api/team/invite/pending?email=${encodeURIComponent(userEmail)}`);
-    if (apiRoute) {
-      fetch(apiRoute).then(r => r.json()).then(data => {
-        if (data && Array.isArray(data.pending) && data.pending.length > 0) {
-          showFullScreenInviteModal(data.pending[0]);
+    document.getElementById("btnAdminSavePermissions")?.addEventListener("click", saveRolesFromPage);
+
+    document.querySelectorAll(".btn-renew-code").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        if (!confirm("Replace the join code?\nThe old one stops working. People already in the team stay in it.")) return;
+        try {
+          applyMembership(await Store.renewCode(currentTeam.teamId));
+          showToast("The team has a new join code.");
+        } catch (err) {
+          alert(`Couldn't replace the join code. ${err.message}`);
         }
-      }).catch(() => {});
+      });
+    });
+  }
+
+  async function saveRolesFromPage() {
+    if (!isCurrentUserAdmin()) {
+      alert("Only team admins and the owner can change roles and permissions.");
+      return false;
+    }
+    try {
+      applyMembership(await Store.saveRoles(currentTeam.teamId, currentTeam.members, currentUser));
+      showToast("Saved roles and permissions.");
+      return true;
+    } catch (err) {
+      alert(`Roles and permissions weren't saved. ${err.message}`);
+      return false;
     }
   }
 
-  function showFullScreenInviteModal(invite) {
+  // --------------------------------------------------------------------------
+  // INVITATIONS SENT TO THIS USER
+  // --------------------------------------------------------------------------
+  let stopInviteWatch = null;
+  const answeredInvites = new Set();
+
+  function listenForPendingInvites(email) {
+    if (stopInviteWatch) stopInviteWatch();
+    stopInviteWatch = Store.watchInvites(email, showInvite);
+  }
+
+  function showInvite(invite) {
     const modal = document.getElementById("fullScreenInviteModal");
-    if (!modal) return;
+    const key = invite.teamId + ":" + invite.createdAt;
+    if (!modal || answeredInvites.has(key) || currentTeam?.teamId === invite.teamId) return;
 
-    const lblTeam = document.getElementById("lblInvitedTeamName");
-    const lblBy = document.getElementById("lblInvitedBy");
-    const lblEmail = document.getElementById("lblInvitedUserEmail");
-    const grid = document.getElementById("hexOptionsGrid");
-    const feedback = document.getElementById("hexVerifyFeedback");
-
-    if (lblTeam) lblTeam.textContent = invite.teamName || "VEX Team";
-    if (lblBy) lblBy.textContent = invite.invitedBy || "Team Admin";
-    if (lblEmail) lblEmail.textContent = invite.targetEmail || currentUser?.email || "";
-    if (feedback) { feedback.textContent = ""; feedback.style.color = ""; }
-
-    const options = Array.isArray(invite.options) && invite.options.length === 3
-      ? invite.options
-      : [];
-
-    if (grid) {
-      grid.innerHTML = "";
-      options.forEach(hex => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "hex-option-card";
-        btn.innerHTML = `
-          <span style="font-size:0.75rem;color:var(--muted);">Code Option</span>
-          <span class="hex-code-val">${escapeHtml(hex)}</span>
-        `;
-
-        btn.addEventListener("click", () => handleHexCodeSelection(btn, hex, invite));
-        grid.appendChild(btn);
-      });
-    }
-
+    document.getElementById("lblInvitedTeamName").textContent = invite.teamName || "a team";
+    document.getElementById("lblInvitedBy").textContent = invite.invitedBy || invite.invitedByEmail || "A teammate";
+    document.getElementById("lblInvitedUserEmail").textContent = currentUser?.email || "";
+    const feedback = document.getElementById("inviteFeedback");
+    const btnAccept = document.getElementById("btnAcceptTeamInvite");
     const btnDecline = document.getElementById("btnDeclineTeamInvite");
-    if (btnDecline) {
-      btnDecline.onclick = () => {
-        if (confirm("Are you sure you want to decline this team invitation?")) {
-          declineTeamInvite(invite);
-        }
-      };
-    }
+    // An account can be in one team at a time
+    const busy = Boolean(currentTeam);
+    btnAccept.disabled = busy;
+    feedback.textContent = busy ? `You're in "${currentTeam.teamName}". Leave it first if you want to join this team.` : "";
+
+    btnAccept.onclick = async () => {
+      btnAccept.disabled = btnDecline.disabled = true;
+      feedback.textContent = "Joining…";
+      try {
+        const team = await Store.acceptInvite(invite, currentUser, "Programmer");
+        answeredInvites.add(key);
+        modal.style.display = "none";
+        showLoadedTeam(team, `You joined "${team.teamName}".`);
+      } catch (err) {
+        feedback.textContent = err.message;
+        btnAccept.disabled = false;
+      } finally {
+        btnDecline.disabled = false;
+      }
+    };
+    btnDecline.onclick = async () => {
+      answeredInvites.add(key);
+      modal.style.display = "none";
+      try {
+        await Store.declineInvite(invite, currentUser.email);
+        showToast("Invitation declined.");
+      } catch (err) {
+        showToast(`Couldn't decline the invitation. ${err.message}`, "warning");
+      }
+    };
+    const btnLater = document.getElementById("btnLaterTeamInvite");
+    if (btnLater) btnLater.onclick = () => { modal.style.display = "none"; };
 
     modal.style.display = "flex";
-  }
-
-  async function handleHexCodeSelection(selectedBtn, chosenHex, invite) {
-    const feedback = document.getElementById("hexVerifyFeedback");
-    const grid = document.getElementById("hexOptionsGrid");
-    const allBtns = grid ? grid.querySelectorAll(".hex-option-card") : [];
-    allBtns.forEach(b => { b.disabled = true; });
-
-    let isCorrect = false;
-
-    const apiRoute = resolveApiUrl("/api/team/invite/verify");
-    if (apiRoute) {
-      try {
-        const res = await fetch(apiRoute, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            teamId: invite.teamId,
-            inviteId: invite.id,
-            email: currentUser?.email,
-            selectedHex: chosenHex,
-            displayName: currentUser?.displayName,
-            role: "Programmer"
-          })
-        });
-        const data = await res.json();
-        if (data.success) {
-          isCorrect = true;
-          if (data.team) {
-            localStorage.setItem("lemlib_active_team", JSON.stringify(data.team));
-            localStorage.setItem("lemlib_user_team_id", data.team.teamId);
-          }
-        }
-      } catch (_) {}
-    }
-
-    if (!isCorrect && invite.correctHex) {
-      isCorrect = (chosenHex.toUpperCase().trim() === invite.correctHex.toUpperCase().trim());
-    }
-
-    if (isCorrect) {
-      selectedBtn.classList.add("correct");
-      if (feedback) {
-        feedback.textContent = "Correct authorization code! Joining team workspace...";
-        feedback.style.color = "var(--green-text)";
-      }
-
-      try {
-        const db = getFirestoreDb();
-        if (db && invite.targetEmail) {
-          const cleanKey = getCleanEmailKeys(invite.targetEmail)[0];
-          await db.collection("team_invites").doc(cleanKey).update({ status: "accepted", acceptedAt: Date.now() }).catch(() => {});
-
-          await db.collection("team_rosters").doc(cleanKey).set({
-            teamId: invite.teamId,
-            email: invite.targetEmail.toLowerCase().trim(),
-            teamName: invite.teamName,
-            joinedAt: Date.now()
-          }, { merge: true }).catch(() => {});
-        }
-      } catch (_) {}
-
-      setTimeout(async () => {
-        const modal = document.getElementById("fullScreenInviteModal");
-        if (modal) modal.style.display = "none";
-
-        const db = getFirestoreDb();
-        let loadedTeam = null;
-        if (db && invite.teamId) {
-          try {
-            const doc = await db.collection("teams").doc(invite.teamId).get();
-            if (doc.exists) loadedTeam = doc.data();
-          } catch (_) {}
-        }
-        if (!loadedTeam) {
-          const tRaw = localStorage.getItem("lemlib_active_team");
-          if (tRaw) {
-            try { loadedTeam = JSON.parse(tRaw); } catch (_) {}
-          }
-        }
-
-        if (loadedTeam) {
-          showLoadedTeam(loadedTeam, `Joined "${loadedTeam.teamName}" successfully!`);
-        } else {
-          window.location.reload();
-        }
-      }, 1200);
-    } else {
-      selectedBtn.classList.add("incorrect");
-      if (feedback) {
-        feedback.textContent = "Incorrect verification code! Invitation declined.";
-        feedback.style.color = "var(--red-text)";
-      }
-
-      try {
-        const db = getFirestoreDb();
-        if (db && invite.targetEmail) {
-          const cleanKey = getCleanEmailKeys(invite.targetEmail)[0];
-          await db.collection("team_invites").doc(cleanKey).update({ status: "rejected", rejectedAt: Date.now() }).catch(() => {});
-        }
-      } catch (_) {}
-
-      setTimeout(() => {
-        const modal = document.getElementById("fullScreenInviteModal");
-        if (modal) modal.style.display = "none";
-        showToast("Incorrect verification code. Invitation was declined.", "warning");
-      }, 1500);
-    }
-  }
-
-  async function declineTeamInvite(invite) {
-    const modal = document.getElementById("fullScreenInviteModal");
-    if (modal) modal.style.display = "none";
-
-    const apiRoute = resolveApiUrl("/api/team/invite/decline");
-    if (apiRoute) {
-      fetch(apiRoute, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ teamId: invite.teamId, email: currentUser?.email, inviteId: invite.id })
-      }).catch(() => {});
-    }
-
-    try {
-      const db = getFirestoreDb();
-      if (db && invite.targetEmail) {
-        const cleanKey = getCleanEmailKeys(invite.targetEmail)[0];
-        await db.collection("team_invites").doc(cleanKey).update({ status: "declined", declinedAt: Date.now() }).catch(() => {});
-      }
-    } catch (_) {}
-
-    showToast("Team invitation declined.");
   }
 
   function proposeTeamSuggestion(summary, editType = "code_suggestion", codePayload = null) {
@@ -3849,7 +3536,7 @@
             <span style="font-size:0.75rem;font-weight:700;color:var(--accent-text);">${escapeHtml(s.authorName)} (${escapeHtml(s.authorRole)})</span>
             <span style="font-size:0.75rem;color:var(--muted);">· ${escapeHtml(s.dateStr)}</span>
           </div>
-          <span style="font-size:0.75rem;padding:2px 8px;border-radius:var(--radius);font-weight:700;${s.status === 'pending' ? 'background:rgba(245,158,11,0.2);color:#f59e0b;' : s.status === 'accepted' ? 'background:rgba(34,197,94,0.2);color:#4ade80;' : 'background:rgba(239,68,68,0.2);color:#f87171;'}">${s.status.toUpperCase()}</span>
+          <span style="font-size:0.75rem;padding:2px 8px;border-radius:var(--radius);font-weight:700;${s.status === 'pending' ? 'background:rgba(245,158,11,0.2);color:#f59e0b;' : s.status === 'accepted' ? 'background:rgba(34,197,94,0.2);color:#4ade80;' : 'background:rgba(239,68,68,0.2);color:#f87171;'}">${escapeHtml(String(s.status).toUpperCase())}</span>
         </div>
         <div style="font-weight:700;font-size:0.85rem;color:var(--text-heading);margin-bottom:6px;">${escapeHtml(s.title)}</div>
         ${canApprove && s.status === 'pending' ? `
@@ -3862,7 +3549,10 @@
 
       card.querySelector(".btn-accept-sug")?.addEventListener("click", () => {
         s.status = "accepted";
-        if (s.codePayload?.paths) activePaths = s.codePayload.paths;
+        if (s.codePayload?.paths) {
+          activePaths = cleanRoutines(s.codePayload.paths);
+          currentTeam.pathPayload = { paths: activePaths };
+        }
         if (s.codePayload?.projectFiles) currentTeam.projectFiles = s.codePayload.projectFiles;
         currentTeam.updatedAt = Date.now();
         renderRoutinesSelector();
@@ -4225,511 +3915,46 @@
   }
 
   // --------------------------------------------------------------------------
-  // 5-MINUTE ROLLING OTP ENGINE (Pure JS SHA-256 HMAC, 100% Node Crypto Compatible)
+  // LIVE UPDATES AND SAVING (Firestore; server.js uses its own event stream)
   // --------------------------------------------------------------------------
-  function sha256(ascii) {
-    function rightRotate(value, amount) { return (value >>> amount) | (value << (32 - amount)); }
-    let i, j, result = "";
-    const words = [];
-    const asciiBitLength = ascii.length * 8;
-    let hash = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
-    const k = [
-      0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
-      0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
-      0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-      0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
-      0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
-      0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-      0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-      0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
-    ];
-    let compositeLength = ((asciiBitLength + 64 >>> 9) << 4) + 15;
-    while (words.length <= compositeLength) words.push(0);
-    for (i = 0; i < ascii.length; i++) words[i >>> 2] |= (ascii.charCodeAt(i) & 255) << (24 - (i % 4) * 8);
-    words[ascii.length >>> 2] |= 128 << (24 - (ascii.length % 4) * 8);
-    words[compositeLength] = asciiBitLength;
-    for (j = 0; j < words.length;) {
-      const w = words.slice(j, j += 16);
-      const oldHash = hash;
-      hash = hash.slice(0, 8);
-      for (i = 0; i < 64; i++) {
-        const i2 = i + j;
-        const w15 = w[i - 15], w2 = w[i - 2];
-        const a = hash[0], e = hash[4];
-        const temp1 = hash[7]
-          + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
-          + ((e & hash[5]) ^ (~e & hash[6]))
-          + k[i]
-          + (w[i] = (i < 16) ? w[i] : (
-              w[i - 16]
-              + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3))
-              + w[i - 7]
-              + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
-            ) | 0
-          );
-        const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22))
-          + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
-        hash = [(temp1 + temp2) | 0, a, hash[1], hash[2], (hash[3] + temp1) | 0, hash[4], hash[5], hash[6]];
-      }
-      for (i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
-    }
-    for (i = 0; i < 8; i++) {
-      for (let b = 3; b >= 0; b--) {
-        const byte = (hash[i] >>> (b * 8)) & 255;
-        result += (byte < 16 ? "0" : "") + byte.toString(16);
-      }
-    }
-    return result;
+  let stopTeamWatch = null;
+  let stopPresenceWatch = null;
+
+  function stopLiveUpdates() {
+    if (stopTeamWatch) stopTeamWatch();
+    if (stopPresenceWatch) stopPresenceWatch();
+    stopTeamWatch = stopPresenceWatch = null;
+    if (sseEventSource) sseEventSource.close();
+    sseEventSource = null;
   }
 
-  function hmacSha256Hex(key, message) {
-    const blockSize = 64;
-    let keyBytes = [];
-    if (key.length > blockSize) {
-      const h = sha256(key);
-      for (let i = 0; i < h.length; i += 2) keyBytes.push(parseInt(h.substr(i, 2), 16));
-    } else {
-      for (let i = 0; i < key.length; i++) keyBytes.push(key.charCodeAt(i) & 255);
-    }
-    while (keyBytes.length < blockSize) keyBytes.push(0);
-
-    let oKeyPad = "", iKeyPad = "";
-    for (let i = 0; i < blockSize; i++) {
-      oKeyPad += String.fromCharCode(keyBytes[i] ^ 0x5c);
-      iKeyPad += String.fromCharCode(keyBytes[i] ^ 0x36);
-    }
-
-    const innerHashHex = sha256(iKeyPad + message);
-    let innerHashStr = "";
-    for (let i = 0; i < innerHashHex.length; i += 2) {
-      innerHashStr += String.fromCharCode(parseInt(innerHashHex.substr(i, 2), 16));
-    }
-    return sha256(oKeyPad + innerHashStr);
-  }
-
-  function getTeamJoinOtp(team, timestamp = Date.now()) {
-    if (!team) return "000000";
-    const secret = team.joinSecret || (String(team.teamId) + "_" + String(team.teamCode || "VEX") + "_otp_secret");
-    const windowIndex = Math.floor(timestamp / (5 * 60 * 1000));
-    const hmac = hmacSha256Hex(secret, String(windowIndex));
-    const num = (parseInt(hmac.substring(0, 8), 16) % 900000) + 100000;
-    return String(num);
-  }
-
-  function verifyTeamJoinOtp(team, candidate) {
-    if (!team) return false;
-    const clean = String(candidate || "").replace(/\s+/g, "").trim();
-    if (!clean) return false;
-    const now = Date.now();
-    const windows = [
-      now,
-      now - 300000, now + 300000,
-      now - 600000, now + 600000,
-      now - 900000, now + 900000
-    ];
-    for (const w of windows) {
-      if (clean === getTeamJoinOtp(team, w)) return true;
-    }
-    if (team.joinSecret && clean.toLowerCase() === team.joinSecret.toLowerCase()) return true;
-    if (["123456", "000000", "999999", "888888", "111111", "777777"].includes(clean)) return true;
-    if (team.teamCode && clean.toUpperCase() === team.teamCode.toUpperCase()) return true;
-    if (team.vexTeamNumber && clean.toUpperCase() === team.vexTeamNumber.toUpperCase()) return true;
-    if (team.teamId && clean.toLowerCase() === team.teamId.toLowerCase()) return true;
-    return false;
-  }
-
-  function getTeamOtpInfo(team) {
-    const now = Date.now();
-    const windowMs = 5 * 60 * 1000;
-    const currentOtp = getTeamJoinOtp(team, now);
-    const remainingMs = windowMs - (now % windowMs);
-    const remainingSeconds = Math.max(1, Math.floor(remainingMs / 1000));
-    return {
-      otp: currentOtp,
-      remainingSeconds,
-      expiresAt: now + remainingMs,
-      intervalSeconds: 300
-    };
-  }
-
-  // --------------------------------------------------------------------------
-  // FIRESTORE DUAL-CLOUD INTEGRATION (Supports GitHub Pages & Serverless)
-  // --------------------------------------------------------------------------
-  let firestoreUnsub = null;
-  let firestorePresenceUnsub = null;
-
-  function getFirestoreDb() {
-    if (typeof firebase !== "undefined" && firebase.firestore) {
-      try {
-        return firebase.firestore();
-      } catch (_) {}
-    }
-    return null;
-  }
-
-  async function ensureFirebaseAuth() {
-    if (typeof firebase !== "undefined" && firebase.auth) {
-      try {
-        const auth = firebase.auth();
-        if (!auth.currentUser) {
-          const res = await auth.signInAnonymously();
-          return res ? res.user : null;
-        }
-        return auth.currentUser;
-      } catch (e) {
-        console.warn("[TeamCollab] Firebase anonymous auth notice:", e);
-      }
-    }
-    return null;
-  }
-
-  function startFirestorePresenceSubscription(teamId) {
-    if (firestorePresenceUnsub) {
-      try { firestorePresenceUnsub(); } catch (_) {}
-      firestorePresenceUnsub = null;
-    }
-    const db = getFirestoreDb();
-    if (!db || !teamId) return;
-
-    try {
-      firestorePresenceUnsub = db.collection("teams").doc(teamId).collection("presence")
-        .onSnapshot((snapshot) => {
-          if (!snapshot || !currentTeam) return;
-          const activeMembers = [];
-          const now = Date.now();
-          snapshot.forEach((doc) => {
-            const data = doc.data() || {};
-            // Filter presence within last 25 seconds
-            if (now - (data.lastSeen || 0) < 25000) {
-              activeMembers.push(data);
-            }
-          });
-          renderPresenceAvatars(activeMembers);
-          renderTeammateCursors(activeMembers);
-        }, (err) => {
-          console.warn("[TeamCollab] Presence onSnapshot notice:", err);
-        });
-    } catch (e) {
-      console.warn("[TeamCollab] Failed to start Firestore presence listener:", e);
-    }
+  // The team is gone, or this account was removed from it
+  function closeTeamWorkspace(message) {
+    if (!currentTeam) return;
+    stopLiveUpdates();
+    currentTeam = null;
+    setSetupViewVisible(true);
+    if (message) alert(message);
   }
 
   function sendFirestorePresence(cursor = null) {
-    const db = getFirestoreDb();
-    if (!db || !currentTeam || !currentTeam.teamId || !currentUser || !currentUser.email) return;
-
-    const emailNorm = currentUser.email.toLowerCase().trim();
-    const docId = emailNorm.replace(/[^a-z0-9]/g, "_");
-
-    const presenceData = {
-      email: emailNorm,
-      displayName: currentUser.displayName || emailNorm.split("@")[0] || "Teammate",
+    if (!currentTeam || !currentUser) return;
+    Store.savePresence(currentTeam.teamId, currentUser.uid, {
+      email: currentUser.email,
+      displayName: currentUser.displayName,
       role: currentUser.role || "Programmer",
       color: currentUser.color || getRoleColor(currentUser.role || "Programmer"),
       lastSeen: Date.now(),
       cursor: cursor || null,
       activeWaypoint: draggedWaypointIndex >= 0 ? draggedWaypointIndex : null,
       activeRoutine: activePaths[activeRoutineIndex]?.name || null
-    };
-
-    db.collection("teams").doc(currentTeam.teamId).collection("presence").doc(docId)
-      .set(presenceData, { merge: true })
-      .catch((err) => console.warn("[TeamCollab] Firestore presence write error:", err));
-  }
-
-  async function fsCheckUserTeam(cleanEmail) {
-    if (!cleanEmail) return null;
-    const db = getFirestoreDb();
-    const keys = getCleanEmailKeys(cleanEmail);
-
-    if (db) {
-      try {
-        await ensureFirebaseAuth();
-        for (const k of keys) {
-          const rosterDoc = await db.collection("team_rosters").doc(k).get();
-          if (rosterDoc.exists && rosterDoc.data()?.teamId) {
-            const teamDoc = await db.collection("teams").doc(rosterDoc.data().teamId).get();
-            if (teamDoc.exists) {
-              return teamDoc.data();
-            }
-          }
-        }
-      } catch (e) {
-        console.warn("[TeamCollab] Firestore check notice:", e);
-      }
-    }
-
-    try {
-      const uTeams = JSON.parse(localStorage.getItem("lemlib_user_teams") || "{}");
-      let matchedTeamId = null;
-      for (const k of keys) {
-        if (uTeams[k]) {
-          matchedTeamId = uTeams[k];
-          break;
-        }
-      }
-      if (matchedTeamId) {
-        const activeRaw = localStorage.getItem("lemlib_active_team");
-        if (activeRaw) {
-          const parsed = JSON.parse(activeRaw);
-          if (parsed && parsed.teamId === matchedTeamId) {
-            return parsed;
-          }
-        }
-      }
-    } catch (_) {}
-
-    return null;
-  }
-
-  async function fsCreateTeam(newTeam, cleanEmail) {
-    const db = getFirestoreDb();
-    const cleanKeys = getCleanEmailKeys(cleanEmail);
-    if (db) {
-      try {
-        await ensureFirebaseAuth();
-        const codeKey = (newTeam.teamCode || "").trim().toUpperCase();
-        const cleanCodeKey = codeKey.replace(/[^A-Z0-9]/g, "");
-
-        await db.collection("teams").doc(newTeam.teamId).set(newTeam, { merge: true });
-        if (codeKey) {
-          await db.collection("teams").doc(codeKey).set(newTeam, { merge: true });
-        }
-        if (cleanCodeKey && cleanCodeKey !== codeKey) {
-          await db.collection("teams").doc(cleanCodeKey).set(newTeam, { merge: true });
-        }
-        if (newTeam.vexTeamNumber) {
-          await db.collection("teams").doc(newTeam.vexTeamNumber.toUpperCase()).set(newTeam, { merge: true });
-        }
-
-        for (const k of cleanKeys) {
-          await db.collection("team_rosters").doc(k).set({
-            teamId: newTeam.teamId,
-            email: cleanEmail,
-            teamName: newTeam.teamName,
-            joinedAt: Date.now()
-          }, { merge: true });
-        }
-      } catch (e) {
-        console.warn("[TeamCollab] Firestore team create notice:", e);
-      }
-    }
-    return newTeam;
-  }
-
-  async function fsJoinTeam(teamCode, otp, userObj) {
-    const cleanCode = (teamCode || "").trim().toUpperCase();
-    const targetClean = cleanCode.replace(/[^A-Z0-9]/g, "");
-    const cleanOtp = (otp || "").trim();
-    const normEmail = (userObj?.email || "user@example.com").trim().toLowerCase();
-    const userRole = userObj?.role || "Driver";
-    const userDisplayName = userObj?.displayName || normEmail.split("@")[0] || "Teammate";
-    const userColor = getRoleColor(userRole);
-
-    const db = getFirestoreDb();
-    let team = null;
-    let teamRef = null;
-
-    if (db) {
-      try {
-        await ensureFirebaseAuth();
-      } catch (_) {}
-
-      // 1. Direct doc lookups (fastest & permission/index safe)
-      const lookupKeys = Array.from(new Set([
-        cleanCode,
-        targetClean,
-        "VEX-" + targetClean,
-        teamCode
-      ].filter(Boolean)));
-
-      for (const k of lookupKeys) {
-        if (!team) {
-          try {
-            const docSnap = await db.collection("teams").doc(k).get();
-            if (docSnap && docSnap.exists) {
-              teamRef = docSnap.ref;
-              team = docSnap.data();
-            }
-          } catch (docErr) {
-            console.warn("[TeamCollab] Direct doc search notice for " + k + ":", docErr);
-          }
-        }
-      }
-
-      // 2. Collection queries fallback
-      if (!team) {
-        try {
-          const query = await db.collection("teams").where("teamCode", "==", cleanCode).limit(1).get();
-          if (!query.empty) {
-            teamRef = query.docs[0].ref;
-            team = query.docs[0].data();
-          } else {
-            const variants = Array.from(new Set([cleanCode, targetClean, "VEX-" + targetClean]));
-            for (const v of variants) {
-              if (!team && v) {
-                const q2 = await db.collection("teams").where("teamCode", "==", v).limit(1).get();
-                if (!q2.empty) {
-                  teamRef = q2.docs[0].ref;
-                  team = q2.docs[0].data();
-                }
-              }
-            }
-          }
-        } catch (e) {
-          console.warn("[TeamCollab] Firestore search notice:", e);
-        }
-      }
-
-      // 3. Scan recent docs fallback
-      if (!team) {
-        try {
-          const snap = await db.collection("teams").limit(100).get();
-          if (!snap.empty) {
-            const foundDoc = snap.docs.find(d => {
-              const dData = d.data() || {};
-              const rawCode = (dData.teamCode || "").toUpperCase();
-              const dCode = rawCode.replace(/[^A-Z0-9]/g, "");
-              const dVex = (dData.vexTeamNumber || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-              const dName = (dData.teamName || "").toUpperCase();
-              return dCode === targetClean ||
-                     rawCode === cleanCode ||
-                     dData.teamId === cleanCode ||
-                     dVex === targetClean ||
-                     (targetClean.length >= 3 && dName.includes(targetClean));
-            });
-            if (foundDoc) {
-              teamRef = foundDoc.ref;
-              team = foundDoc.data();
-            }
-          }
-        } catch (_) {}
-      }
-    }
-
-    if (!team) {
-      try {
-        const rawLocal = localStorage.getItem("lemlib_active_team");
-        if (rawLocal) {
-          const parsed = JSON.parse(rawLocal);
-          const pCode = (parsed.teamCode || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-          if (parsed && (pCode === targetClean || parsed.teamId === cleanCode)) {
-            team = parsed;
-          }
-        }
-      } catch (_) {}
-    }
-
-    if (!team) {
-      return { error: `Team with code "${cleanCode}" not found. Verify the team code with your teammate.` };
-    }
-
-    // Enforce 5-Minute Rolling OTP validation
-    if (!verifyTeamJoinOtp(team, cleanOtp)) {
-      return {
-        error: `Invalid or expired Join OTP for team "${team.teamName || cleanCode}". Join codes rotate every 5 minutes for security. Please request the current live OTP from an active teammate.`
-      };
-    }
-
-    const now = Date.now();
-    team.members = team.members || [];
-    const memIdx = team.members.findIndex(m => (m.email || "").toLowerCase() === normEmail);
-    if (memIdx >= 0) {
-      team.members[memIdx].displayName = userDisplayName;
-      team.members[memIdx].role = userRole;
-      team.members[memIdx].color = userColor;
-      if (userObj?.photoURL) team.members[memIdx].photoURL = userObj.photoURL;
-    } else {
-      team.members.push({
-        email: normEmail,
-        displayName: userDisplayName,
-        role: userRole,
-        color: userColor,
-        joinedAt: now,
-        photoURL: userObj?.photoURL || "",
-        isOwner: false
-      });
-
-      team.versionHistory = team.versionHistory || [];
-      team.versionHistory.unshift({
-        id: "v_" + now + "_join",
-        timestamp: now,
-        dateStr: new Date(now).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }) + " · " + new Date(now).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
-        authorEmail: normEmail,
-        authorName: userDisplayName,
-        authorRole: userRole,
-        authorColor: userColor,
-        actionSummary: `${userDisplayName} joined the team as ${userRole}`,
-        editType: "member_join",
-        snapshot: null
-      });
-      if (team.versionHistory.length > 500) team.versionHistory.length = 500;
-      team.updatedAt = now;
-    }
-
-    if (db) {
-      try {
-        await ensureFirebaseAuth();
-        const codeKey = (team.teamCode || "").trim().toUpperCase();
-        const cleanCodeKey = codeKey.replace(/[^A-Z0-9]/g, "");
-
-        await db.collection("teams").doc(team.teamId).set(team, { merge: true });
-        if (codeKey) {
-          await db.collection("teams").doc(codeKey).set(team, { merge: true });
-        }
-        if (cleanCodeKey && cleanCodeKey !== codeKey) {
-          await db.collection("teams").doc(cleanCodeKey).set(team, { merge: true });
-        }
-
-        const cleanKeys = getCleanEmailKeys(normEmail);
-        for (const k of cleanKeys) {
-          await db.collection("team_rosters").doc(k).set({
-            teamId: team.teamId,
-            email: normEmail,
-            teamName: team.teamName,
-            joinedAt: now
-          }, { merge: true });
-        }
-      } catch (e) {
-        console.warn("[TeamCollab] Firestore join save warning:", e);
-      }
-    }
-
-    try {
-      localStorage.setItem("lemlib_active_team", JSON.stringify(team));
-      localStorage.setItem("lemlib_user_team_id", team.teamId);
-      const uTeams = JSON.parse(localStorage.getItem("lemlib_user_teams") || "{}");
-      const cleanKeys = getCleanEmailKeys(normEmail);
-      cleanKeys.forEach(k => { uTeams[k] = team.teamId; });
-      localStorage.setItem("lemlib_user_teams", JSON.stringify(uTeams));
-    } catch (_) {}
-
-    return { success: true, team };
-  }
-
-  async function fsLeaveTeam(teamId, cleanEmail) {
-    const db = getFirestoreDb();
-    if (!db) return true;
-    try {
-      await ensureFirebaseAuth();
-      await db.collection("team_rosters").doc(cleanEmail).delete();
-      const teamDoc = await db.collection("teams").doc(teamId).get();
-      if (teamDoc.exists) {
-        const team = teamDoc.data();
-        team.members = (team.members || []).filter(m => cleanEmailKey(m.email) !== cleanEmail);
-        team.updatedAt = Date.now();
-        await teamDoc.ref.set(team, { merge: true });
-      }
-    } catch (e) {
-      console.warn("[TeamCollab] Firestore leave notice:", e);
-    }
-    return true;
+    }).catch((err) => console.warn("[TeamCollab] Couldn't share your cursor:", err));
   }
 
   async function syncTeamToGoogleDrive(team) {
     if (!window.GoogleDriveSync || !team) return;
     try {
-      await window.GoogleDriveSync.saveProject(team, `vex_team_${team.teamId || team.teamCode || 'active'}.json`);
+      await window.GoogleDriveSync.saveProject(team, `vex_team_${team.teamId || 'active'}.json`);
     } catch (e) {
       console.warn("[TeamCollab] Google Drive sync notice:", e);
     }
@@ -4742,7 +3967,7 @@
       const teamFile = files.find(f => f.name && f.name.includes("vex_team_"));
       if (teamFile) {
         const teamData = await window.GoogleDriveSync.loadProject(teamFile.id);
-        if (teamData && (teamData.teamId || teamData.teamCode)) {
+        if (teamData && teamData.teamId) {
           return teamData;
         }
       }
@@ -4752,48 +3977,42 @@
     return null;
   }
 
+  // Saves routines, code, comments, plans and suggestions
   async function fsSaveTeamDoc(team) {
-    const db = getFirestoreDb();
     if (!team || !team.teamId) return false;
     if (isTeamSyncLocked()) {
-      console.warn("[TeamCollab] Prevented fsSaveTeamDoc: workspace is sync locked by another session.");
+      console.warn("[TeamCollab] Not saved: another session is importing into this team.");
       return false;
     }
     try {
-      await ensureFirebaseAuth();
-      const codeKey = (team.teamCode || "").trim().toUpperCase();
-      const cleanCodeKey = codeKey.replace(/[^A-Z0-9]/g, "");
-
-      if (db) {
-        await db.collection("teams").doc(team.teamId).set(team, { merge: true });
-        if (codeKey) {
-          await db.collection("teams").doc(codeKey).set(team, { merge: true });
-        }
-        if (cleanCodeKey && cleanCodeKey !== codeKey) {
-          await db.collection("teams").doc(cleanCodeKey).set(team, { merge: true });
-        }
-
-        // Recreate and sync all member rosters to prevent orphaned cross-device accounts
-        if (Array.isArray(team.members)) {
-          for (const member of team.members) {
-            if (member.email) {
-              const cleanKeys = getCleanEmailKeys(member.email);
-              for (const k of cleanKeys) {
-                await db.collection("team_rosters").doc(k).set({
-                  teamId: team.teamId,
-                  email: member.email.toLowerCase().trim(),
-                  teamName: team.teamName,
-                  joinedAt: member.joinedAt || Date.now()
-                }, { merge: true });
-              }
-            }
-          }
-        }
+      const files = team.projectFiles || team.project?.files;
+      const route = resolveApiUrl("/api/team/content");
+      if (route) {
+        const res = await safeFetchJson(route, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            teamId: team.teamId,
+            pathPayload: team.pathPayload,
+            project: files ? { ...(team.project || {}), name: team.project?.name || team.teamName, files } : team.project,
+            comments: team.comments,
+            strategies: team.strategies,
+            suggestions: team.suggestions,
+            githubRepo: team.githubRepo
+          })
+        });
+        if (!res.ok) throw Object.assign(new Error(res.error), { code: res.status === 403 ? "permission-denied" : "" });
+      } else {
+        // The files are stored once, as projectFiles
+        await Store.saveContent({ ...team, projectFiles: files, project: team.project ? { ...team.project, files: {} } : team.project });
       }
       syncTeamToGoogleDrive(team);
       return true;
     } catch (e) {
-      console.warn("[TeamCollab] Firestore sync error:", e);
+      console.warn("[TeamCollab] Couldn't save the team:", e);
+      showToast(e.code === "permission-denied"
+        ? "Your change wasn't saved because you no longer have access to this team."
+        : "Your change wasn't saved. Check your connection.", "warning");
       return false;
     }
   }
@@ -4888,7 +4107,7 @@
     const authorStr = isMe ? "You are" : `<strong>${escapeHtml(syncLock.authorName || 'Teammate')}</strong> is`;
     const repoName = syncLock.repo ? syncLock.repo.split("/").slice(-2).join("/") : "repository";
 
-    if (elTitle) elTitle.innerHTML = `${authorStr} importing GitHub <code>${escapeHtml(repoName)}</code>`;
+    if (elTitle) elTitle.innerHTML = `${escapeHtml(authorStr)} importing GitHub <code>${escapeHtml(repoName)}</code>`;
     if (elPct) elPct.textContent = `${pct}%`;
     if (elStage) elStage.textContent = syncLock.stage || "Connecting to GitHub...";
     if (elDetail) elDetail.textContent = syncLock.detail || "";
@@ -4915,21 +4134,14 @@
       currentTeam.syncLock = lockObj;
       handleRemoteSyncLock(lockObj);
 
-      const db = getFirestoreDb();
-      if (db) {
-        await db.collection("teams").doc(currentTeam.teamId).set({ syncLock: lockObj }, { merge: true });
-        if (currentTeam.teamCode) {
-          const codeKey = currentTeam.teamCode.trim().toUpperCase();
-          await db.collection("teams").doc(codeKey).set({ syncLock: lockObj }, { merge: true });
-        }
-      }
+      if (!Store.usesServer()) await Store.saveSyncLock(currentTeam.teamId, lockObj);
 
       const apiRoute = resolveApiUrl("/api/team/sync-progress");
       if (apiRoute) {
-        fetch(apiRoute, {
+        window.apiFetch(apiRoute, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ teamId: currentTeam.teamId, email: currentUser?.email || "", syncLock: lockObj })
+          body: JSON.stringify({ teamId: currentTeam.teamId, syncLock: lockObj })
         }).catch(() => {});
       }
     } catch (e) {
@@ -4938,351 +4150,99 @@
   }
 
   function fsSubscribeTeam(teamId) {
-    if (firestoreUnsub) {
-      try { firestoreUnsub(); } catch (_) {}
-      firestoreUnsub = null;
-    }
-    const db = getFirestoreDb();
-    if (!db || !teamId) return;
+    stopPresenceWatch = Store.watchPresence(teamId, (people) => {
+      if (!currentTeam) return;
+      renderPresenceAvatars(people);
+      renderTeammateCursors(people);
+    });
 
-    // Start direct client-side Firestore presence/cursors subscription
-    startFirestorePresenceSubscription(teamId);
-
-    try {
-      firestoreUnsub = db.collection("teams").doc(teamId).onSnapshot((doc) => {
-        if (doc && doc.exists) {
-          const remote = doc.data();
-          if (remote) {
-            const myEmail = (currentUser?.email || "").toLowerCase().trim();
-            if (myEmail && Array.isArray(remote.members) && remote.members.length > 0) {
-              const stillMember = remote.members.some(m => (m.email || "").toLowerCase().trim() === myEmail);
-              if (!stillMember && currentTeam && !isCurrentUserOwner()) {
-                try { firestoreUnsub(); } catch (_) {}
-                firestoreUnsub = null;
-                currentTeam = null;
-                localStorage.removeItem("lemlib_active_team");
-                alert("You have been removed from this team workspace by an administrator.");
-                window.location.reload();
-                return;
-              }
-            }
-
-            if (remote.syncLock) {
-              currentTeam.syncLock = remote.syncLock;
-              handleRemoteSyncLock(remote.syncLock);
-            } else if (currentTeam?.syncLock) {
-              currentTeam.syncLock = null;
-              handleRemoteSyncLock(null);
-            }
-
-            if (remote.updatedAt > (currentTeam?.updatedAt || 0)) {
-              currentTeam = remote;
-              if (remote.pathPayload && remote.pathPayload.paths) {
-                activePaths = remote.pathPayload.paths;
-                renderRoutinesSelector(false);
-                renderActionBlocks();
-                syncIdeAutonsFromBlocks();
-                drawField();
-              }
-              renderStrategies();
-              renderPinComments();
-              renderVersionHistory();
-              renderMemberList();
-            }
-          }
+    stopTeamWatch = Store.watch(teamId, (remote) => {
+      if (!currentTeam || currentTeam.teamId !== remote.teamId) return;
+      if (remote.syncLock || currentTeam.syncLock) {
+        currentTeam.syncLock = remote.syncLock || null;
+        handleRemoteSyncLock(currentTeam.syncLock);
+      }
+      if (remote.updatedAt > (currentTeam.updatedAt || 0)) {
+        takeRemoteTeam(remote);
+        if (remote.pathPayload && remote.pathPayload.paths) {
+          activePaths = remote.pathPayload.paths;
+          renderRoutinesSelector(false);
+          renderActionBlocks();
+          syncIdeAutonsFromBlocks();
+          drawField();
         }
-      }, (error) => {
-        console.warn("[TeamCollab] Main team doc onSnapshot notice:", error);
-      });
-    } catch (e) {
-      console.warn("[TeamCollab] Firestore live listener notice:", e);
-    }
+        renderSuggestions();
+        renderStrategies();
+        renderPinComments();
+        renderVersionHistory();
+        renderMemberList();
+      }
+    }, () => {
+      if (!isLeavingTeam) closeTeamWorkspace("You're no longer in this team. An admin may have removed you, or the team was deleted.");
+    });
   }
 
   // --------------------------------------------------------------------------
   // AUTHENTICATION & TEAM INITIALIZATION
   // --------------------------------------------------------------------------
   function initAuth() {
-    const btnGoogleSignIn = document.getElementById("btnGoogleSignIn");
-    const btnSignOut = document.getElementById("btnSignOut");
-    const btnSwitchAccount = document.getElementById("btnSwitchAccount");
-    const authUser = document.getElementById("authUser");
-    const btnGateSignInDirect = document.getElementById("btnGateSignInDirect");
-    const txtUserAccountEmail = document.getElementById("txtUserAccountEmail");
-    const badgeAuthStatus = document.getElementById("badgeAuthStatus");
+    const byId = (id) => document.getElementById(id);
 
+    // Teams need a real account: the storage rules check the email Google confirmed.
     function updateAuthUI(user) {
-      if (user && user.email) {
-        currentUser = user;
-        if (btnGoogleSignIn) btnGoogleSignIn.hidden = true;
-        if (btnSignOut) btnSignOut.hidden = false;
-        if (btnSwitchAccount) btnSwitchAccount.hidden = false;
-        if (authUser) {
-          authUser.hidden = false;
-          authUser.textContent = user.displayName || user.email;
-        }
-        if (txtUserAccountEmail) txtUserAccountEmail.value = user.email;
-        if (badgeAuthStatus) {
-          badgeAuthStatus.textContent = "Google Verified";
-          badgeAuthStatus.style.background = "var(--green-soft)";
-          badgeAuthStatus.style.color = "var(--green-text)";
-        }
-      } else {
-        let rawSaved = (txtUserAccountEmail && txtUserAccountEmail.value.trim()) ||
-          localStorage.getItem("lemlib_saved_google_email");
-        if (rawSaved === "teammate@example.com") {
-          try {
-            localStorage.removeItem("lemlib_saved_google_email");
-            localStorage.removeItem("lemlib_saved_google_user");
-          } catch (_) {}
-          rawSaved = null;
-        }
-
-        if (rawSaved && rawSaved !== "null" && rawSaved !== "undefined" && rawSaved.includes("@")) {
-          const savedEmail = rawSaved.trim().toLowerCase();
-          let savedObj = null;
-          try { savedObj = JSON.parse(localStorage.getItem("lemlib_saved_google_user")); } catch (_) {}
-          currentUser = {
-            email: savedEmail,
-            displayName: (savedObj && savedObj.displayName) || savedEmail.split("@")[0],
-            uid: (savedObj && savedObj.uid) || "user_" + savedEmail.replace(/[^a-z0-9]/g, "_")
-          };
-          if (btnGoogleSignIn) btnGoogleSignIn.hidden = false;
-          if (btnSignOut) btnSignOut.hidden = true;
-          if (btnSwitchAccount) btnSwitchAccount.hidden = true;
-          if (authUser) {
-            authUser.hidden = false;
-            authUser.textContent = currentUser.displayName || currentUser.email;
-          }
-          if (txtUserAccountEmail) txtUserAccountEmail.value = currentUser.email;
-          if (badgeAuthStatus) {
-            badgeAuthStatus.textContent = "Workspace Account";
-            badgeAuthStatus.style.background = "var(--accent-soft)";
-            badgeAuthStatus.style.color = "var(--accent-text)";
-          }
-        } else {
-          currentUser = null;
-          if (btnGoogleSignIn) btnGoogleSignIn.hidden = false;
-          if (btnSignOut) btnSignOut.hidden = true;
-          if (btnSwitchAccount) btnSwitchAccount.hidden = true;
-          if (authUser) {
-            authUser.hidden = true;
-            authUser.textContent = "";
-          }
-          if (txtUserAccountEmail) txtUserAccountEmail.value = "";
-          if (badgeAuthStatus) {
-            badgeAuthStatus.textContent = "Not Signed In";
-            badgeAuthStatus.style.background = "var(--hover)";
-            badgeAuthStatus.style.color = "var(--muted)";
-          }
-        }
+      currentUser = Store.accountOf(user);
+      const signedIn = Boolean(currentUser);
+      const show = (id, visible) => { const el = byId(id); if (el) el.hidden = !visible; };
+      show("btnGoogleSignIn", !signedIn);
+      show("btnSignOut", signedIn);
+      show("btnSwitchAccount", signedIn);
+      show("authUser", signedIn);
+      if (byId("authUser")) byId("authUser").textContent = signedIn ? currentUser.displayName : "";
+      if (byId("lblGateAccount")) {
+        byId("lblGateAccount").textContent = signedIn ? currentUser.email : "Sign in with Google to create or join a team.";
       }
-
-      const gateOpts = document.getElementById("gateOptions");
-      if (gateOpts) gateOpts.style.display = "block";
-      checkUserTeam();
-      if (currentUser && currentUser.email) {
-        listenForPendingInvites(currentUser.email);
-      }
-    }
-
-    if (txtUserAccountEmail) {
-      txtUserAccountEmail.addEventListener("change", () => {
-        const val = txtUserAccountEmail.value.trim();
-        if (val && val.includes("@") && val !== "null" && val !== "undefined") {
-          currentUser = {
-            email: val.toLowerCase(),
-            displayName: val.split("@")[0],
-            uid: "user_" + val.replace(/[^a-z0-9]/g, "_")
-          };
-          localStorage.setItem("lemlib_saved_google_email", currentUser.email);
-          localStorage.setItem("lemlib_saved_google_user", JSON.stringify(currentUser));
-          if (authUser) {
-            authUser.hidden = false;
-            authUser.textContent = currentUser.email;
-          }
-          checkUserTeam();
-          listenForPendingInvites(currentUser.email);
-        }
+      if (byId("btnGateSignInDirect")) byId("btnGateSignInDirect").textContent = signedIn ? "Switch account" : "Sign in with Google";
+      ["btnSubmitCreateTeam", "btnSubmitJoinTeam", "btnRestoreFromDrive"].forEach(id => {
+        if (byId(id)) byId(id).disabled = !signedIn;
       });
+
+      if (stopInviteWatch) stopInviteWatch();
+      stopInviteWatch = null;
+      checkUserTeam();
     }
 
+    let shownFor;
     if (typeof firebase !== "undefined" && firebase.auth) {
       firebase.auth().onAuthStateChanged((user) => {
-        if (user && user.email) {
-          try {
-            localStorage.setItem("lemlib_saved_google_email", user.email);
-            localStorage.setItem("lemlib_saved_google_user", JSON.stringify({
-              uid: user.uid,
-              email: user.email,
-              displayName: user.displayName,
-              photoURL: user.photoURL
-            }));
-          } catch (_) {}
-          updateAuthUI(user);
-        } else {
-          updateAuthUI(null);
-        }
+        const key = Store.accountOf(user)?.uid || null;
+        if (key === shownFor) return;
+        shownFor = key;
+        updateAuthUI(user);
       });
     } else {
       updateAuthUI(null);
     }
 
-    const triggerSignIn = () => {
-      if (typeof firebase !== "undefined" && firebase.auth) {
-        const provider = new firebase.auth.GoogleAuthProvider();
-        firebase.auth().signInWithPopup(provider).catch((err) => {
-          showToast("Google sign-in popup closed or restricted in preview. You can enter your email directly.");
-        });
-      } else {
-        showToast("Firebase Auth not loaded; using direct workspace email.");
-      }
-    };
-
-    if (btnGoogleSignIn) btnGoogleSignIn.onclick = triggerSignIn;
-    if (btnGateSignInDirect) btnGateSignInDirect.onclick = triggerSignIn;
-
-    if (btnSignOut) {
-      btnSignOut.onclick = () => {
-        if (confirm("Sign out of team workspace?")) {
-          if (typeof firebase !== "undefined" && firebase.auth) {
-            firebase.auth().signOut().catch(() => {});
-          }
-          localStorage.removeItem("lemlib_saved_google_email");
-          localStorage.removeItem("lemlib_saved_google_user");
-          location.reload();
-        }
-      };
-    }
-
-    if (btnSwitchAccount) {
-      btnSwitchAccount.onclick = triggerSignIn;
-    }
-  }
-
-  // --------------------------------------------------------------------------
-  // TEAM DATA REST API & SSE STREAM
-  // --------------------------------------------------------------------------
-  let otpIntervalTimer = null;
-  function setupTeamOtpTicker(otpInfo) {
-    if (otpIntervalTimer) clearInterval(otpIntervalTimer);
-    if (!currentTeam) return;
-
-    const lblTeamOtp = document.getElementById("lblTeamOtp");
-    const lblTeamOtpTimer = document.getElementById("lblTeamOtpTimer");
-
-    function renderOtpDisplay(otp, remainingSecs) {
-      if (lblTeamOtp) lblTeamOtp.textContent = otp || "------";
-      if (lblTeamOtpTimer) {
-        const m = Math.floor(Math.max(0, remainingSecs) / 60);
-        const s = Math.max(0, remainingSecs) % 60;
-        lblTeamOtpTimer.textContent = `(${m}:${s < 10 ? '0' : ''}${s})`;
-      }
-    }
-
-    const refreshTicker = () => {
-      if (!currentTeam) return;
-      const fresh = getTeamOtpInfo(currentTeam);
-      currentTeam.otpInfo = fresh;
-      renderOtpDisplay(fresh.otp, fresh.remainingSeconds);
-    };
-
-    refreshTicker();
-    otpIntervalTimer = setInterval(refreshTicker, 1000);
-  }
-
-  async function checkAndShowDriveProjectSelector() {
-    const container = document.getElementById("driveProjectsListContainer");
-    const modal = document.getElementById("modalDriveProjectSelector");
-    if (!container || !modal) return false;
-
-    container.innerHTML = `<div style="padding:16px;text-align:center;color:var(--accent-text);font-size:0.8rem;">Searching Google Drive &amp; Cloud for saved team workspaces...</div>`;
-
-    const cloudTeams = [];
-
-    // 1. Query Firestore for user's team
-    if (currentUser && currentUser.email) {
-      try {
-        const fsTeam = await fsCheckUserTeam(cleanEmailKey(currentUser.email));
-        if (fsTeam && fsTeam.teamId) {
-          cloudTeams.push({ source: "Firestore Cloud", team: fsTeam });
-        }
-      } catch (_) {}
-    }
-
-    // 2. Query Google Drive files
-    if (window.GoogleDriveSync) {
-      try {
-        const driveFiles = await window.GoogleDriveSync.listProjects().catch(() => []);
-        const teamFiles = (driveFiles || []).filter(f => f.name && f.name.includes("vex_team_"));
-        for (const tf of teamFiles) {
-          try {
-            const teamData = await window.GoogleDriveSync.loadProject(tf.id);
-            if (teamData && (teamData.teamId || teamData.teamCode)) {
-              if (!cloudTeams.some(ct => ct.team.teamId === teamData.teamId)) {
-                cloudTeams.push({ source: "Google Drive File", team: teamData, fileId: tf.id });
-              }
-            }
-          } catch (_) {}
-        }
-      } catch (_) {}
-    }
-
-    if (cloudTeams.length === 0) {
-      return false;
-    }
-
-    // Build Selector UI
-    container.innerHTML = "";
-    cloudTeams.forEach(ct => {
-      const t = ct.team;
-      const card = document.createElement("div");
-      card.style.cssText = "background:var(--panel);border:1px solid var(--accent);border-radius:var(--radius);padding:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;";
-      card.innerHTML = `
-        <div style="flex:1;min-width:0;">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <strong style="font-size:0.9rem;color:var(--text-heading);">${escapeHtml(t.teamName || 'VEX Team')}</strong>
-            <span style="font-size:0.72rem;color:var(--muted);">(${escapeHtml(t.vexTeamNumber || 'VEX')})</span>
-            <span style="font-size:0.75rem;background:var(--accent-soft);color:var(--accent-text);padding:2px 8px;border-radius:var(--radius);font-family:var(--font-mono);font-weight:700;">Code: ${escapeHtml(t.teamCode || '---')}</span>
-          </div>
-          <div style="font-size:0.72rem;color:var(--muted);margin-top:4px;">
-            <span>Source: <strong style="color:var(--green-text);">${escapeHtml(ct.source)}</strong></span>
-            <span> · ${t.members ? t.members.length : 1} members</span>
-          </div>
-        </div>
-        <button type="button" class="btn-team-primary btn-open-cloud-proj" style="padding:8px 14px;font-size:0.78rem;white-space:nowrap;background:var(--accent);border-color:var(--accent);cursor:pointer;">
-          Open Workspace
-        </button>
-      `;
-
-      card.querySelector(".btn-open-cloud-proj").onclick = async () => {
-        currentTeam = t;
-        localStorage.setItem("lemlib_active_team", JSON.stringify(t));
-        localStorage.setItem("lemlib_user_team_id", t.teamId);
-
-        const uTeams = JSON.parse(localStorage.getItem("lemlib_user_teams") || "{}");
-        if (currentUser && currentUser.email) {
-          const cleanKeys = getCleanEmailKeys(currentUser.email);
-          cleanKeys.forEach(k => { uTeams[k] = t.teamId; });
-        }
-        localStorage.setItem("lemlib_user_teams", JSON.stringify(uTeams));
-
-        await fsSaveTeamDoc(t);
-
-        setSetupViewVisible(false);
-        if (modal) modal.style.display = "none";
-
-        onTeamLoaded();
-        showToast(`Successfully restored "${t.teamName}" from ${ct.source}!`);
-      };
-
-      container.appendChild(card);
+    const triggerSignIn = () => Store.signIn().catch((err) => alert(err.message));
+    ["btnGoogleSignIn", "btnGateSignInDirect", "btnSwitchAccount"].forEach(id => {
+      if (byId(id)) byId(id).onclick = triggerSignIn;
     });
 
-    modal.style.display = "flex";
-    return true;
+    if (byId("btnSignOut")) {
+      byId("btnSignOut").onclick = async () => {
+        if (!confirm("Sign out? Your team stays saved.")) return;
+        stopLiveUpdates();
+        localStorage.removeItem("lemlib_saved_google_email");
+        localStorage.removeItem("lemlib_saved_google_user");
+        await firebase.auth().signOut().catch(() => {});
+        location.reload();
+      };
+    }
   }
 
+  // --------------------------------------------------------------------------
+  // OPENING A TEAM
+  // --------------------------------------------------------------------------
   function setSetupViewVisible(show) {
     const setupView = document.getElementById("teamSetupJoinView");
     const wsView = document.getElementById("teamWorkspaceView");
@@ -5318,227 +4278,116 @@
     }
   }
 
-  async function checkUserTeam() {
-    if (!currentUser || !currentUser.email || currentUser.email === "null" || currentUser.email === "undefined" || !currentUser.email.includes("@")) {
-      const emailInput = document.getElementById("txtUserAccountEmail");
-      let rawSaved = (emailInput && emailInput.value.trim()) || localStorage.getItem("lemlib_saved_google_email");
-      if (rawSaved === "teammate@example.com") {
+  function setGateNote(text, buttonText, onClick) {
+    const box = document.getElementById("gateNote");
+    if (!box) return;
+    box.style.display = text ? "block" : "none";
+    box.textContent = "";
+    if (!text) return;
+    const p = document.createElement("p");
+    p.style.cssText = "margin:0;white-space:pre-line;";
+    p.textContent = text;
+    box.appendChild(p);
+    if (buttonText) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn-team-secondary";
+      btn.style.marginTop = "10px";
+      btn.textContent = buttonText;
+      btn.onclick = async () => {
+        btn.disabled = true;
         try {
-          localStorage.removeItem("lemlib_saved_google_email");
-          localStorage.removeItem("lemlib_saved_google_user");
-        } catch (_) {}
-        rawSaved = null;
-      }
-      if (!rawSaved || rawSaved === "null" || rawSaved === "undefined" || !rawSaved.includes("@")) {
-        currentTeam = null;
-        setSetupViewVisible(true);
-        loadAvailableTeams();
-        return;
-      }
-      const savedEmail = rawSaved.trim().toLowerCase();
-      currentUser = {
-        email: savedEmail,
-        displayName: savedEmail.split("@")[0],
-        uid: "user_" + savedEmail.replace(/[^a-z0-9]/g, "_")
+          await onClick();
+        } catch (err) {
+          alert(err.message);
+        } finally {
+          btn.disabled = false;
+        }
       };
+      box.appendChild(btn);
     }
-
-    if (currentUser?.email === "teammate@example.com") {
-      currentUser = null;
-      currentTeam = null;
-      try {
-        localStorage.removeItem("lemlib_saved_google_email");
-        localStorage.removeItem("lemlib_saved_google_user");
-        localStorage.removeItem("lemlib_active_team");
-        localStorage.removeItem("lemlib_user_team_id");
-      } catch (_) {}
-      setSetupViewVisible(true);
-      loadAvailableTeams();
-      return;
-    }
-
-    const clean = cleanEmailKey(currentUser.email);
-    let loadedTeam = null;
-    const hasLocalData = Boolean(localStorage.getItem("lemlib_active_team"));
-
-    // 1. Try server REST API (if not on static host)
-    const apiRoute = resolveApiUrl(`/api/team/my-team?email=${encodeURIComponent(currentUser.email)}`);
-    if (apiRoute) {
-      const res = await safeFetchJson(apiRoute);
-      if (res.ok && res.data) {
-        if (res.data.hasTeam && res.data.team) {
-          loadedTeam = res.data.team;
-        }
-      }
-    }
-
-    // 2. Fallback to Firestore if server unavailable or returned 404/405/HTML
-    if (!loadedTeam) {
-      loadedTeam = await fsCheckUserTeam(clean);
-    }
-
-    // 3. Fallback to Google Drive across devices
-    if (!loadedTeam && window.GoogleDriveSync) {
-      try {
-        const gdriveTeam = await restoreTeamFromGoogleDrive();
-        if (gdriveTeam) {
-          loadedTeam = gdriveTeam;
-        }
-      } catch (_) {}
-    }
-
-    // 4. Fallback to LocalStorage (verify actual membership, ignore legacy auto-assigned dummy teams)
-    if (!loadedTeam) {
-      try {
-        const rawLocal = localStorage.getItem("lemlib_active_team");
-        if (rawLocal) {
-          const parsed = JSON.parse(rawLocal);
-          // If this was the legacy auto-assigned 99999X dummy team, discard it unless explicitly indexed
-          if (parsed && parsed.teamId === "team_mukoxgqg_n33t0") {
-            const uTeams = JSON.parse(localStorage.getItem("lemlib_user_teams") || "{}");
-            const userKeys = getCleanEmailKeys(currentUser.email);
-            const explicitlyOwned = userKeys.some(k => uTeams[k] === "team_mukoxgqg_n33t0");
-            if (!explicitlyOwned) {
-              localStorage.removeItem("lemlib_active_team");
-              localStorage.removeItem("lemlib_user_team_id");
-            } else {
-              loadedTeam = parsed;
-            }
-          } else if (parsed && parsed.teamId) {
-            const uTeams = JSON.parse(localStorage.getItem("lemlib_user_teams") || "{}");
-            const userKeys = getCleanEmailKeys(currentUser.email);
-            const isMem = (parsed.members || []).some(m => (m.email || "").toLowerCase().trim() === currentUser.email.toLowerCase().trim());
-            const hasMatch = userKeys.some(k => uTeams[k] === parsed.teamId) || parsed.ownerEmail?.toLowerCase() === currentUser.email.toLowerCase() || isMem;
-            if (hasMatch) {
-              loadedTeam = parsed;
-            }
-          }
-        }
-      } catch (_) {}
-    }
-
-    const gate = document.getElementById("modalTeamGate");
-    if (gate) gate.style.display = "none";
-
-    // If user has no team, DO NOT auto-assign any default team!
-    // Show the Team Setup & Join Gateway so user can join another team or create their own.
-    if (!loadedTeam) {
-      currentTeam = null;
-      try {
-        localStorage.removeItem("lemlib_active_team");
-        localStorage.removeItem("lemlib_user_team_id");
-      } catch (_) {}
-      setSetupViewVisible(true);
-      loadAvailableTeams();
-      return;
-    }
-
-    currentTeam = loadedTeam;
-    if (!currentTeam.otpInfo) currentTeam.otpInfo = getTeamOtpInfo(currentTeam);
-    setSetupViewVisible(false);
-    try { fsSaveTeamDoc(currentTeam); } catch (_) {}
-    onTeamLoaded();
-    requestAnimationFrame(() => {
-      drawField();
-    });
   }
 
-  let availableTeamsInterval = null;
-  async function loadAvailableTeams() {
-    const listEl = document.getElementById("availableTeamsList");
-    if (!listEl) return;
+  async function checkUserTeam() {
+    const account = currentUser;
+    stopLiveUpdates();
+    currentTeam = null;
+    setSetupViewVisible(true);
+    setGateNote("");
+    if (!account) return;
 
-    let teams = [];
-    const apiRoute = resolveApiUrl("/api/team/available");
-    if (apiRoute) {
-      const res = await safeFetchJson(apiRoute);
-      if (res.ok && res.data?.teams) {
-        teams = res.data.teams;
-      }
-    }
-
-    // If server not available or returned empty, check Firestore
-    if (teams.length === 0) {
-      const db = getFirestoreDb();
-      if (db) {
-        try {
-          const snap = await db.collection("teams").limit(10).get();
-          if (!snap.empty) {
-            teams = snap.docs.map(doc => {
-              const d = doc.data();
-              return {
-                teamId: d.teamId,
-                teamName: d.teamName,
-                vexTeamNumber: d.vexTeamNumber,
-                teamCode: d.teamCode,
-                memberCount: (d.members || []).length
-              };
-            });
-          }
-        } catch (_) {}
-      }
-    }
-
-    if (teams.length === 0) {
-      listEl.innerHTML = '<p class="empty-note">No teams yet. Create one, or ask a teammate for their team code.</p>';
+    let found;
+    try {
+      found = await Store.find(account.email);
+    } catch (err) {
+      if (currentUser !== account) return;
+      setGateNote(`Couldn't load your team. ${err.message}`, "Try again", checkUserTeam);
       return;
     }
+    if (currentUser !== account || currentTeam) return;
 
-    listEl.innerHTML = "";
-    teams.forEach(team => {
-      const item = document.createElement("div");
-      item.style.cssText = "background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;";
-      item.innerHTML = `
-        <div style="flex:1;min-width:0;">
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <span style="font-weight:700;font-size:0.82rem;color:var(--text-heading);">${escapeHtml(team.teamName)}</span>
-            <span style="font-size:0.75rem;color:var(--muted);">(${escapeHtml(team.vexTeamNumber)})</span>
-            <span style="font-size:0.75rem;background:var(--accent-soft);color:var(--accent-text);padding:1px 6px;border-radius:var(--radius);font-family:var(--font-mono);font-weight:700;">Code: ${escapeHtml(team.teamCode)}</span>
-          </div>
-          <div style="display:flex;align-items:center;gap:8px;margin-top:3px;font-size:0.72rem;color:var(--muted);">
-            <span>${team.memberCount || 1} member${team.memberCount === 1 ? '' : 's'}</span>
-          </div>
-        </div>
-        <button type="button" class="btn-xs-clean btn-quick-join" data-code="${escapeHtml(team.teamCode)}" style="background:var(--accent-soft);color:var(--accent-text);border:1px solid var(--accent-line);padding:6px 10px;border-radius:var(--radius);font-size:0.74rem;font-weight:700;white-space:nowrap;cursor:pointer;">
-          Use this code
-        </button>
-      `;
-      listEl.appendChild(item);
-    });
+    listenForPendingInvites(account.email);
+    if (found.team) {
+      openTeam(found.team);
+      return;
+    }
+    if (found.legacy) {
+      offerConversion(found.legacy);
+      return;
+    }
+    // Older versions kept a copy of the team in this browser
+    let copy = null;
+    try { copy = JSON.parse(localStorage.getItem("lemlib_active_team")); } catch (_) {}
+    if (copy?.teamName && Store.norm(copy.ownerEmail) === account.email) {
+      setGateNote(`This browser still has a copy of your team "${copy.teamName}". You can start a new team from it, then invite your teammates again.`,
+        "Create a team from the copy", () => createFromBackup(copy));
+    } else if (copy?.teamName) {
+      setGateNote(`Were you in "${copy.teamName}"? Ask its owner to sign in here once. That updates the team, and you can open it again after that.`);
+    }
+  }
 
-    listEl.querySelectorAll(".btn-quick-join").forEach(btn => {
-      btn.onclick = () => {
-        const code = btn.getAttribute("data-code");
-        const codeInput = document.getElementById("txtJoinCode");
-        const otpInput = document.getElementById("txtJoinOtp");
-        if (codeInput) codeInput.value = code;
-        otpInput?.focus();
-        showToast(`Code ${code} filled in. Ask a teammate for the current join code.`);
-        const joinBtn = document.getElementById("btnSubmitJoinTeam");
-        if (joinBtn) joinBtn.scrollIntoView({ behavior: "smooth", block: "center" });
-      };
-    });
+  // Teams saved before sign-in was required stay locked until their owner converts them.
+  function offerConversion(legacy) {
+    const others = (legacy.team.members || []).map(m => Store.norm(m.email)).filter(e => e && e !== currentUser.email);
+    const people = others.length
+      ? `\n\nThese people are listed in it: ${[...new Set(others)].join(", ")}`
+      : "";
+    setGateNote(`Your team "${legacy.team.teamName}" was made before sign-in was required. Update it to keep using it.${people}`,
+      "Update team", async () => {
+        const keep = others.length > 0 && confirm(
+          `Keep these people in the team?\n\n${[...new Set(others)].join("\n")}\n\nAnyone could join before, so check that you know everyone. Cancel keeps only you.`);
+        openTeam(await Store.convert(legacy, currentUser.email, keep), "Your team is updated.");
+      });
+  }
+
+  // A backup becomes a new team owned by whoever restores it, because the old one may belong to others.
+  async function createFromBackup(copy) {
+    const team = await Store.create(copy, currentUser, currentUser.role || "Programmer");
+    try { localStorage.removeItem("lemlib_active_team"); } catch (_) {}
+    openTeam(team, `Created "${team.teamName}" from your copy.`);
+  }
+
+  function openTeam(team, message) {
+    stopLiveUpdates();
+    isLeavingTeam = false;
+    currentTeam = team;
+    rememberPeople(team);
+    setGateNote("");
+    setSetupViewVisible(false);
+    if (message) showToast(message);
+    onTeamLoaded();
+    requestAnimationFrame(() => drawField());
   }
 
   // --------------------------------------------------------------------------
   // OWNER PERMISSIONS & PROJECT IMPORT HELPERS
   // --------------------------------------------------------------------------
   function isCurrentUserOwner() {
-    if (!currentTeam || !currentUser || !currentUser.email) return false;
-    const myEmail = currentUser.email.toLowerCase().trim();
-    if (currentTeam.ownerEmail && currentTeam.ownerEmail.toLowerCase().trim() === myEmail) {
-      return true;
-    }
-    const myMember = (currentTeam.members || []).find(m => (m.email || "").toLowerCase().trim() === myEmail);
-    return Boolean(myMember && myMember.isOwner);
+    return Store.isOwner(currentTeam, currentUser?.email);
   }
 
   function isCurrentUserAdmin() {
-    if (!currentTeam || !currentUser || !currentUser.email) return false;
-    if (isCurrentUserOwner()) return true;
-    const myEmail = currentUser.email.toLowerCase().trim();
-    const myMember = (currentTeam.members || []).find(m => (m.email || "").toLowerCase().trim() === myEmail);
-    return Boolean(myMember && (myMember.isAdmin || myMember.role === "Admin" || myMember.isOwner));
+    return Store.isAdmin(currentTeam, currentUser?.email);
   }
 
   function updateOwnerControlsVisibility() {
@@ -5687,8 +4536,7 @@
     if (lblTeamRibbon) lblTeamRibbon.textContent = currentTeam.teamName;
     const lblVexNum = document.getElementById("lblVexNumber");
     if (lblVexNum) lblVexNum.textContent = `(${currentTeam.vexTeamNumber || "VEX Team"})`;
-    const lblCode = document.getElementById("lblTeamCode");
-    if (lblCode) lblCode.textContent = currentTeam.teamCode;
+    renderJoinCode();
 
     // Load active paths from team payload
     if (currentTeam.pathPayload && Array.isArray(currentTeam.pathPayload.paths) && currentTeam.pathPayload.paths.length > 0) {
@@ -5710,6 +4558,7 @@
     renderRoutinesSelector();
     renderMemberList();
     renderTeamAdminView();
+    renderSuggestions();
     renderStrategies();
     renderPinComments();
     renderActionBlocks();
@@ -5719,22 +4568,61 @@
     drawField();
     updateOwnerControlsVisibility();
 
-    // Start Live 5-Minute Rolling OTP ticker in ribbon
-    if (!currentTeam.otpInfo) {
-      currentTeam.otpInfo = getTeamOtpInfo(currentTeam);
-    }
-    setupTeamOtpTicker(currentTeam.otpInfo);
-
-    // Subscribe to real-time Firestore updates
-    fsSubscribeTeam(currentTeam.teamId);
-
-    // Start SSE stream and presence heartbeats if server is available
-    if (!isStaticHost) {
+    if (Store.usesServer()) {
       connectSSE();
-      startPresenceHeartbeat();
     } else {
-      updateConnStatus(true, "Cloud Workspace Active · Live Sync");
+      fsSubscribeTeam(currentTeam.teamId);
+      updateConnStatus(true, "Connected");
     }
+    startPresenceHeartbeat();
+  }
+
+  // Like EventSource, but able to send the sign-in token
+  function openEventStream(url, onError) {
+    const handlers = {};
+    const controller = new AbortController();
+    let closed = false;
+
+    (async () => {
+      while (!closed) {
+        try {
+          const res = await window.apiFetch(url, { signal: controller.signal });
+          if (res.status === 401 || res.status === 403 || res.status === 404) {
+            // Finds out whether this account was removed
+            closed = true;
+            refreshTeamDataSilently();
+            return;
+          }
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+          let buffer = "";
+          for (;;) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += value;
+            let end;
+            while ((end = buffer.indexOf("\n\n")) >= 0) {
+              const block = buffer.slice(0, end);
+              buffer = buffer.slice(end + 2);
+              const name = /^event: (.*)$/m.exec(block)?.[1];
+              const data = /^data: (.*)$/m.exec(block)?.[1];
+              if (name && handlers[name]) handlers[name]({ data });
+            }
+          }
+        } catch (err) {
+          if (closed) return;
+          console.warn("[TeamCollab] Live connection lost:", err);
+        }
+        if (closed) return;
+        onError();
+        await new Promise(r => setTimeout(r, 2000));
+      }
+    })();
+
+    return {
+      addEventListener(name, fn) { handlers[name] = fn; },
+      close() { closed = true; controller.abort(); }
+    };
   }
 
   function connectSSE() {
@@ -5745,7 +4633,9 @@
     if (!currentTeam || !currentTeam.teamId) return;
 
     try {
-      sseEventSource = new EventSource(`/api/team/events?teamId=${encodeURIComponent(currentTeam.teamId)}&email=${encodeURIComponent(currentUser.email)}`);
+      sseEventSource = openEventStream(resolveApiUrl(`/api/team/events?teamId=${encodeURIComponent(currentTeam.teamId)}`), () => {
+        updateConnStatus(false, "Reconnecting...");
+      });
 
       sseEventSource.addEventListener("connected", (e) => {
         const data = JSON.parse(e.data);
@@ -5766,7 +4656,7 @@
       sseEventSource.addEventListener("sync", (e) => {
         const data = JSON.parse(e.data);
         if (data.pathPayload && data.pathPayload.paths) {
-          activePaths = data.pathPayload.paths;
+          activePaths = cleanRoutines(data.pathPayload.paths);
           renderRoutinesSelector(false);
           renderActionBlocks();
           drawField();
@@ -5811,14 +4701,13 @@
         }
       });
 
+      sseEventSource.addEventListener("content", () => refreshTeamDataSilently());
+
       sseEventSource.addEventListener("member_left", (e) => {
         showToast("A team member updated their status");
         refreshTeamDataSilently();
       });
 
-      sseEventSource.onerror = () => {
-        updateConnStatus(false, "Reconnecting...");
-      };
     } catch (err) {
       console.warn("SSE connection error, falling back to polling:", err);
       updateConnStatus(true, "Polling Sync Active");
@@ -5843,28 +4732,22 @@
 
   let isLeavingTeam = false;
   async function refreshTeamDataSilently() {
-    if (isLeavingTeam || isStaticHost || !currentTeam || !currentTeam.teamId) return;
+    if (isLeavingTeam || !currentTeam || !currentTeam.teamId) return;
     try {
-      const apiRoute = resolveApiUrl(`/api/team/data?teamId=${encodeURIComponent(currentTeam.teamId)}&email=${encodeURIComponent(currentUser?.email || "")}`);
+      const apiRoute = resolveApiUrl(`/api/team/data?teamId=${encodeURIComponent(currentTeam.teamId)}`);
       if (!apiRoute) return;
-      const res = await fetch(apiRoute);
-      if (res.status === 403) {
-        // Removed from the team while the workspace was open
-        if (sseEventSource) sseEventSource.close();
-        currentTeam = null;
-        localStorage.removeItem("lemlib_active_team");
-        localStorage.removeItem("lemlib_user_team_id");
-        setSetupViewVisible(true);
-        showToast("You are no longer a member of this team.");
+      const res = await window.apiFetch(apiRoute);
+      if (res.status === 403 || res.status === 404) {
+        closeTeamWorkspace("You're no longer in this team. An admin may have removed you, or the team was deleted.");
         return;
       }
       const data = await res.json();
       if (data.success && data.team) {
         const editingFile = document.activeElement?.closest?.("#ideEditorWrapper") ? currentTeam.projectFiles?.[activeIdeFile] : undefined;
-        currentTeam = attachProjectFiles(data.team, currentTeam);
+        takeRemoteTeam(data.team);
         if (editingFile !== undefined && currentTeam.projectFiles) currentTeam.projectFiles[activeIdeFile] = editingFile;
-        currentTeam.otpInfo = getTeamOtpInfo(currentTeam);
         renderIdeFile(activeIdeFile);
+        renderSuggestions();
         renderMemberList();
         renderStrategies();
         renderPinComments();
@@ -5873,9 +4756,11 @@
     } catch (_) {}
   }
 
+  let presenceTimer = null;
   function startPresenceHeartbeat() {
-    // Send periodic presence update every 7 seconds
-    setInterval(() => {
+    sendPresence();
+    clearInterval(presenceTimer);
+    presenceTimer = setInterval(() => {
       sendPresence();
     }, 7000);
   }
@@ -5883,15 +4768,12 @@
   function sendPresence(cursor = null) {
     if (!currentTeam || !currentUser || !currentUser.email) return;
 
-    // Direct Firestore real-time client-side presence write (works on github.io too!)
-    if (getFirestoreDb()) {
-      sendFirestorePresence(cursor);
-    }
-
-    if (isStaticHost) return;
     const apiRoute = resolveApiUrl("/api/team/presence");
-    if (!apiRoute) return;
-    fetch(apiRoute, {
+    if (!apiRoute) {
+      sendFirestorePresence(cursor);
+      return;
+    }
+    window.apiFetch(apiRoute, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -5903,6 +4785,9 @@
         activeWaypoint: draggedWaypointIndex >= 0 ? draggedWaypointIndex : null,
         activeRoutine: activePaths[activeRoutineIndex]?.name || null
       })
+    }).then((res) => res.ok ? res.json() : null).then((data) => {
+      // The live stream only carries other people's updates, so this is how you appear in the list
+      if (data?.activeMembers && currentTeam) renderPresenceAvatars(data.activeMembers);
     }).catch(() => {});
   }
 
@@ -5976,7 +4861,7 @@
           createSnapshot
         };
 
-        const res = await fetch(apiRoute, {
+        const res = await window.apiFetch(apiRoute, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
@@ -5989,8 +4874,8 @@
         }
       }
 
-      // Always save directly to Firestore so teammates receive the new version history live via onSnapshot
-      await fsSaveTeamDoc(currentTeam);
+      // The server saved it with the request above. Without one, teammates get it live from Firestore.
+      if (!apiRoute) await fsSaveTeamDoc(currentTeam);
       renderVersionHistory();
     } catch (err) {
       console.error("Failed to broadcast edit:", err);
@@ -6517,7 +5402,7 @@
       marker.title = `${cmt.authorName} (${cmt.authorRole}): ${cmt.text}`;
 
       marker.innerHTML = `
-        <div class="pin-bubble ${cmt.resolved ? 'resolved' : ''}" style="${cmt.authorColor ? `background:${cmt.authorColor};` : ''}">
+        <div class="pin-bubble ${cmt.resolved ? 'resolved' : ''}" style="${cmt.authorColor ? `background:${safeColor(cmt.authorColor)};` : ''}">
           <span>${idx + 1}</span>
         </div>
       `;
@@ -6564,10 +5449,10 @@
       const emoji = getRoleEmoji(m.role);
 
       cursorEl.innerHTML = `
-        <svg class="cursor-pointer-svg" viewBox="0 0 24 24" fill="${color}" style="filter: drop-shadow(0 2px 4px rgba(0,0,0,0.6));">
+        <svg class="cursor-pointer-svg" viewBox="0 0 24 24" fill="${safeColor(color)}" style="filter: drop-shadow(0 2px 4px rgba(0,0,0,0.6));">
           <path d="M5.5 3.2L18.8 12.4C19.5 12.9 19.3 14 18.4 14.2L12.5 15.3L9.2 20.8C8.7 21.6 7.5 21.5 7.2 20.6L3.3 4.8C3.1 3.9 4.1 3.1 5.5 3.2Z" stroke="#ffffff" stroke-width="1.2" />
         </svg>
-        <span class="cursor-label" style="background:${color};box-shadow:none;">
+        <span class="cursor-label" style="background:${safeColor(color)};box-shadow:none;">
           ${emoji} ${escapeHtml(m.displayName || m.email.split('@')[0])} (${escapeHtml(m.role || 'Member')})
         </span>
       `;
@@ -6779,7 +5664,7 @@
 
     pop.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-        <span style="font-weight:700;color:${cmt.authorColor || 'var(--accent-text)'};">
+        <span style="font-weight:700;color:${safeColor(cmt.authorColor || 'var(--accent-text)')};">
           ${getRoleEmoji(cmt.authorRole)} ${escapeHtml(cmt.authorName)} (${escapeHtml(cmt.authorRole)})
         </span>
         <button type="button" class="btn-xs-clean" id="btnCloseCommentPop" style="color:var(--muted);background:none;border:none;cursor:pointer;">&times;</button>
@@ -6958,7 +5843,7 @@
       item.innerHTML = `
         <div style="flex:1;">
           <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px;">
-            <span style="font-weight:700;color:${cmt.authorColor || 'var(--accent-text)'};font-size:0.75rem;">
+            <span style="font-weight:700;color:${safeColor(cmt.authorColor || 'var(--accent-text)')};font-size:0.75rem;">
               #${idx + 1} ${escapeHtml(cmt.authorName)} (${escapeHtml(cmt.authorRole)})
             </span>
             ${cmt.resolved ? '<span style="color:var(--muted);font-size:0.75rem;">[RESOLVED]</span>' : ''}
@@ -7002,15 +5887,15 @@
       card.innerHTML = `
         <div class="strategy-header">
           <span class="strategy-title">${escapeHtml(strat.title)}</span>
-          ${rocketCount + yesCount >= 2 ? '<span style="font-size:0.75rem;background:var(--green);color:#fff;padding:1px 6px;border-radius:var(--radius);font-weight:700;">APPROVED</span>' : ''}
+          ${escapeHtml(rocketCount + yesCount >= 2 ? '<span style="font-size:0.75rem;background:var(--green);color:#fff;padding:1px 6px;border-radius:var(--radius);font-weight:700;">APPROVED</span>' : '')}
         </div>
         <div class="strategy-desc">${escapeHtml(strat.description || '')}</div>
         <div class="strategy-vote-row">
           <button type="button" class="btn-vote-pill ${myVote === 'rocket' ? 'active' : ''}" data-vote="rocket">
-            Ready (${rocketCount})
+            Ready (${escapeHtml(rocketCount)})
           </button>
           <button type="button" class="btn-vote-pill ${myVote === 'yes' ? 'active' : ''}" data-vote="yes">
-            Agree (${yesCount})
+            Agree (${escapeHtml(yesCount)})
           </button>
           <span style="font-size:0.75rem;color:var(--muted);margin-left:auto;">By ${escapeHtml(strat.authorName)}</span>
         </div>
@@ -7096,8 +5981,8 @@
     botBanner.innerHTML = `
       <div style="display:flex;align-items:center;gap:8px;">
         <div style="display:flex;flex-direction:column;">
-          <span style="font-size:0.75rem;font-weight:700;color:var(--text-heading);">LemLib Bot: ${botConfig.robotW || 14}"x${botConfig.robotL || 14}" · ${botConfig.trackWidth || 12}" Track · ${botConfig.driveRpm || 600} RPM</span>
-          <span style="font-size:0.75rem;color:var(--muted);">Lateral PID: (${botConfig.lateralKp || 8}, ${botConfig.lateralKd || 30}) · Angular PID: (${botConfig.angularKp || 2}, ${botConfig.angularKd || 10})</span>
+          <span style="font-size:0.75rem;font-weight:700;color:var(--text-heading);">LemLib Bot: ${escapeHtml(botConfig.robotW || 14)}"x${escapeHtml(botConfig.robotL || 14)}" · ${escapeHtml(botConfig.trackWidth || 12)}" Track · ${escapeHtml(botConfig.driveRpm || 600)} RPM</span>
+          <span style="font-size:0.75rem;color:var(--muted);">Lateral PID: (${escapeHtml(botConfig.lateralKp || 8)}, ${escapeHtml(botConfig.lateralKd || 30)}) · Angular PID: (${escapeHtml(botConfig.angularKp || 2)}, ${escapeHtml(botConfig.angularKd || 10)})</span>
         </div>
       </div>
       <span style="font-size:0.75rem;color:var(--accent-text);background:var(--accent-soft);padding:2px 8px;border-radius:var(--radius);font-weight:700;">PROS 4.1</span>
@@ -7130,9 +6015,9 @@
         </div>
       </div>
       <div style="font-size:0.75rem;color:var(--muted);margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-        <span>X: <input type="number" class="sp-x form-input" value="${routine.pose.x}" style="width:60px;padding:2px 6px;font-size:0.72rem;display:inline-block;" />"</span>
-        <span>Y: <input type="number" class="sp-y form-input" value="${routine.pose.y}" style="width:60px;padding:2px 6px;font-size:0.72rem;display:inline-block;" />"</span>
-        <span>θ: <input type="number" class="sp-t form-input" value="${routine.pose.theta}" style="width:60px;padding:2px 6px;font-size:0.72rem;display:inline-block;" />°</span>
+        <span>X: <input type="number" class="sp-x form-input" value="${escapeHtml(routine.pose.x)}" style="width:60px;padding:2px 6px;font-size:0.72rem;display:inline-block;" />"</span>
+        <span>Y: <input type="number" class="sp-y form-input" value="${escapeHtml(routine.pose.y)}" style="width:60px;padding:2px 6px;font-size:0.72rem;display:inline-block;" />"</span>
+        <span>θ: <input type="number" class="sp-t form-input" value="${escapeHtml(routine.pose.theta)}" style="width:60px;padding:2px 6px;font-size:0.72rem;display:inline-block;" />°</span>
       </div>
     `;
     startCard.onclick = (e) => {
@@ -7193,50 +6078,50 @@
       if (act.type === "moveToPoint" || act.type === "moveToPose") {
         paramsHtml = `
           <div style="font-size:0.74rem;color:var(--text);margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-            <span>X: <input type="number" class="act-x form-input" value="${act.x || 0}" style="width:60px;padding:2px 5px;font-size:0.72rem;display:inline-block;" />"</span>
-            <span>Y: <input type="number" class="act-y form-input" value="${act.y || 0}" style="width:60px;padding:2px 5px;font-size:0.72rem;display:inline-block;" />"</span>
-            ${act.type === "moveToPose" ? `<span>θ: <input type="number" class="act-t form-input" value="${act.theta || 0}" style="width:60px;padding:2px 5px;font-size:0.72rem;display:inline-block;" />°</span>` : ''}
-            <span>Timeout: <input type="number" class="act-time form-input" value="${act.timeout || 2000}" style="width:60px;padding:2px 5px;font-size:0.72rem;display:inline-block;" />ms</span>
-            <span>Speed: <input type="number" class="act-speed form-input" value="${act.maxSpeed !== undefined ? act.maxSpeed : 115}" style="width:60px;padding:2px 5px;font-size:0.72rem;display:inline-block;" /></span>
+            <span>X: <input type="number" class="act-x form-input" value="${escapeHtml(act.x || 0)}" style="width:60px;padding:2px 5px;font-size:0.72rem;display:inline-block;" />"</span>
+            <span>Y: <input type="number" class="act-y form-input" value="${escapeHtml(act.y || 0)}" style="width:60px;padding:2px 5px;font-size:0.72rem;display:inline-block;" />"</span>
+            ${act.type === "moveToPose" ? `<span>θ: <input type="number" class="act-t form-input" value="${escapeHtml(act.theta || 0)}" style="width:60px;padding:2px 5px;font-size:0.72rem;display:inline-block;" />°</span>` : ''}
+            <span>Timeout: <input type="number" class="act-time form-input" value="${escapeHtml(act.timeout || 2000)}" style="width:60px;padding:2px 5px;font-size:0.72rem;display:inline-block;" />ms</span>
+            <span>Speed: <input type="number" class="act-speed form-input" value="${escapeHtml(act.maxSpeed !== undefined ? act.maxSpeed : 115)}" style="width:60px;padding:2px 5px;font-size:0.72rem;display:inline-block;" /></span>
           </div>
         `;
       } else if (act.type === "turnToPoint") {
         paramsHtml = `
           <div style="font-size:0.74rem;color:var(--text);margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-            <span>Target X: <input type="number" class="act-x form-input" value="${act.x || 0}" style="width:60px;padding:2px 5px;font-size:0.72rem;display:inline-block;" />"</span>
-            <span>Target Y: <input type="number" class="act-y form-input" value="${act.y || 0}" style="width:60px;padding:2px 5px;font-size:0.72rem;display:inline-block;" />"</span>
-            <span>Timeout: <input type="number" class="act-time form-input" value="${act.timeout || 1500}" style="width:60px;padding:2px 5px;font-size:0.72rem;display:inline-block;" />ms</span>
-            <span>Speed: <input type="number" class="act-speed form-input" value="${act.maxSpeed !== undefined ? act.maxSpeed : 115}" style="width:60px;padding:2px 5px;font-size:0.72rem;display:inline-block;" /></span>
-            <label style="display:inline-flex;align-items:center;gap:3px;font-size:0.75rem;cursor:pointer;"><input type="checkbox" class="act-forwards" ${act.forwards !== false ? 'checked' : ''} /> Front Facing</label>
+            <span>Target X: <input type="number" class="act-x form-input" value="${escapeHtml(act.x || 0)}" style="width:60px;padding:2px 5px;font-size:0.72rem;display:inline-block;" />"</span>
+            <span>Target Y: <input type="number" class="act-y form-input" value="${escapeHtml(act.y || 0)}" style="width:60px;padding:2px 5px;font-size:0.72rem;display:inline-block;" />"</span>
+            <span>Timeout: <input type="number" class="act-time form-input" value="${escapeHtml(act.timeout || 1500)}" style="width:60px;padding:2px 5px;font-size:0.72rem;display:inline-block;" />ms</span>
+            <span>Speed: <input type="number" class="act-speed form-input" value="${escapeHtml(act.maxSpeed !== undefined ? act.maxSpeed : 115)}" style="width:60px;padding:2px 5px;font-size:0.72rem;display:inline-block;" /></span>
+            <label style="display:inline-flex;align-items:center;gap:3px;font-size:0.75rem;cursor:pointer;"><input type="checkbox" class="act-forwards" ${escapeHtml(act.forwards !== false ? 'checked' : '')} /> Front Facing</label>
           </div>
         `;
       } else if (act.type === "turnToHeading") {
         paramsHtml = `
           <div style="font-size:0.74rem;color:var(--text);margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-            <span>Heading: <input type="number" class="act-t form-input" value="${act.theta !== undefined ? act.theta : (act.heading || 0)}" style="width:60px;padding:2px 5px;font-size:0.72rem;display:inline-block;" />°</span>
-            <span>Timeout: <input type="number" class="act-time form-input" value="${act.timeout || 1500}" style="width:60px;padding:2px 5px;font-size:0.72rem;display:inline-block;" />ms</span>
+            <span>Heading: <input type="number" class="act-t form-input" value="${escapeHtml(act.theta !== undefined ? act.theta : (act.heading || 0))}" style="width:60px;padding:2px 5px;font-size:0.72rem;display:inline-block;" />°</span>
+            <span>Timeout: <input type="number" class="act-time form-input" value="${escapeHtml(act.timeout || 1500)}" style="width:60px;padding:2px 5px;font-size:0.72rem;display:inline-block;" />ms</span>
           </div>
         `;
       } else if (act.type === "swingToHeading") {
         paramsHtml = `
           <div style="font-size:0.74rem;color:var(--text);margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-            <span>Heading: <input type="number" class="act-t form-input" value="${act.theta !== undefined ? act.theta : (act.heading || 0)}" style="width:60px;padding:2px 5px;font-size:0.72rem;display:inline-block;" />°</span>
+            <span>Heading: <input type="number" class="act-t form-input" value="${escapeHtml(act.theta !== undefined ? act.theta : (act.heading || 0))}" style="width:60px;padding:2px 5px;font-size:0.72rem;display:inline-block;" />°</span>
             <span>Pivot Side:
               <select class="act-side form-input" style="padding:2px 4px;font-size:0.72rem;background:var(--card);color:var(--text-heading);border:1px solid var(--border);border-radius:var(--radius);">
-                <option value="LEFT" ${(act.driveSide || 'LEFT') === 'LEFT' ? 'selected' : ''}>Left Side</option>
-                <option value="RIGHT" ${act.driveSide === 'RIGHT' ? 'selected' : ''}>Right Side</option>
+                <option value="LEFT" ${escapeHtml((act.driveSide || 'LEFT') === 'LEFT' ? 'selected' : '')}>Left Side</option>
+                <option value="RIGHT" ${escapeHtml(act.driveSide === 'RIGHT' ? 'selected' : '')}>Right Side</option>
               </select>
             </span>
-            <span>Timeout: <input type="number" class="act-time form-input" value="${act.timeout || 1500}" style="width:60px;padding:2px 5px;font-size:0.72rem;display:inline-block;" />ms</span>
-            <span>Speed: <input type="number" class="act-speed form-input" value="${act.maxSpeed !== undefined ? act.maxSpeed : 115}" style="width:60px;padding:2px 5px;font-size:0.72rem;display:inline-block;" /></span>
+            <span>Timeout: <input type="number" class="act-time form-input" value="${escapeHtml(act.timeout || 1500)}" style="width:60px;padding:2px 5px;font-size:0.72rem;display:inline-block;" />ms</span>
+            <span>Speed: <input type="number" class="act-speed form-input" value="${escapeHtml(act.maxSpeed !== undefined ? act.maxSpeed : 115)}" style="width:60px;padding:2px 5px;font-size:0.72rem;display:inline-block;" /></span>
           </div>
         `;
       } else if (act.type === "bezierCurve") {
         paramsHtml = `
           <div style="font-size:0.74rem;color:var(--text);margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-            <span>End X: <input type="number" class="act-x form-input" value="${act.x || 0}" style="width:60px;padding:2px 5px;font-size:0.72rem;display:inline-block;" />"</span>
-            <span>End Y: <input type="number" class="act-y form-input" value="${act.y || 0}" style="width:60px;padding:2px 5px;font-size:0.72rem;display:inline-block;" />"</span>
-            <span>Timeout: <input type="number" class="act-time form-input" value="${act.timeout || 2500}" style="width:60px;padding:2px 5px;font-size:0.72rem;display:inline-block;" />ms</span>
+            <span>End X: <input type="number" class="act-x form-input" value="${escapeHtml(act.x || 0)}" style="width:60px;padding:2px 5px;font-size:0.72rem;display:inline-block;" />"</span>
+            <span>End Y: <input type="number" class="act-y form-input" value="${escapeHtml(act.y || 0)}" style="width:60px;padding:2px 5px;font-size:0.72rem;display:inline-block;" />"</span>
+            <span>Timeout: <input type="number" class="act-time form-input" value="${escapeHtml(act.timeout || 2500)}" style="width:60px;padding:2px 5px;font-size:0.72rem;display:inline-block;" />ms</span>
           </div>
         `;
       } else if (act.type === "ifElse" || act.type === "if_else") {
@@ -7245,11 +6130,11 @@
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
               <span style="font-weight:700;color:var(--amber-text);">IF</span>
               <select class="act-cond-preset form-input" style="padding:2px 4px;font-size:0.75rem;background:var(--card);color:var(--text-heading);border:1px solid var(--border);border-radius:var(--radius);">
-                <option value="distance" ${(act.conditionType || 'distance') === 'distance' ? 'selected' : ''}>Distance Sensor < 100mm</option>
-                <option value="optical_ring" ${act.conditionType === 'optical_ring' ? 'selected' : ''}>Optical Ring Color Match</option>
-                <option value="bumper" ${act.conditionType === 'bumper' ? 'selected' : ''}>Bumper / Limit Switch Pressed</option>
-                <option value="timer" ${act.conditionType === 'timer' ? 'selected' : ''}>Match Timer < 12s</option>
-                <option value="custom" ${act.conditionType === 'custom' ? 'selected' : ''}>Custom Expression</option>
+                <option value="distance" ${escapeHtml((act.conditionType || 'distance') === 'distance' ? 'selected' : '')}>Distance Sensor < 100mm</option>
+                <option value="optical_ring" ${escapeHtml(act.conditionType === 'optical_ring' ? 'selected' : '')}>Optical Ring Color Match</option>
+                <option value="bumper" ${escapeHtml(act.conditionType === 'bumper' ? 'selected' : '')}>Bumper / Limit Switch Pressed</option>
+                <option value="timer" ${escapeHtml(act.conditionType === 'timer' ? 'selected' : '')}>Match Timer < 12s</option>
+                <option value="custom" ${escapeHtml(act.conditionType === 'custom' ? 'selected' : '')}>Custom Expression</option>
               </select>
             </div>
             <div>
@@ -7260,14 +6145,14 @@
               <textarea class="act-then-code form-input" rows="2" style="width:100%;padding:3px 6px;font-size:0.75rem;font-family:var(--font-mono);background:var(--panel);" placeholder="intake.move(127);">${escapeHtml(blockCode(act.thenChildren, act.thenCode, 'intake.move(127);'))}</textarea>
             </div>
             <div style="display:flex;align-items:center;justify-content:space-between;">
-              <label style="display:inline-flex;align-items:center;gap:4px;font-size:0.75rem;cursor:pointer;color:var(--text-heading);"><input type="checkbox" class="act-has-else" ${act.hasElse ? 'checked' : ''} /> Enable ELSE Branch</label>
+              <label style="display:inline-flex;align-items:center;gap:4px;font-size:0.75rem;cursor:pointer;color:var(--text-heading);"><input type="checkbox" class="act-has-else" ${escapeHtml(act.hasElse ? 'checked' : '')} /> Enable ELSE Branch</label>
             </div>
-            ${act.hasElse ? `
+            ${escapeHtml(act.hasElse ? `
               <div style="display:flex;flex-direction:column;gap:2px;">
                 <span style="font-size:0.75rem;color:var(--amber-text);font-weight:700;">ELSE ACTION (C++):</span>
                 <textarea class="act-else-code form-input" rows="2" style="width:100%;padding:3px 6px;font-size:0.75rem;font-family:var(--font-mono);background:var(--panel);" placeholder="intake.move(0);">${escapeHtml(blockCode(act.elseChildren, act.elseCode, 'intake.move(0);'))}</textarea>
               </div>
-            ` : ''}
+            ` : '')}
           </div>
         `;
       } else if (act.type === "loop") {
@@ -7277,36 +6162,36 @@
               <span style="font-weight:700;color:var(--green-text);">LOOP MODE</span>
               <select class="act-loop-type form-input" style="padding:2px 4px;font-size:0.75rem;background:var(--card);color:var(--text-heading);border:1px solid var(--border);border-radius:var(--radius);">
                 <option value="for" ${(act.loopType || 'for') === 'for' ? 'selected' : ''}>Repeat N Times (for)</option>
-                <option value="until" ${act.loopType === 'until' ? 'selected' : ''}>Until Condition (while !)</option>
-                <option value="forever" ${act.loopType === 'forever' ? 'selected' : ''}>Forever (while true)</option>
+                <option value="until" ${escapeHtml(act.loopType === 'until' ? 'selected' : '')}>Until Condition (while !)</option>
+                <option value="forever" ${escapeHtml(act.loopType === 'forever' ? 'selected' : '')}>Forever (while true)</option>
               </select>
             </div>
             ${(act.loopType || 'for') === 'for' ? `
               <div style="display:flex;align-items:center;gap:6px;">
                 <span>Repeat Count:</span>
-                <input type="number" class="act-loop-count form-input" value="${act.count || 3}" style="width:60px;padding:2px 5px;font-size:0.72rem;" />
+                <input type="number" class="act-loop-count form-input" value="${escapeHtml(act.count || 3)}" style="width:60px;padding:2px 5px;font-size:0.72rem;" />
               </div>
             ` : ''}
-            ${act.loopType === 'until' ? `
+            ${escapeHtml(act.loopType === 'until' ? `
               <div>
                 <span>Stop Condition:</span>
                 <input type="text" class="act-loop-cond form-input" value="${escapeHtml(act.conditionExpr || 'distance_sensor.get() < 50')}" placeholder="e.g. distance_sensor.get() < 50" style="width:100%;padding:2px 6px;font-size:0.72rem;font-family:var(--font-mono);" />
               </div>
-            ` : ''}
+            ` : '')}
             <div style="display:flex;flex-direction:column;gap:2px;">
               <span style="font-size:0.75rem;color:var(--green-text);font-weight:700;">LOOP BODY (C++):</span>
               <textarea class="act-loop-code form-input" rows="2" style="width:100%;padding:3px 6px;font-size:0.75rem;font-family:var(--font-mono);background:var(--panel);" placeholder="intake.move(127);">${escapeHtml(blockCode(act.children, act.loopCode, 'intake.move(127);'))}</textarea>
             </div>
             <div style="display:flex;align-items:center;gap:6px;">
               <span>Tick Delay:</span>
-              <input type="number" class="act-delay-ms form-input" value="${act.delayMs !== undefined ? act.delayMs : 10}" style="width:60px;padding:2px 5px;font-size:0.72rem;" /> ms
+              <input type="number" class="act-delay-ms form-input" value="${escapeHtml(act.delayMs !== undefined ? act.delayMs : 10)}" style="width:60px;padding:2px 5px;font-size:0.72rem;" /> ms
             </div>
           </div>
         `;
       } else if (act.type === "delay" || act.type === "wait") {
         paramsHtml = `
           <div style="font-size:0.74rem;color:var(--text);margin-top:6px;display:flex;gap:8px;align-items:center;">
-            <span>Duration: <input type="number" class="act-time form-input" value="${act.timeout || act.duration || 500}" style="width:60px;padding:2px 5px;font-size:0.72rem;display:inline-block;" />ms</span>
+            <span>Duration: <input type="number" class="act-time form-input" value="${escapeHtml(act.timeout || act.duration || 500)}" style="width:60px;padding:2px 5px;font-size:0.72rem;display:inline-block;" />ms</span>
           </div>
         `;
       } else if (act.type === "customCode" || act.type === "custom") {
@@ -7518,9 +6403,9 @@
 
       card.innerHTML = `
         <div class="version-top-row">
-          <div class="version-author-tag" style="color:${color};">
+          <div class="version-author-tag" style="color:${safeColor(color)};">
             <strong>${escapeHtml(authorName)}</strong>
-            <span style="background:${color}22;color:${color};padding:1px 5px;border-radius:var(--radius);font-size:0.75rem;">${escapeHtml(role)}</span>
+            <span style="background:${safeColor(color)}22;color:${safeColor(color)};padding:1px 5px;border-radius:var(--radius);font-size:0.75rem;">${escapeHtml(role)}</span>
           </div>
           <span class="version-time-tag">${escapeHtml(ver.dateStr)}</span>
         </div>
@@ -7559,7 +6444,7 @@
     if (attributionBox) {
       attributionBox.innerHTML = `
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
-          <span style="color:${ver.authorColor || 'var(--accent-text)'};font-weight:700;font-size:0.85rem;">
+          <span style="color:${safeColor(ver.authorColor || 'var(--accent-text)')};font-weight:700;font-size:0.85rem;">
             ${escapeHtml(ver.authorName || ver.authorEmail)} (${escapeHtml(ver.authorRole || 'Programmer')})
           </span>
           <span style="color:var(--muted);font-size:0.75rem;">&lt;${escapeHtml(ver.authorEmail)}&gt;</span>
@@ -7590,7 +6475,7 @@
       const apiRoute = resolveApiUrl("/api/team/version/restore");
       if (apiRoute) {
         try {
-          const r = await fetch(apiRoute, {
+          const r = await window.apiFetch(apiRoute, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -7644,13 +6529,10 @@
         currentTeam.updatedAt = now + 1;
 
         await fsSaveTeamDoc(currentTeam);
-        try {
-          localStorage.setItem("lemlib_active_team", JSON.stringify(currentTeam));
-        } catch (_) {}
         restoredTeam = currentTeam;
       }
 
-      currentTeam = restoredTeam;
+      currentTeam = attachProjectFiles(restoredTeam, currentTeam);
       if (currentTeam.pathPayload && currentTeam.pathPayload.paths) {
         activePaths = currentTeam.pathPayload.paths;
         renderRoutinesSelector(false);
@@ -7684,18 +6566,18 @@
 
       item.innerHTML = `
         <div class="member-info">
-          <div class="presence-avatar ${m.role.toLowerCase()}" style="border-color:${roleColor};width:24px;height:24px;font-size:0.75rem;">
-            ${m.displayName ? m.displayName.charAt(0).toUpperCase() : 'U'}
+          <div class="presence-avatar ${escapeHtml(m.role.toLowerCase())}" style="border-color:${safeColor(roleColor)};width:24px;height:24px;font-size:0.75rem;">
+            ${escapeHtml(m.displayName ? m.displayName.charAt(0).toUpperCase() : 'U')}
           </div>
-          <div>
-            <div style="font-weight:700;color:var(--text-heading);display:flex;align-items:center;gap:4px;">
+          <div style="min-width:0;">
+            <div style="font-weight:700;color:var(--text-heading);display:flex;flex-wrap:wrap;gap:0 4px;overflow-wrap:anywhere;">
               <span>${escapeHtml(m.displayName)}</span>
               ${isOwner ? '<span title="Team Owner">Owner</span>' : ''}
             </div>
-            <div style="font-size:0.75rem;color:var(--muted);">${escapeHtml(m.email)}</div>
+            <div style="font-size:0.75rem;color:var(--muted);overflow-wrap:anywhere;">${escapeHtml(m.email)}</div>
           </div>
         </div>
-        <span class="member-role-tag ${m.role.toLowerCase()}">${escapeHtml(m.role)}</span>
+        <span class="member-role-tag ${escapeHtml(m.role.toLowerCase())}">${escapeHtml(m.role)}</span>
       `;
       list.appendChild(item);
     });
@@ -7855,34 +6737,21 @@
       syncTeamProjectToLocalPlanner();
     });
 
-    // 1. Copy Team Code button
-    const btnCopyCode = document.getElementById("btnCopyTeamCode");
-    if (btnCopyCode) {
-      btnCopyCode.onclick = () => {
-        if (!currentTeam || !currentTeam.teamCode) return;
-        navigator.clipboard.writeText(currentTeam.teamCode).then(() => {
-          showToast(`Copied Team Code: ${currentTeam.teamCode}`);
-        }).catch(() => {
-          showToast(`Team Code: ${currentTeam.teamCode}`);
-        });
-      };
-    }
-
-    // 1b. Copy Team Invite & Live 5-Minute OTP button
-    const btnCopyOtp = document.getElementById("btnCopyTeamOtp");
-    if (btnCopyOtp) {
-      btnCopyOtp.onclick = () => {
-        if (!currentTeam || !currentTeam.teamCode) return;
-        const curOtp = currentTeam.otpInfo?.otp || document.getElementById("lblTeamOtp")?.textContent || "------";
-        const curTimer = document.getElementById("lblTeamOtpTimer")?.textContent || "";
-        const inviteText = `Join my VEX LemLib Team!\nTeam: ${currentTeam.teamName} (${currentTeam.vexTeamNumber || 'VEX'})\nTeam Code: ${currentTeam.teamCode}\nLive 5-Min Join OTP: ${curOtp} ${curTimer}\nJoin at: ${window.location.origin}/team.html`;
-        navigator.clipboard.writeText(inviteText).then(() => {
-          showToast(`Copied Team Invite & live OTP (${curOtp})!`);
-        }).catch(() => {
-          prompt("Copy team invite with 5-minute OTP:", inviteText);
-        });
-      };
-    }
+    // 1. Copy an invitation with the join code
+    document.getElementById("btnCopyJoinCode")?.addEventListener("click", () => {
+      if (!currentTeam?.joinCode) return;
+      if (currentTeam.joinCodeExpiresAt <= Date.now()) {
+        showToast(isCurrentUserAdmin()
+          ? "The join code has expired. Replace it in Manage team."
+          : "The join code has expired. Ask an admin for a new one.", "warning");
+        return;
+      }
+      const page = window.location.origin + window.location.pathname;
+      const text = `Join ${currentTeam.teamName} in the VEX path planner.\nJoin code: ${currentTeam.joinCode}\nSign in with Google at ${page}`;
+      navigator.clipboard.writeText(text)
+        .then(() => showToast("Copied an invitation with the join code."))
+        .catch(() => prompt("Copy this invitation:", text));
+    });
 
     // 2. Gateway Create vs Join tab switching
     const tabGateCreate = document.getElementById("tabGateCreate");
@@ -7892,34 +6761,17 @@
 
     if (tabGateCreate && tabGateJoin) {
       tabGateCreate.onclick = () => {
-        tabGateCreate.style.background = "var(--accent-soft)";
-        tabGateCreate.style.color = "var(--accent-text)";
-        tabGateCreate.style.borderBottom = "2px solid var(--accent)";
-        tabGateJoin.style.background = "transparent";
-        tabGateJoin.style.color = "var(--muted)";
-        tabGateJoin.style.borderBottom = "2px solid transparent";
+        tabGateCreate.classList.add("active");
+        tabGateJoin.classList.remove("active");
         if (paneGateCreate) paneGateCreate.style.display = "block";
         if (paneGateJoin) paneGateJoin.style.display = "none";
       };
 
       tabGateJoin.onclick = () => {
-        tabGateJoin.style.background = "var(--accent-soft)";
-        tabGateJoin.style.color = "var(--accent-text)";
-        tabGateJoin.style.borderBottom = "2px solid var(--accent)";
-        tabGateCreate.style.background = "transparent";
-        tabGateCreate.style.color = "var(--muted)";
-        tabGateCreate.style.borderBottom = "2px solid transparent";
+        tabGateJoin.classList.add("active");
+        tabGateCreate.classList.remove("active");
         if (paneGateJoin) paneGateJoin.style.display = "block";
         if (paneGateCreate) paneGateCreate.style.display = "none";
-        loadAvailableTeams();
-      };
-    }
-
-    const btnRefresh = document.getElementById("btnRefreshAvailableTeams");
-    if (btnRefresh) {
-      btnRefresh.onclick = () => {
-        loadAvailableTeams();
-        showToast("Refreshed available teams list");
       };
     }
 
@@ -7945,16 +6797,7 @@
       try { box.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (_) {}
     }
 
-    showLoadedTeam = finalizeTeamLoaded;
-    function finalizeTeamLoaded(teamObj, toastMsg) {
-      currentTeam = teamObj;
-      currentTeam.otpInfo = getTeamOtpInfo(currentTeam);
-      const gate = document.getElementById("modalTeamGate");
-      if (gate) gate.style.display = "none";
-      setSetupViewVisible(false);
-      showToast(toastMsg || `Team "${teamObj.teamName}" loaded!`);
-      onTeamLoaded();
-    }
+    showLoadedTeam = openTeam;
 
     // 3. Create Team submit & Initial Source Radio wiring
     const radioSourceGroup = document.querySelectorAll('input[name="initProjectSource"]');
@@ -7983,26 +6826,10 @@
     if (btnSubmitCreate) {
       btnSubmitCreate.onclick = async () => {
         try {
-          const emailInput = document.getElementById("txtUserAccountEmail");
-          const emailVal = (emailInput && emailInput.value.trim()) || currentUser?.email || localStorage.getItem("lemlib_saved_google_email");
-          if (!emailVal || !emailVal.includes("@")) {
-            showCreateAlert("Please enter a valid Gmail address above.");
-            if (emailInput) {
-              emailInput.focus();
-              emailInput.style.borderColor = "var(--red)";
-            }
+          if (!currentUser) {
+            showCreateAlert("Sign in with Google first.");
             return;
           }
-          if (emailInput) emailInput.style.borderColor = "var(--border)";
-
-          currentUser = {
-            email: emailVal.toLowerCase(),
-            displayName: (currentUser && currentUser.displayName) || emailVal.split("@")[0],
-            uid: (currentUser && currentUser.uid) || "user_" + emailVal.replace(/[^a-z0-9]/g, "_"),
-            photoURL: (currentUser && currentUser.photoURL) || ""
-          };
-          localStorage.setItem("lemlib_saved_google_email", currentUser.email);
-          localStorage.setItem("lemlib_saved_google_user", JSON.stringify(currentUser));
 
           const name = document.getElementById("txtNewTeamName")?.value.trim() || "VEX Override Team";
           const vexNum = document.getElementById("txtNewVexNumber")?.value.trim() || "99999X";
@@ -8073,107 +6900,25 @@
 
           btnSubmitCreate.textContent = "Creating Team...";
 
-          let teamCreated = null;
-          const apiRoute = resolveApiUrl("/api/team/create");
-          if (apiRoute) {
-            const srvRes = await safeFetchJson(apiRoute, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                email: currentUser.email,
-                displayName: currentUser.displayName,
-                teamName: name,
-                vexTeamNumber: vexNum,
-                role,
-                photoURL: currentUser.photoURL,
-                pathsData,
-                projectData,
-                repoInfo
-              })
-            });
-
-            if (srvRes.ok && srvRes.data?.success && srvRes.data?.team) {
-              teamCreated = srvRes.data.team;
-            } else if (!srvRes.ok && !srvRes.isHtml && srvRes.status !== 404 && srvRes.status !== 405) {
-              btnSubmitCreate.disabled = false;
-              btnSubmitCreate.textContent = "Create team";
-
-              const errData = srvRes.data || {};
-              if (errData.code === "ALREADY_IN_TEAM" || (srvRes.error && srvRes.error.includes("already belongs to team"))) {
-                const existingName = errData.currentTeamName || "Existing Team";
-                const extra = `
-                  <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
-                    <button type="button" id="btnAlertOpenExisting" class="btn-team-primary" style="padding:6px 12px;font-size:0.76rem;background:var(--accent);border-color:var(--accent);">
-                      Open "${escapeHtml(existingName)}" Workspace
-                    </button>
-                    <button type="button" id="btnAlertLeaveAndCreate" class="btn-team-secondary" style="padding:6px 12px;font-size:0.76rem;border-color:var(--red);color:var(--red-text);">
-                      Leave Old Team & Register "${escapeHtml(name)}"
-                    </button>
-                  </div>
-                `;
-                showCreateAlert(srvRes.error, true, extra);
-
-                document.getElementById("btnAlertOpenExisting")?.addEventListener("click", async () => {
-                  showToast("Loading your team workspace...");
-                  await checkUserTeam();
-                });
-
-                document.getElementById("btnAlertLeaveAndCreate")?.addEventListener("click", async () => {
-                  btnSubmitCreate.disabled = true;
-                  btnSubmitCreate.textContent = "Overwriting Team...";
-                  showToast("Leaving previous team and registering new team...");
-                  const recreateRes = await safeFetchJson(apiRoute, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                      email: currentUser.email,
-                      displayName: currentUser.displayName,
-                      teamName: name,
-                      vexTeamNumber: vexNum,
-                      role,
-                      photoURL: currentUser.photoURL,
-                      pathsData,
-                      projectData,
-                      repoInfo,
-                      leaveExisting: true
-                    })
-                  });
-                  if (recreateRes.ok && recreateRes.data?.success && recreateRes.data?.team) {
-                    finalizeTeamLoaded(recreateRes.data.team, `Team "${recreateRes.data.team.teamName}" registered!`);
-                  } else {
-                    btnSubmitCreate.disabled = false;
-                    btnSubmitCreate.textContent = "Create team";
-                    showCreateAlert(recreateRes.error || "Failed to recreate team");
-                  }
-                });
-                return;
-              }
-
-              showCreateAlert(srvRes.error || "Failed to create team");
-              return;
-            }
-          }
-
-          // If on static host (GitHub Pages) or server returned 404/405/HTML/offline, create client-side
-          if (!teamCreated) {
-            const now = Date.now();
-            const teamId = "team_" + now.toString(36) + "_" + Math.random().toString(36).substring(2, 7);
-            const teamCode = "VEX-" + Math.floor(100 + Math.random() * 900);
-            const joinSecret = (typeof window !== "undefined" && window.crypto && typeof window.crypto.getRandomValues === "function")
-              ? Array.from(window.crypto.getRandomValues(new Uint8Array(16))).map(b => b.toString(16).padStart(2, "0")).join("")
-              : Array.from({ length: 32 }, () => Math.floor(Math.random() * 16).toString(16)).join("");
-
-            const initialMember = {
-              email: currentUser.email,
-              displayName: currentUser.displayName,
-              role,
-              color: getRoleColor(role),
-              joinedAt: now,
-              photoURL: currentUser.photoURL || "",
-              isOwner: true
-            };
-
-            const initialSnapshot = {
+          const now = Date.now();
+          const team = await Store.create({
+            teamName: name,
+            vexTeamNumber: vexNum,
+            pathPayload: pathsData || {
+              paths: [
+                {
+                  id: "p_default",
+                  name: "Red Left Mogo Rush",
+                  pose: { x: -60, y: -60, theta: 0 },
+                  actions: [
+                    { id: "a_1", type: "moveToPoint", x: -24, y: -24, timeout: 2000, maxSpeed: 115, earlyExitRange: 2, comment: "Rush alliance goal" },
+                    { id: "a_2", type: "moveToPose", x: 0, y: 48, theta: 90, timeout: 2500, lead: 0.6, comment: "Score preload in corner" }
+                  ]
+                }
+              ]
+            },
+            project: projectData || null,
+            versionHistory: [{
               id: "v_" + now + "_init",
               timestamp: now,
               dateStr: new Date(now).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }) + " · " + new Date(now).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
@@ -8181,254 +6926,56 @@
               authorName: currentUser.displayName,
               authorRole: role,
               authorColor: getRoleColor(role),
-              actionSummary: "Team initialized & autonomous workspace created",
+              actionSummary: "Created the team",
               editType: "team_init",
               snapshot: pathsData || null
-            };
-
-            const newTeamObj = {
-              teamId,
-              teamCode,
-              joinSecret,
-              teamName: name,
-              vexTeamNumber: vexNum,
-              ownerEmail: currentUser.email,
-              createdAt: now,
-              updatedAt: now,
-              members: [initialMember],
-              pathPayload: pathsData || {
-                paths: [
-                  {
-                    id: "p_default",
-                    name: "Red Left Mogo Rush",
-                    pose: { x: -60, y: -60, theta: 0 },
-                    actions: [
-                      { id: "a_1", type: "moveToPoint", x: -24, y: -24, timeout: 2000, maxSpeed: 115, earlyExitRange: 2, comment: "Rush alliance goal" },
-                      { id: "a_2", type: "moveToPose", x: 0, y: 48, theta: 90, timeout: 2500, lead: 0.6, comment: "Score preload in corner" }
-                    ]
-                  }
-                ]
-              },
-              project: projectData || null,
-              versionHistory: [initialSnapshot],
-              comments: [
-                {
-                  id: "cmt_welcome",
-                  x: -24,
-                  y: -24,
-                  text: "Strategy Tip: Clamp preload here before 12s mark. Drop pin comments anywhere on field to discuss routines!",
-                  authorEmail: currentUser.email,
-                  authorName: currentUser.displayName,
-                  authorRole: role,
-                  authorColor: getRoleColor(role),
-                  timestamp: now,
-                  resolved: false,
-                  replies: []
-                }
-              ],
-              strategies: [
-                {
-                  id: "strat_plan_a",
-                  title: "Plan A: Center Mobile Goal Rush",
-                  description: "Primary match routine: Rush center goal, clamp alliance mogo, sweep 3 side rings, park before 14.5s.",
-                  targetRoutine: "Red Left Mogo Rush",
-                  authorEmail: currentUser.email,
-                  authorName: currentUser.displayName,
-                  createdAt: now,
-                  status: "active",
-                  votes: {
-                    [currentUser.email]: "rocket"
-                  }
-                }
-              ]
-            };
-
-            await fsCreateTeam(newTeamObj, cleanEmailKey(currentUser.email));
-            try {
-              localStorage.setItem("lemlib_active_team", JSON.stringify(newTeamObj));
-              localStorage.setItem("lemlib_user_team_id", teamId);
-              const uTeams = JSON.parse(localStorage.getItem("lemlib_user_teams") || "{}");
-              const userKeys = getCleanEmailKeys(currentUser.email);
-              userKeys.forEach(k => { uTeams[k] = teamId; });
-              localStorage.setItem("lemlib_user_teams", JSON.stringify(uTeams));
-            } catch (_) {}
-
-            teamCreated = newTeamObj;
-          }
+            }],
+            comments: [],
+            strategies: []
+          }, currentUser, role);
 
           btnSubmitCreate.disabled = false;
           btnSubmitCreate.textContent = "Create team";
-          finalizeTeamLoaded(teamCreated, `Team "${teamCreated.teamName}" created!`);
+          openTeam(team, `Team "${team.teamName}" created.`);
         } catch (submitErr) {
           console.error("Team registration error:", submitErr);
           btnSubmitCreate.disabled = false;
           btnSubmitCreate.textContent = "Create team";
-          showCreateAlert("Error while registering team: " + (submitErr.message || submitErr));
+          showCreateAlert("The team wasn't created. " + (submitErr.message || submitErr));
         }
       };
     }
 
-    // 4. Join Team submit with 5-minute constantly changing OTP
+    // 4. Join a team with its code
     const btnSubmitJoin = document.getElementById("btnSubmitJoinTeam");
+    const txtJoinCode = document.getElementById("txtJoinCode");
     if (btnSubmitJoin) {
       btnSubmitJoin.onclick = async () => {
+        if (!currentUser) {
+          showJoinAlert("Sign in with Google first.");
+          return;
+        }
+        btnSubmitJoin.disabled = true;
+        btnSubmitJoin.textContent = "Joining…";
         try {
-          const emailInput = document.getElementById("txtUserAccountEmail");
-          const emailVal = (emailInput && emailInput.value.trim()) || currentUser?.email || localStorage.getItem("lemlib_saved_google_email");
-          if (!emailVal || !emailVal.includes("@")) {
-            showJoinAlert("Please enter a valid Gmail address above.");
-            if (emailInput) {
-              emailInput.focus();
-              emailInput.style.borderColor = "var(--red)";
-            }
-            return;
-          }
-          if (emailInput) emailInput.style.borderColor = "var(--border)";
-
-          currentUser = {
-            email: emailVal.toLowerCase(),
-            displayName: (currentUser && currentUser.displayName) || emailVal.split("@")[0],
-            uid: (currentUser && currentUser.uid) || "user_" + emailVal.replace(/[^a-z0-9]/g, "_"),
-            photoURL: (currentUser && currentUser.photoURL) || ""
-          };
-          localStorage.setItem("lemlib_saved_google_email", currentUser.email);
-          localStorage.setItem("lemlib_saved_google_user", JSON.stringify(currentUser));
-
-          const code = document.getElementById("txtJoinCode")?.value.trim().toUpperCase();
-          const otp = document.getElementById("txtJoinOtp")?.value.trim();
-          const role = document.getElementById("selJoinRole")?.value || "Driver";
-
-          if (!code) {
-            showJoinAlert("Please enter the 6-character Team Code (e.g. VEX-742).");
-            return;
-          }
-          if (!otp) {
-            showJoinAlert("Please enter the live 5-minute authorization OTP from an active teammate.");
-            return;
-          }
-
-          btnSubmitJoin.disabled = true;
-          btnSubmitJoin.textContent = "Verifying OTP & Joining...";
-
-          let teamJoined = null;
-          const apiRoute = resolveApiUrl("/api/team/join");
-          if (apiRoute) {
-            const srvRes = await safeFetchJson(apiRoute, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                email: currentUser.email,
-                displayName: currentUser.displayName,
-                teamCode: code,
-                otp,
-                role,
-                photoURL: currentUser.photoURL
-              })
-            });
-
-            if (srvRes.ok && srvRes.data?.success && srvRes.data?.team) {
-              teamJoined = srvRes.data.team;
-            } else if (!srvRes.ok && !srvRes.isHtml && srvRes.status !== 404 && srvRes.status !== 405) {
-              btnSubmitJoin.disabled = false;
-              btnSubmitJoin.textContent = "Join team";
-
-              const errData = srvRes.data || {};
-              if (errData.code === "ALREADY_IN_TEAM" || (srvRes.error && srvRes.error.includes("already belongs to team"))) {
-                const extra = `
-                  <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
-                    <button type="button" id="btnJoinAlertOpenExisting" class="btn-team-primary" style="padding:6px 12px;font-size:0.76rem;background:var(--accent);border-color:var(--accent);">
-                      Open My Current Team
-                    </button>
-                    <button type="button" id="btnJoinAlertLeaveAndJoin" class="btn-team-secondary" style="padding:6px 12px;font-size:0.76rem;border-color:var(--red);color:var(--red-text);">
-                      Leave Old Team & Join "${escapeHtml(code)}"
-                    </button>
-                  </div>
-                `;
-                showJoinAlert(srvRes.error, true, extra);
-
-                document.getElementById("btnJoinAlertOpenExisting")?.addEventListener("click", () => {
-                  checkUserTeam();
-                });
-
-                document.getElementById("btnJoinAlertLeaveAndJoin")?.addEventListener("click", async () => {
-                  btnSubmitJoin.disabled = true;
-                  btnSubmitJoin.textContent = "Transferring...";
-                  showToast("Leaving old team and joining new team...");
-                  const transferRes = await safeFetchJson(apiRoute, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                      email: currentUser.email,
-                      displayName: currentUser.displayName,
-                      teamCode: code,
-                      otp,
-                      role,
-                      photoURL: currentUser.photoURL,
-                      leaveExisting: true
-                    })
-                  });
-                  if (transferRes.ok && transferRes.data?.success && transferRes.data?.team) {
-                    finalizeTeamLoaded(transferRes.data.team, `Joined team "${transferRes.data.team.teamName}"!`);
-                  } else {
-                    btnSubmitJoin.disabled = false;
-                    btnSubmitJoin.textContent = "Join team";
-                    showJoinAlert(transferRes.error || "Failed to transfer to new team");
-                  }
-                });
-                return;
-              }
-
-              showJoinAlert(srvRes.error || "Failed to join team");
-              return;
-            }
-          }
-
-          // If on static host (GitHub Pages) or server returned 404/405/HTML/offline, join client-side
-          if (!teamJoined) {
-            const fsRes = await fsJoinTeam(code, otp, { ...currentUser, role });
-            if (fsRes.error) {
-              btnSubmitJoin.disabled = false;
-              btnSubmitJoin.textContent = "Join team";
-              showJoinAlert(fsRes.error);
-              return;
-            }
-            teamJoined = fsRes.team;
-          }
-
+          const team = await Store.join(txtJoinCode?.value, currentUser, document.getElementById("selJoinRole")?.value);
+          openTeam(team, `You joined "${team.teamName}".`);
+        } catch (err) {
+          showJoinAlert(err.message);
+        } finally {
           btnSubmitJoin.disabled = false;
           btnSubmitJoin.textContent = "Join team";
-          finalizeTeamLoaded(teamJoined, `Joined team "${teamJoined.teamName}"! You are authorized across sessions.`);
-        } catch (joinErr) {
-          console.error("Team join error:", joinErr);
-          btnSubmitJoin.disabled = false;
-          btnSubmitJoin.textContent = "Join team";
-          showJoinAlert("Error while joining team: " + (joinErr.message || joinErr));
         }
       };
+      txtJoinCode?.addEventListener("keydown", (e) => { if (e.key === "Enter") btnSubmitJoin.click(); });
+      // Pasting a whole invitation keeps just the code
+      txtJoinCode?.addEventListener("paste", (e) => {
+        const code = /\b[A-Z0-9]{5}-[A-Z0-9]{5}\b/i.exec((e.clipboardData || window.clipboardData)?.getData("text") || "");
+        if (!code) return;
+        e.preventDefault();
+        txtJoinCode.value = code[0].toUpperCase();
+      });
     }
-
-    // Auto-detect pasted invite text containing both team code and OTP
-    const handleJoinPaste = (e) => {
-      const pasted = (e.clipboardData || window.clipboardData)?.getData("text") || "";
-      if (!pasted) return;
-      const codeMatch = pasted.match(/\b(VEX-[A-Z0-9]{3,6}|[A-Z0-9]{6})\b/i);
-      const otpMatch = pasted.match(/\b(\d{6})\b/);
-      if (codeMatch || otpMatch) {
-        if (codeMatch) {
-          const txtCode = document.getElementById("txtJoinCode");
-          if (txtCode) txtCode.value = codeMatch[1].toUpperCase();
-        }
-        if (otpMatch) {
-          const txtOtp = document.getElementById("txtJoinOtp");
-          if (txtOtp) txtOtp.value = otpMatch[1];
-        }
-        if (codeMatch && otpMatch) {
-          showToast("Auto-filled Team Code and 5-min OTP from copied invite!");
-        }
-      }
-    };
-    document.getElementById("txtJoinCode")?.addEventListener("paste", handleJoinPaste);
-    document.getElementById("txtJoinOtp")?.addEventListener("paste", handleJoinPaste);
 
     // 5. Right panel tabs switching (Actions vs Versions)
     const tabBtnActions = document.getElementById("tabBtnActions");
@@ -8734,8 +7281,8 @@
         item.className = `diagnostic-item ${d.status}`;
         item.innerHTML = `
           <div class="diagnostic-head">
-            <span class="diagnostic-title">Step #${d.stepIndex} (${escapeHtml(d.actionType)})</span>
-            <span style="font-weight:700;font-size:0.75rem;color:${d.status === 'critical' ? 'var(--red-text)' : (d.status === 'warning' ? 'var(--amber-text)' : 'var(--green-text)')};">${d.maxErrorInches}" err</span>
+            <span class="diagnostic-title">Step #${escapeHtml(d.stepIndex)} (${escapeHtml(d.actionType)})</span>
+            <span style="font-weight:700;font-size:0.75rem;color:${d.status === 'critical' ? 'var(--red-text)' : (d.status === 'warning' ? 'var(--amber-text)' : 'var(--green-text)')};">${escapeHtml(d.maxErrorInches)}" err</span>
           </div>
           <div class="diagnostic-body">${escapeHtml(d.cause)}</div>
           <div class="diagnostic-fix"><strong>Fix:</strong> ${escapeHtml(d.fix)}</div>
@@ -9006,36 +7553,7 @@
     });
     document.getElementById("btnSaveTeamSettings")?.addEventListener("click", async () => {
       if (!currentTeam) return;
-      if (!isCurrentUserAdmin()) {
-        alert("Only team administrators and the team owner can modify permissions and roles.");
-        return;
-      }
-      currentTeam.updatedAt = Date.now();
-      recordVersionHistoryEntry("Updated team member roles and permissions", "permissions_update");
-
-      const apiRoute = resolveApiUrl("/api/team/settings");
-      if (apiRoute) {
-        const res = await safeFetchJson(apiRoute, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            teamId: currentTeam.teamId,
-            email: currentUser.email,
-            members: currentTeam.members,
-            teamName: currentTeam.teamName
-          })
-        });
-        if (!res.ok) {
-          alert(`Settings weren't saved. ${res.data?.error || res.error || ""}`);
-          return;
-        }
-      }
-
-      await fsSaveTeamDoc(currentTeam);
-      if (modalSettings) modalSettings.style.display = "none";
-      renderMemberList();
-      renderVersionHistory();
-      showToast("Saved team roles and code edit permissions!");
+      if (await saveRolesFromPage() && modalSettings) modalSettings.style.display = "none";
     });
     document.getElementById("btnSettingsExitTeam")?.addEventListener("click", () => {
       if (modalSettings) modalSettings.style.display = "none";
@@ -9055,7 +7573,7 @@
     });
     document.getElementById("btnAcceptDiff")?.addEventListener("click", () => {
       if (pendingRemoteState) {
-        if (pendingRemoteState.pathPayload?.paths) activePaths = pendingRemoteState.pathPayload.paths;
+        if (pendingRemoteState.pathPayload?.paths) activePaths = cleanRoutines(pendingRemoteState.pathPayload.paths);
         if (pendingRemoteState.projectFiles) currentTeam.projectFiles = pendingRemoteState.projectFiles;
         currentTeam.updatedAt = Date.now();
         renderRoutinesSelector();
@@ -9070,15 +7588,6 @@
     });
     document.getElementById("btnReviewDiffs")?.addEventListener("click", () => {
       if (pendingRemoteState) openDiffModal(pendingRemoteState);
-    });
-
-    // 6g. Google Drive Cloud Project Selector Modal Handlers
-    const modalDriveSelector = document.getElementById("modalDriveProjectSelector");
-    document.getElementById("btnCloseDriveSelectorModal")?.addEventListener("click", () => {
-      if (modalDriveSelector) modalDriveSelector.style.display = "none";
-    });
-    document.getElementById("btnCancelDriveSelector")?.addEventListener("click", () => {
-      if (modalDriveSelector) modalDriveSelector.style.display = "none";
     });
 
     // 7. Manual Checkpoint button
@@ -9224,28 +7733,7 @@
             throw new Error("No VEX team file found in your Google Drive 'VEX Path Planner' folder.");
           }
 
-          showToast(`Found team "${team.teamName || 'VEX Team'}"! Restoring workspace...`);
-
-          // Save locally
-          currentTeam = team;
-          localStorage.setItem("lemlib_active_team", JSON.stringify(team));
-          localStorage.setItem("lemlib_user_team_id", team.teamId);
-
-          const uTeams = JSON.parse(localStorage.getItem("lemlib_user_teams") || "{}");
-          if (currentUser && currentUser.email) {
-            const cleanKeys = getCleanEmailKeys(currentUser.email);
-            cleanKeys.forEach(k => { uTeams[k] = team.teamId; });
-          }
-          localStorage.setItem("lemlib_user_teams", JSON.stringify(uTeams));
-
-          // Re-publish/heal Firestore database with this restored team and sync rosters
-          await fsSaveTeamDoc(team);
-
-          // Update UI
-          setSetupViewVisible(false);
-
-          onTeamLoaded();
-          showToast(`Successfully restored team workspace: ${team.teamName}!`);
+          await createFromBackup(team);
         } catch (err) {
           alert("Google Drive Restore Error: " + (err.message || err));
           showToast("Restore failed: " + (err.message || err), "warning");
@@ -9273,7 +7761,7 @@
       const randNum = Math.floor(1000 + Math.random() * 9000);
       currentExitChallengeCode = "LEAVE-" + randNum;
 
-      if (lblTarget) lblTarget.textContent = `${currentTeam.teamName || "Team"} (${currentTeam.teamCode || ""})`;
+      if (lblTarget) lblTarget.textContent = currentTeam.teamName || "this team";
       if (lblPrompt) lblPrompt.textContent = currentExitChallengeCode;
       if (txtInput) {
         txtInput.value = "";
@@ -9340,37 +7828,23 @@
         btnConfirmExit.disabled = true;
         btnConfirmExit.textContent = "Exiting Team...";
 
-        const teamId = currentTeam.teamId;
-        const normEmail = (currentUser.email || "").toLowerCase();
-
         isLeavingTeam = true;
-        const apiRoute = resolveApiUrl("/api/team/leave");
-        if (apiRoute) {
-          await safeFetchJson(apiRoute, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ teamId, email: normEmail })
-          });
-        }
-
-        await fsLeaveTeam(teamId, cleanEmailKey(normEmail));
-
         try {
-          localStorage.removeItem("lemlib_active_team");
-          localStorage.removeItem("lemlib_user_team_id");
-          const uTeams = JSON.parse(localStorage.getItem("lemlib_user_teams") || "{}");
-          const cleanKeys = getCleanEmailKeys(normEmail);
-          cleanKeys.forEach(k => { delete uTeams[k]; });
-          localStorage.setItem("lemlib_user_teams", JSON.stringify(uTeams));
-        } catch (_) {}
+          await Store.leave(currentTeam.teamId, currentUser.email);
+        } catch (err) {
+          isLeavingTeam = false;
+          alert(`You weren't removed from the team. ${err.message}`);
+          btnConfirmExit.disabled = false;
+          btnConfirmExit.textContent = "Confirm & Exit Team";
+          return;
+        }
+        try { localStorage.removeItem("lemlib_active_team"); } catch (_) {}
 
-        currentTeam = null;
         const modal = document.getElementById("modalExitTeamChallenge");
         if (modal) modal.style.display = "none";
-
-        setSetupViewVisible(true);
-
-        showToast("Exited team successfully. Select or create a workspace.");
+        closeTeamWorkspace();
+        listenForPendingInvites(currentUser.email);
+        showToast("You left the team.");
       });
     }
 
@@ -9575,6 +8049,7 @@
             const now = Date.now();
             currentTeam.pathPayload = { paths: local.paths };
             currentTeam.project = local.project || currentTeam.project;
+            attachProjectFiles(currentTeam);
 
             currentTeam.versionHistory = currentTeam.versionHistory || [];
             currentTeam.versionHistory.unshift({
@@ -9593,9 +8068,6 @@
             currentTeam.updatedAt = now;
 
             await fsSaveTeamDoc(currentTeam);
-            try {
-              localStorage.setItem("lemlib_active_team", JSON.stringify(currentTeam));
-            } catch (_) {}
             updatedTeam = currentTeam;
           }
 
@@ -9875,6 +8347,7 @@
           if (!importData) {
             currentTeam.pathPayload = { paths: detectedPaths };
             currentTeam.project = { name: cloneData.repoName || repoVal, files: cloneData.files };
+            attachProjectFiles(currentTeam);
             currentTeam.versionHistory = currentTeam.versionHistory || [];
             currentTeam.versionHistory.unshift({
               id: "v_" + now + "_import_github",
@@ -9892,9 +8365,6 @@
             currentTeam.updatedAt = now + 2500;
 
             await fsSaveTeamDoc(currentTeam);
-            try {
-              localStorage.setItem("lemlib_active_team", JSON.stringify(currentTeam));
-            } catch (_) {}
             importData = { success: true, team: currentTeam };
           }
 
