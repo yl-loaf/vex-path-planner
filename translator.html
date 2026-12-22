@@ -328,7 +328,7 @@ void autonomous() {
         img.src = SHEET_URL + '?action=track&page=translator&clientId=' + clientId + '&ua=' + encodeURIComponent(navigator.userAgent);
         
         const data = await fetchJsonp(SHEET_URL);
-        var badge = document.getElementById('globalVisitorBadgeTrans');
+        const badge = document.getElementById('globalVisitorBadgeTrans');
         if (badge && data && data.totalViews !== undefined) {
           badge.textContent = data.totalViews.toLocaleString();
         }
@@ -339,7 +339,7 @@ void autonomous() {
             var res = await fetch(statsUrl);
             if (!res.ok) throw new Error();
             var data = await res.json();
-            var badge = document.getElementById('globalVisitorBadgeTrans');
+            const badge = document.getElementById('globalVisitorBadgeTrans');
             if (badge && data && data.totalViews !== undefined) {
               badge.textContent = data.totalViews.toLocaleString();
             }
@@ -347,7 +347,7 @@ void autonomous() {
             throw new Error('Static host - fallback to local counter');
           }
         } catch (err) {
-          var badge = document.getElementById('globalVisitorBadgeTrans');
+          const badge = document.getElementById('globalVisitorBadgeTrans');
           if (badge) badge.textContent = localStorage.getItem('vex_total_views') || '128';
         }
       }

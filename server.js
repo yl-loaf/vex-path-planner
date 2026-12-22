@@ -9,7 +9,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
 // Enable CORS for all routes (important for web view/iframe environments)
 app.use((req, res, next) => {
@@ -223,7 +223,7 @@ function deleteTeam(teamId) {
       fs.unlinkSync(fp);
     }
     if (typeof teamPresences !== 'undefined') teamPresences.delete(teamId);
-    if (typeof teamSSEClients !== 'undefined') teamSSEClients.delete(teamId);
+    if (typeof teamRooms !== 'undefined') teamRooms.delete(teamId);
     return true;
   } catch (e) {
     console.error(`Error deleting team ${teamId}:`, e);
@@ -267,6 +267,41 @@ function getTeamOtpInfo(team) {
     expiresAt: now + remainingMs,
     intervalSeconds: 300
   };
+}
+
+function listTeams() {
+  const teams = [];
+  try {
+    for (const f of fs.readdirSync(teamsDir)) {
+      if (!f.startsWith('team_') || !f.endsWith('.json')) continue;
+      try {
+        const data = JSON.parse(fs.readFileSync(path.join(teamsDir, f), 'utf8'));
+        if (data && data.teamId) teams.push(data);
+      } catch (_) {
+        // Skip unreadable team files
+      }
+    }
+  } catch (e) {
+    console.error('Error listing teams:', e);
+  }
+  return teams;
+}
+
+// Three random digits only give 900 codes, so check that a new one is free.
+function generateTeamCode() {
+  const taken = new Set(listTeams().map(t => String(t.teamCode || '').toUpperCase()));
+  for (let i = 0; i < 200; i++) {
+    const code = 'VEX-' + crypto.randomInt(100, 1000);
+    if (!taken.has(code)) return code;
+  }
+  let code;
+  do { code = 'VEX-' + crypto.randomInt(10000, 100000); } while (taken.has(code));
+  return code;
+}
+
+function isTeamMember(team, email) {
+  const norm = String(email || '').trim().toLowerCase();
+  return Boolean(norm) && (team.members || []).some(m => String(m.email || '').trim().toLowerCase() === norm);
 }
 
 function findTeamByOtp(otpCandidate) {
@@ -392,6 +427,11 @@ function maskIp(ip) {
   return '***.***.***';
 }
 
+const PAGE_KEYS = {
+  '': 'home', index: 'home', ide: 'ide', translator: 'translator', stats: 'stats', tools: 'tools',
+  team: 'team', tm: 'tm', competition: 'tm', admin: 'admin', documentation: 'documentation', docs: 'documentation'
+};
+
 // Middleware to track page visits
 app.use((req, res, next) => {
   const pathUrl = req.path;
@@ -406,19 +446,17 @@ app.use((req, res, next) => {
     pathUrl === '/team' ||
     pathUrl === '/tm' ||
     pathUrl === '/competition' ||
+    pathUrl === '/admin' ||
+    pathUrl === '/documentation' ||
+    pathUrl === '/docs' ||
     pathUrl === '/api/track'
   ) {
     const stats = getStats();
+    if (!stats.pages) stats.pages = {};
     stats.totalViews = (stats.totalViews || 0) + 1;
 
-    let pageKey = 'other';
-    if (pathUrl === '/' || pathUrl === '/index.html') pageKey = 'home';
-    else if (pathUrl.includes('ide')) pageKey = 'ide';
-    else if (pathUrl.includes('translator')) pageKey = 'translator';
-    else if (pathUrl.includes('stats')) pageKey = 'stats';
-    else if (pathUrl.includes('tools')) pageKey = 'tools';
-    else if (pathUrl.includes('team')) pageKey = 'team';
-    else if (pathUrl.includes('tm') || pathUrl.includes('competition')) pageKey = 'tm';
+    const pageName = pathUrl.replace(/^\/+/, '').replace(/\.html$/, '');
+    const pageKey = PAGE_KEYS[pageName] || 'other';
 
     stats.pages[pageKey] = (stats.pages[pageKey] || 0) + 1;
 
@@ -431,7 +469,16 @@ app.use((req, res, next) => {
       timestamp: new Date().toISOString(),
       userAgent: req.headers['user-agent'] || 'Unknown'
     });
-    if (stats.visitors.length > 50) stats.visitors.pop();
+    if (stats.visitors.length > 50) stats.visitors.length = 50;
+
+    // Count distinct visitors by a one-way hash so raw IPs aren't kept forever
+    const visitorHash = crypto.createHash('sha256').update(String(clientIp)).digest('hex').slice(0, 16);
+    if (!Array.isArray(stats.visitorHashes)) stats.visitorHashes = [];
+    if (!stats.visitorHashes.includes(visitorHash)) {
+      stats.visitorHashes.push(visitorHash);
+      if (stats.visitorHashes.length > 20000) stats.visitorHashes.shift();
+      stats.uniqueVisitors = (stats.uniqueVisitors || 0) + 1;
+    }
 
     saveStats(stats);
   }
@@ -607,8 +654,8 @@ app.post(['/api/team/create', '/vex-path-planner/api/team/create'], (req, res) =
   }
 
   const teamId = 'team_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 7);
-  // Generate friendly 6-char team code (e.g. VEX-742)
-  const teamCode = 'VEX-' + Math.floor(100 + Math.random() * 900);
+  // Friendly team code (e.g. VEX-742)
+  const teamCode = generateTeamCode();
   const now = Date.now();
   const userRole = role || 'Programmer';
   const userDisp = (displayName && String(displayName).trim()) || email.split('@')[0];
@@ -633,7 +680,7 @@ app.post(['/api/team/create', '/vex-path-planner/api/team/create'], (req, res) =
     authorColor: getRoleColor(userRole),
     actionSummary: 'Team initialized & autonomous workspace created',
     editType: 'team_init',
-    snapshot: pathsData || null
+    snapshot: null // set below once the starting routines are known
   };
 
   const defaultPaths = {
@@ -653,12 +700,13 @@ app.post(['/api/team/create', '/vex-path-planner/api/team/create'], (req, res) =
   const cleanPathsData = (pathsData && Array.isArray(pathsData.paths) && pathsData.paths.length > 0)
     ? pathsData
     : defaultPaths;
+  initialSnapshot.snapshot = cleanPathsData;
 
   const newTeam = {
     teamId,
     teamCode,
     joinSecret: crypto.randomBytes(16).toString('hex'),
-    teamName: (teamName && String(teamName).trim()) || 'VEX High Stakes Team',
+    teamName: (teamName && String(teamName).trim()) || 'VEX Override Team',
     vexTeamNumber: (vexTeamNumber && String(vexTeamNumber).trim().toUpperCase()) || '99999X',
     ownerEmail: email.trim().toLowerCase(),
     createdAt: now,
@@ -672,7 +720,7 @@ app.post(['/api/team/create', '/vex-path-planner/api/team/create'], (req, res) =
         id: 'cmt_welcome',
         x: -24,
         y: -24,
-        text: '📍 Strategy Tip: Clamp preload here before 12s mark. Drop pin comments anywhere on field to discuss routines!',
+        text: 'Clamp the preload here before the 12s mark. Drop a pin anywhere on the field to start a discussion.',
         authorEmail: email.trim().toLowerCase(),
         authorName: userDisp,
         authorRole: userRole,
@@ -717,12 +765,8 @@ app.get(['/api/team/otp', '/vex-path-planner/api/team/otp'], (req, res) => {
   if (!team) {
     return res.status(404).json({ error: 'Team not found' });
   }
-  if (email) {
-    const clean = cleanEmailKey(email);
-    const isMember = (team.members || []).some(m => cleanEmailKey(m.email) === clean);
-    if (!isMember) {
-      return res.status(403).json({ error: 'Only authorized team members can view the live join OTP' });
-    }
+  if (!isTeamMember(team, email)) {
+    return res.status(403).json({ error: 'Only team members can view the join code' });
   }
   res.json({
     success: true,
@@ -743,7 +787,6 @@ app.get(['/api/team/available', '/vex-path-planner/api/team/available'], (req, r
           const raw = fs.readFileSync(path.join(teamsDir, f), 'utf8');
           const data = JSON.parse(raw);
           if (data && data.teamId && data.teamCode) {
-            const otpInfo = getTeamOtpInfo(data);
             teams.push({
               teamId: data.teamId,
               teamName: data.teamName || 'VEX Team Workspace',
@@ -751,8 +794,7 @@ app.get(['/api/team/available', '/vex-path-planner/api/team/available'], (req, r
               teamCode: data.teamCode,
               memberCount: (data.members || []).length,
               ownerEmail: data.ownerEmail ? data.ownerEmail.replace(/(?<=.{3}).(?=.*@)/g, '*') : '',
-              createdAt: data.createdAt,
-              otpInfo
+              createdAt: data.createdAt
             });
           }
         } catch (_) {}
@@ -889,7 +931,8 @@ app.post(['/api/team/leave', '/vex-path-planner/api/team/leave'], (req, res) => 
     return res.status(400).json({ error: 'Missing email' });
   }
 
-  const targetTeamId = teamId || findUserTeamId(email);
+  // The index is authoritative; a stale teamId from the client must not win.
+  const targetTeamId = findUserTeamId(email) || teamId;
   if (!targetTeamId) {
     removeUserTeamMapping(email);
     return res.json({ success: true, message: 'User was not in any team' });
@@ -934,6 +977,20 @@ app.post(['/api/team/leave', '/vex-path-planner/api/team/leave'], (req, res) => 
   res.json({ success: true, message: 'Successfully left team' });
 });
 
+// Everything that edits a workspace requires a current member of that team.
+const MEMBER_ONLY = /^(\/vex-path-planner)?\/api\/team\/(sync-edit|sync-progress|presence|import-project|comment\/\w+|strategy\/\w+|version\/restore)$/;
+app.post('*', (req, res, next) => {
+  if (!MEMBER_ONLY.test(req.path)) return next();
+  const { teamId, email } = req.body || {};
+  if (!teamId) return res.status(400).json({ error: 'Missing teamId parameter' });
+  const team = getTeam(teamId);
+  if (!team) return res.status(404).json({ error: 'Team not found' });
+  if (!isTeamMember(team, email)) {
+    return res.status(403).json({ error: 'You are not a member of this team' });
+  }
+  next();
+});
+
 // 5. Get full team data & active presences
 app.get(['/api/team/data', '/vex-path-planner/api/team/data'], (req, res) => {
   const { teamId } = req.query;
@@ -944,6 +1001,9 @@ app.get(['/api/team/data', '/vex-path-planner/api/team/data'], (req, res) => {
   const team = getTeam(teamId);
   if (!team) {
     return res.status(404).json({ error: 'Team not found' });
+  }
+  if (!isTeamMember(team, req.query.email)) {
+    return res.status(403).json({ error: 'You are not a member of this team' });
   }
 
   const pMap = teamPresences.get(team.teamId) || new Map();
@@ -964,6 +1024,8 @@ app.post(['/api/team/sync-progress', '/vex-path-planner/api/team/sync-progress']
   if (syncLock && syncLock.active) {
     team.updatedAt = Date.now();
   }
+  saveTeam(team);
+  broadcastToTeam(team.teamId, 'sync_lock', { syncLock: team.syncLock || null });
   res.json({ success: true, syncLock: team.syncLock });
 });
 
@@ -993,9 +1055,11 @@ app.post(['/api/team/settings', '/vex-path-planner/api/team/settings'], (req, re
   }
 
   if (Array.isArray(members)) {
-    // Preserve owner status
-    team.members = members.map(m => {
-      const isThisOwner = (team.ownerEmail && team.ownerEmail.toLowerCase().trim() === (m.email || '').toLowerCase().trim()) || m.isOwner;
+    // Only existing members can be edited here, and the owner can't be dropped or reassigned
+    const known = new Map(team.members.map(m => [m.email.toLowerCase().trim(), m]));
+    const incoming = new Map(members.filter(m => m && m.email).map(m => [String(m.email).toLowerCase().trim(), m]));
+    team.members = Array.from(known, ([key, prev]) => ({ ...prev, ...(incoming.get(key) || {}), email: prev.email })).map(m => {
+      const isThisOwner = Boolean(team.ownerEmail && team.ownerEmail.toLowerCase().trim() === (m.email || '').toLowerCase().trim());
       return {
         ...m,
         isOwner: isThisOwner,
@@ -1072,6 +1136,7 @@ app.post(['/api/team/kick-member', '/vex-path-planner/api/team/kick-member'], (r
   }
 
   const kicked = team.members.splice(kickedIdx, 1)[0];
+  if (findUserTeamId(normTarget) === team.teamId) removeUserTeamMapping(normTarget);
   const now = Date.now();
   team.updatedAt = now;
 
@@ -1103,12 +1168,7 @@ app.post(['/api/team/kick-member', '/vex-path-planner/api/team/kick-member'], (r
 
 // Helper for generating 6-digit hexadecimal invite code
 function generate6DigitHex() {
-  const hex = '0123456789ABCDEF';
-  let out = '';
-  for (let i = 0; i < 6; i++) {
-    out += hex[Math.floor(Math.random() * 16)];
-  }
-  return out;
+  return crypto.randomBytes(3).toString('hex').toUpperCase();
 }
 
 // Create 6-digit hex invitation (Admins / Owner only)
@@ -1173,7 +1233,7 @@ app.post(['/api/team/invite/verify', '/vex-path-planner/api/team/invite/verify']
   if (!team) return res.status(404).json({ error: 'Team not found' });
 
   const normEmail = email.toLowerCase().trim();
-  const invite = (team.invites || []).find(inv => (inv.id === inviteId || inv.targetEmail === normEmail) && inv.status === 'pending');
+  const invite = (team.invites || []).find(inv => inv.targetEmail === normEmail && (!inviteId || inv.id === inviteId) && inv.status === 'pending');
   if (!invite) {
     return res.status(404).json({ error: 'No active invitation found for this user.' });
   }
@@ -1189,7 +1249,16 @@ app.post(['/api/team/invite/verify', '/vex-path-planner/api/team/invite/verify']
     });
   }
 
-  // Code verified! Add member to team
+  // One account, one team: same rule as creating or joining by code
+  const existingTeamId = findUserTeamId(normEmail);
+  if (existingTeamId && existingTeamId !== team.teamId && getTeam(existingTeamId)) {
+    return res.status(400).json({
+      error: 'This account already belongs to another team. Leave it before accepting this invitation.',
+      code: 'ALREADY_IN_TEAM',
+      currentTeamId: existingTeamId
+    });
+  }
+
   invite.status = 'accepted';
   invite.acceptedAt = Date.now();
 
@@ -1221,14 +1290,16 @@ app.post(['/api/team/invite/verify', '/vex-path-planner/api/team/invite/verify']
     authorName: finalName,
     authorRole: finalRole,
     authorColor: getRoleColor(finalRole),
-    actionSummary: `${finalName} joined the team via 6-digit hex verification`,
+    actionSummary: `${finalName} joined the team by invitation`,
     editType: 'member_join',
     snapshot: team.pathPayload || null
   };
 
   if (!team.versionHistory) team.versionHistory = [];
   team.versionHistory.unshift(snapshotItem);
+  if (team.versionHistory.length > 500) team.versionHistory.length = 500;
   saveTeam(team);
+  setUserTeamMapping(normEmail, team.teamId);
 
   broadcastToTeam(teamId, 'sync', { team, changeSummary: `${finalName} joined the team`, editType: 'member_join' });
   res.json({ success: true, team });
@@ -1240,7 +1311,7 @@ app.post(['/api/team/invite/decline', '/vex-path-planner/api/team/invite/decline
   const team = teamId ? getTeam(teamId) : null;
   if (team && team.invites) {
     const normEmail = (email || '').toLowerCase().trim();
-    const inv = team.invites.find(i => (i.id === inviteId || i.targetEmail === normEmail) && i.status === 'pending');
+    const inv = team.invites.find(i => i.targetEmail === normEmail && (!inviteId || i.id === inviteId) && i.status === 'pending');
     if (inv) {
       inv.status = 'declined';
       inv.declinedAt = Date.now();
@@ -1256,7 +1327,7 @@ app.get(['/api/team/invite/pending', '/vex-path-planner/api/team/invite/pending'
   if (!email) return res.json({ pending: [] });
   const normEmail = email.toLowerCase().trim();
   const found = [];
-  for (const team of teamsStore.values()) {
+  for (const team of listTeams()) {
     if (team.invites && Array.isArray(team.invites)) {
       for (const inv of team.invites) {
         if (inv.targetEmail === normEmail && inv.status === 'pending') {
@@ -1899,7 +1970,7 @@ app.post('/api/github/push', async (req, res) => {
   }
 
   const targetBranch = branch || 'main';
-  const msg = commitMessage || 'Sync from VEX Path Planner Workspace 🚀';
+  const msg = commitMessage || 'Sync from VEX Path Planner';
 
   let cleanRepo = String(repo).trim();
   cleanRepo = cleanRepo.replace(/^https?:\/\/(www\.)?github\.com\//i, '');
@@ -1990,7 +2061,7 @@ app.post('/api/github/push', async (req, res) => {
       headers: { ...headers, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         sha: newCommitSha,
-        force: true
+        force: false
       })
     });
     if (!updateRefRes.ok) {
@@ -2176,6 +2247,15 @@ app.get('/version.js', (req, res) => {
   res.sendFile(path.join(__dirname, 'version.js'));
 });
 
+// The static root is the repo itself, so keep stored user data and server internals out of it.
+const PRIVATE_PATHS = /^\/(vex-path-planner\/)?(data|node_modules|server\.js|package(-lock)?\.json|bun\.lock|firestore\.rules|firebase-blueprint\.json|appScript\.gs)(\/|$)/i;
+app.use((req, res, next) => {
+  let p = req.path;
+  try { p = decodeURIComponent(p); } catch (_) { return res.sendStatus(400); }
+  if (PRIVATE_PATHS.test(path.posix.normalize(p.replace(/\\/g, '/')))) return res.sendStatus(404);
+  next();
+});
+
 // Serve static assets from root with strict no-cache on all files
 app.use(express.static(__dirname, {
   etag: false,
@@ -2314,7 +2394,7 @@ app.get(['/api/tm/state', '/vex-path-planner/api/tm/state'], (req, res) => {
 
 app.post(['/api/tm/state', '/vex-path-planner/api/tm/state'], (req, res) => {
   const incoming = req.body;
-  if (!incoming || typeof incoming !== 'object') {
+  if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming) || !incoming.event) {
     return res.status(400).json({ error: 'Invalid tournament state payload' });
   }
   const saved = writeTmState(incoming);
@@ -2356,6 +2436,10 @@ app.post(['/api/tm/dwab-proxy', '/vex-path-planner/api/tm/dwab-proxy'], async (r
   }
   try {
     const cleanBase = baseUrl.trim().replace(/\/+$/, '');
+    const target = new URL(cleanBase);
+    if (!/^https?:$/.test(target.protocol) || /^169\.254\.|^metadata\./i.test(target.hostname)) {
+      return res.status(400).json({ ok: false, error: 'Enter the http:// address of your Tournament Manager computer' });
+    }
     const cleanEp = (endpoint || '/api/v2/event').startsWith('/') ? (endpoint || '/api/v2/event') : `/${endpoint}`;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 3500);

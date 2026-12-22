@@ -252,6 +252,10 @@
       this.emit("status", this.status);
     }
 
+    hasCompiledBinary() {
+      return Boolean(this.customBinData && this.customBinData.length > 0);
+    }
+
     getBatteryDisplay() {
       if (!this.isConnected) {
         return "--%";
@@ -956,55 +960,6 @@
       return true;
     }
 
-    // Build a VEX V5 slot binary package containing V5_SIG header + safe ARM entry point + routine payload
-    buildAutonProgramBinary(programName, cppSource = "") {
-      if (this.customBinData && this.customBinData.length > 0) {
-        return this.customBinData;
-      }
-      const encoder = new TextEncoder();
-      const metaText =
-        `// VEX V5 LemLib Autonomous Routine: ${programName}\n` +
-        `// Timestamp: ${new Date().toISOString()}\n` +
-        `// Target Address: QSPI Flash (0x03800000)\n\n` +
-        (cppSource || "");
-      const sourceBytes = encoder.encode(metaText);
-
-      // Construct valid VEX V5 code package:
-      // 32-byte XVX5 header ("XVX5", Type=0 User, Owner=2 Partner/PROS)
-      // + 16-byte ARM Cortex-A9 safe entry point (NOPs + mov r0, #0 + bx lr)
-      // + embedded routine payload aligned to 4 bytes
-      const headerLen = 32;
-      const stubLen = 16;
-      const totalLen = Math.max(512, Math.ceil((headerLen + stubLen + sourceBytes.length) / 4) * 4);
-      const bin = new Uint8Array(totalLen);
-
-      // Magic "XVX5"
-      bin[0] = 0x58; // 'X'
-      bin[1] = 0x56; // 'V'
-      bin[2] = 0x58; // 'X'
-      bin[3] = 0x35; // '5'
-      // ProgramType = 0 (User), Owner = 2 (Partner/PROS), Options = 0
-      bin[4] = 0x00; bin[5] = 0x00; bin[6] = 0x00; bin[7] = 0x00;
-      bin[8] = 0x02; bin[9] = 0x00; bin[10] = 0x00; bin[11] = 0x00;
-      bin[12] = 0x00; bin[13] = 0x00; bin[14] = 0x00; bin[15] = 0x00;
-      // Target Address 0x03800000
-      bin[16] = 0x00; bin[17] = 0x00; bin[18] = 0x80; bin[19] = 0x03;
-
-      // Safe ARM Cortex-A9 entry stub at byte 32:
-      // mov r0, r0 (nop) : 0xe1a00000
-      bin[32] = 0x00; bin[33] = 0x00; bin[34] = 0xa0; bin[35] = 0xe1;
-      // mov r0, #0       : 0xe3a00000
-      bin[36] = 0x00; bin[37] = 0x00; bin[38] = 0xa0; bin[39] = 0xe3;
-      // bx lr (return)   : 0xe12fff1e
-      bin[40] = 0x1e; bin[41] = 0xff; bin[42] = 0x2f; bin[43] = 0xe1;
-      // nop              : 0xe1a00000
-      bin[44] = 0x00; bin[45] = 0x00; bin[46] = 0xa0; bin[47] = 0xe1;
-
-      // Copy source code / payload starting after the entry stub
-      bin.set(sourceBytes.slice(0, totalLen - (headerLen + stubLen)), headerLen + stubLen);
-      return bin;
-    }
-
     // Query installed program slots from V5 Brain directory (ECMD_FILE_DIR = 0x16, ECMD_FILE_DIR_ENTRY = 0x17)
     async queryProgramSlots() {
       if (!this.isConnected || this.isSimulated || this.isUploading) return;
@@ -1064,6 +1019,14 @@
         throw err;
       }
 
+      // The browser has no ARM toolchain. Writing anything but a compiled program would
+      // erase the working one in this slot.
+      if (!this.isSimulated && !this.hasCompiledBinary()) {
+        const err = new Error("No compiled program attached. Run `pros make`, then attach bin/monolith.bin (or bin/hot.package.bin) in the Brain window.");
+        this.logDebug("Upload", err.message);
+        throw err;
+      }
+
       const slotNum = Math.max(1, Math.min(8, parseInt(slot, 10) || 1));
       const cleanName = (typeof programName === "string" && programName.trim())
         ? programName.trim().slice(0, 23)
@@ -1119,13 +1082,8 @@
             }
           });
 
-          // 3. Gather current C++ autonomous code or custom .bin and upload slot_${slotNum}.bin @ 0x03800000
-          let cppCode = "";
-          if (typeof window !== "undefined" && window.ProjectManager?.project?.files) {
-            const f = window.ProjectManager.project.files;
-            cppCode = (f["src/autons.cpp"] || "") + "\n" + (f["src/main.cpp"] || "");
-          }
-          const binBytes = this.buildAutonProgramBinary(cleanName, cppCode);
+          // 3. Upload the compiled program as slot_${slotNum}.bin @ 0x03800000
+          const binBytes = this.customBinData;
           this.emit("terminal", `[CDC2] Uploading binary 'slot_${slotNum}.bin' (${(binBytes.length / 1024).toFixed(1)} KB) @ 0x03800000...\n`);
 
           await this.uploadFileCdc2({
@@ -1435,6 +1393,14 @@
     clearDebugLogs() {
       this.debugLogs = [];
       this.emit("debug-cleared");
+    }
+
+    getStatus() {
+      return { ...this.status, connected: this.isConnected };
+    }
+
+    onStatusChange(fn) {
+      this.addListener("status", fn);
     }
 
     // Event system

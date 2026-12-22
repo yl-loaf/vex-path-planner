@@ -3039,7 +3039,7 @@
         document.querySelectorAll(".ide-tab-content").forEach(c => c.classList.remove("active"));
 
         tab.classList.add("active");
-        const targetId = tab.dataset.tab === "build" ? "tabContentBuild" : tab.dataset.tab === "diagnostics" ? "tabContentDiagnostics" : "tabContentMemory";
+        const targetId = tab.dataset.tab === "build" ? "tabContentBuild" : "tabContentDiagnostics";
         const targetEl = document.getElementById(targetId);
         if (targetEl) targetEl.classList.add("active");
 
@@ -3823,7 +3823,7 @@
         if (modalUploadProgressWrap) modalUploadProgressWrap.style.display = "none";
         if (btnUploadToBrain) {
           btnUploadToBrain.disabled = false;
-          btnUploadToBrain.textContent = "🚀 Flash";
+          btnUploadToBrain.textContent = "Upload";
         }
         if (btnModalUploadAuton) btnModalUploadAuton.disabled = false;
       }
@@ -3838,53 +3838,35 @@
       const buildTabBtn = document.querySelector('.ide-out-tab[data-tab="build"]');
       if (buildTabBtn) buildTabBtn.click();
 
-      elBuildConsole.textContent = "⚡ Unified 1-Click Build & Upload (pros make && pros upload)\n";
-      elBuildConsole.textContent += "========================================================\n\n";
+      elBuildConsole.textContent = "";
 
       const btnBuildAndUpload = document.getElementById("btnBuildAndUpload");
       if (btnBuildAndUpload) {
         btnBuildAndUpload.disabled = true;
-        btnBuildAndUpload.textContent = "⏳ Building...";
+        btnBuildAndUpload.textContent = "Checking...";
       }
 
       try {
         const pm = window.ProjectManager;
         if (!pm) throw new Error("ProjectManager service is unavailable");
 
-        elBuildConsole.textContent += "Compiling workspace files...\n";
-        const res = pm.compileProject();
-        elBuildConsole.textContent += res.logs || "Compilation complete.\n";
+        const res = pm.checkProject();
+        elBuildConsole.textContent += res.logs || "Check complete.\n";
         updateDiagnosticsUI();
 
-        if (res.stats) {
-          const memFlashFill = document.getElementById("memFlashFill");
-          const memFlashText = document.getElementById("memFlashText");
-          const memRamFill = document.getElementById("memRamFill");
-          const memRamText = document.getElementById("memRamText");
-
-          const flashPct = res.stats.flashPct || 0;
-          const flashBytes = res.stats.flashBytes || 0;
-          const ramPct = res.stats.ramPct || 0;
-          const ramBytes = res.stats.ramBytes || 0;
-
-          if (memFlashFill) memFlashFill.style.width = `${Math.min(100, flashPct)}%`;
-          if (memFlashText) memFlashText.textContent = `${(flashBytes / 1024).toFixed(1)} KB / 32.0 MB (${flashPct.toFixed(2)}%)`;
-          if (memRamFill) memRamFill.style.width = `${Math.min(100, ramPct)}%`;
-          if (memRamText) memRamText.textContent = `${(ramBytes / 1024).toFixed(1)} KB / 32.0 MB (${ramPct.toFixed(2)}%)`;
-        }
 
         if (!res.success) {
-          elBuildConsole.textContent += "\n❌ Build failed. Please resolve compilation errors before uploading to Brain.\n";
-          if (typeof showToast === "function") showToast("❌ Build failed! Check diagnostics tab.");
+          elBuildConsole.textContent += "\nFix these errors before uploading.\n";
+          if (typeof showToast === "function") showToast("Errors found. See the Diagnostics tab.");
           return;
         }
 
-        elBuildConsole.textContent += "\n✅ Build successful (0 errors). Connecting to VEX V5 Brain...\n";
+        elBuildConsole.textContent += "\n";
         if (btnBuildAndUpload) btnBuildAndUpload.textContent = "⏳ Uploading...";
 
         // Ensure Brain connection
         if (!window.V5BrainSerial.isConnected) {
-          elBuildConsole.textContent += "⚠️ Brain is not connected via USB. Please connect USB cable and click 'Connect Brain'.\n";
+          elBuildConsole.textContent += "Brain is not connected. Plug in the USB cable and connect it first.\n";
           if (typeof showToast === "function") showToast("⚠️ Brain is not connected! Click 'Connect Brain' first.");
           openBrainModal();
           return;
@@ -3897,17 +3879,17 @@
           if (btnBuildAndUpload) btnBuildAndUpload.textContent = `⏳ Uploading ${pct}%`;
         });
 
-        elBuildConsole.textContent += `\n🚀 Build & Upload Complete! Program '${projName}' flashed to Slot ${slot} on V5 Brain.\n`;
+        elBuildConsole.textContent += `\nUploaded ${window.V5BrainSerial.customBinFileName || projName} to slot ${slot}.\n`;
         if (typeof showToast === "function") {
-          showToast(`🚀 Build & Upload Succeeded! Program flashed to Slot ${slot}.`);
+          showToast(`Uploaded to slot ${slot}.`);
         }
       } catch (err) {
-        elBuildConsole.textContent += `\n❌ Build & Upload Error: ${err.message || err}\n`;
-        if (typeof showToast === "function") showToast(`❌ Build & Upload Error: ${err.message}`);
+        elBuildConsole.textContent += `\nUpload failed: ${err.message || err}\n`;
+        if (typeof showToast === "function") showToast(`Upload failed: ${err.message}`);
       } finally {
         if (btnBuildAndUpload) {
           btnBuildAndUpload.disabled = false;
-          btnBuildAndUpload.textContent = "⚡ Build & Upload";
+          btnBuildAndUpload.textContent = "Check & Upload";
         }
       }
     }
@@ -4470,11 +4452,7 @@
   function runCompilation() {
     saveCurrentEditorState();
     if (!elBuildConsole) return;
-    const activeLib = getActiveLibrary();
-    const isVexcode = activeLib === "rw_template" || activeLib === "jar_template";
-    elBuildConsole.textContent = isVexcode
-      ? "Compiling workspace (VEXcode arm-none-eabi-g++ make)...\n"
-      : "Compiling project workspace (pros make)...\n";
+    elBuildConsole.textContent = "Checking project...\n";
 
     // Switch tab to build
     const buildTabBtn = document.querySelector('.ide-out-tab[data-tab="build"]');
@@ -4484,38 +4462,20 @@
       try {
         const pm = window.ProjectManager;
         if (!pm) throw new Error("ProjectManager service is unavailable");
-        const res = pm.compileProject();
-        elBuildConsole.textContent = res.logs || "Compilation complete.";
+        const res = pm.checkProject();
+        elBuildConsole.textContent = res.logs || "Check complete.";
 
         if (res.success) {
-          elBuildConsole.textContent += `\n📦 Binary package compiled successfully (.hot.package.bin).\nReady to flash to V5 Brain slot via '⚡ Build & Upload' or '🚀 Flash'.\n`;
           if (typeof showToast === "function") {
-            showToast("✅ Build succeeded! Ready to flash to V5 Brain.");
+            showToast("No errors found.");
           }
         }
 
         // Only diagnose the current opened file in the Diagnostics tab
         updateDiagnosticsUI();
 
-        // Update Memory Map
-        if (res.stats) {
-          const memFlashFill = document.getElementById("memFlashFill");
-          const memFlashText = document.getElementById("memFlashText");
-          const memRamFill = document.getElementById("memRamFill");
-          const memRamText = document.getElementById("memRamText");
-
-          const flashPct = res.stats.flashPct || 0;
-          const flashBytes = res.stats.flashBytes || 0;
-          const ramPct = res.stats.ramPct || 0;
-          const ramBytes = res.stats.ramBytes || 0;
-
-          if (memFlashFill) memFlashFill.style.width = `${Math.min(100, flashPct)}%`;
-          if (memFlashText) memFlashText.textContent = `${(flashBytes / 1024).toFixed(1)} KB / 32.0 MB (${flashPct.toFixed(2)}%)`;
-          if (memRamFill) memRamFill.style.width = `${Math.min(100, ramPct)}%`;
-          if (memRamText) memRamText.textContent = `${(ramBytes / 1024).toFixed(1)} KB / 32.0 MB (${ramPct.toFixed(2)}%)`;
-        }
       } catch (err) {
-        elBuildConsole.textContent += `\n❌ Compilation error: ${err.message || err}\n`;
+        elBuildConsole.textContent += `\nCheck failed: ${err.message || err}\n`;
       }
     }, 150);
   }

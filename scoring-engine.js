@@ -318,6 +318,7 @@
    * Action: Deposit Pin (drops carried pin into nearest goal, stacks on goal)
    */
   function depositCarriedPin(robotX, robotY) {
+    if (goals.length === 0) resetFieldElements();
     // If not holding a pin, auto-collect an alliance pin first so depositing always succeeds
     if (!carriedPin) {
       collectNearestPin(robotX, robotY);

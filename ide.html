@@ -75,14 +75,14 @@
 
         <!-- Build & Flash Primary Group -->
         <div class="ide-btn-group">
-          <button type="button" id="btnBuildAndUpload" class="btn-ide-upload" title="Compile workspace with pros make and upload directly to VEX V5 Brain" style="background:#2563eb; border-color:#3b82f6; color:#ffffff; font-weight:700; border-radius: 4px; font-family:var(--font-mono);">
-            Build &amp; Upload
+          <button type="button" id="btnBuildAndUpload" class="btn-ide-upload" title="Check the project, then upload to the connected V5 Brain" style="background:#2563eb; border-color:#3b82f6; color:#ffffff; font-weight:700; border-radius: 4px; font-family:var(--font-mono);">
+            Check &amp; Upload
           </button>
-          <button type="button" id="btnCompileProject" class="btn-ide-compile" title="Compile entire PROS LemLib project (pros make)" style="border-radius: 4px; font-family:var(--font-mono);">
-            Build
+          <button type="button" id="btnCompileProject" class="btn-ide-compile" title="Check the project for errors" style="border-radius: 4px; font-family:var(--font-mono);">
+            Check
           </button>
-          <button type="button" id="btnUploadToBrain" class="btn-ide-upload" title="Upload compiled PROS binary to VEX V5 Brain slot" style="border-radius: 4px; font-family:var(--font-mono);">
-            Flash
+          <button type="button" id="btnUploadToBrain" class="btn-ide-upload" title="Upload a compiled .bin to a V5 Brain slot" style="border-radius: 4px; font-family:var(--font-mono);">
+            Upload
           </button>
         </div>
 
@@ -246,43 +246,21 @@
       <aside class="ide-output-pane">
         <div class="ide-output-header">
           <div class="ide-output-tabs">
-            <button type="button" class="ide-out-tab active" data-tab="build">Build Output (pros make)</button>
+            <button type="button" class="ide-out-tab active" data-tab="build">Check Output</button>
             <button type="button" class="ide-out-tab" data-tab="diagnostics">Diagnostics (<span id="ideDiagCount" class="tabular-nums">0</span>)</button>
-            <button type="button" class="ide-out-tab" data-tab="memory">Memory Map</button>
           </div>
           <button type="button" id="btnClearBuildLogs" class="btn-clear-logs" title="Clear console">Clear</button>
         </div>
 
         <!-- Build Console Tab -->
         <div class="ide-tab-content active" id="tabContentBuild">
-          <pre class="ide-build-console" id="ideBuildConsole">Press 'Compile (pros make)' to compile the entire project workspace.</pre>
+          <pre class="ide-build-console" id="ideBuildConsole">Check runs syntax and symbol checks over every file in the project.</pre>
         </div>
 
         <!-- Diagnostics Tab -->
         <div class="ide-tab-content" id="tabContentDiagnostics">
           <div class="ide-diagnostics-list" id="ideDiagnosticsList">
             <div class="ide-diag-empty">No errors or warnings found. Code is clean.</div>
-          </div>
-        </div>
-
-        <!-- Memory Map Tab -->
-        <div class="ide-tab-content" id="tabContentMemory">
-          <div class="ide-memory-view">
-            <div class="mem-metric-card">
-              <div class="mem-metric-title">Flash ROM (Program Space)</div>
-              <div class="mem-progress-bar"><div class="mem-fill" id="memFlashFill" style="width: 2.1%"></div></div>
-              <div class="mem-metric-desc" id="memFlashText">146.7 KB / 32.0 MB (0.45%)</div>
-            </div>
-            <div class="mem-metric-card">
-              <div class="mem-metric-title">RAM (BSS / Heap / Stack)</div>
-              <div class="mem-progress-bar"><div class="mem-fill mem-ram" id="memRamFill" style="width: 1.2%"></div></div>
-              <div class="mem-metric-desc" id="memRamText">32.5 KB / 32.0 MB (0.10%)</div>
-            </div>
-            <div class="mem-sections-list">
-              <div class="mem-section-row"><span>.text (Code instructions):</span><strong id="memTextVal">142.5 KB</strong></div>
-              <div class="mem-section-row"><span>.data (Initialized globals):</span><strong id="memDataVal">4.1 KB</strong></div>
-              <div class="mem-section-row"><span>.bss (Zero-initialized data):</span><strong id="memBssVal">28.4 KB</strong></div>
-            </div>
           </div>
         </div>
       </aside>
@@ -864,9 +842,9 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <!-- Firebase Compat SDKs -->
   <script src="version.js?v=20261113.k1"></script>
-  <script src="https://gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
-  <script src="https://gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
-  <script src="https://gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <script src="firebase-config.js?v=20261113.k1"></script>
   <script src="analytics-tracker.js"></script>
   <script src="google-drive-sync.js?v=20261113.k1"></script>
@@ -933,7 +911,7 @@
         img.src = SHEET_URL + '?action=track&page=ide&clientId=' + clientId + '&ua=' + encodeURIComponent(navigator.userAgent);
         
         const data = await fetchJsonp(SHEET_URL);
-        var badge = document.getElementById('globalVisitorBadgeIDE');
+        const badge = document.getElementById('globalVisitorBadgeIDE');
         if (badge && data && data.totalViews !== undefined) {
           badge.textContent = data.totalViews.toLocaleString();
         }
@@ -944,7 +922,7 @@
             var res = await fetch(statsUrl);
             if (!res.ok) throw new Error();
             var data = await res.json();
-            var badge = document.getElementById('globalVisitorBadgeIDE');
+            const badge = document.getElementById('globalVisitorBadgeIDE');
             if (badge && data && data.totalViews !== undefined) {
               badge.textContent = data.totalViews.toLocaleString();
             }
@@ -952,7 +930,7 @@
             throw new Error('Static host - fallback to local counter');
           }
         } catch (err) {
-          var badge = document.getElementById('globalVisitorBadgeIDE');
+          const badge = document.getElementById('globalVisitorBadgeIDE');
           if (badge) badge.textContent = localStorage.getItem('vex_total_views') || '128';
         }
       }

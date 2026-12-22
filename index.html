@@ -538,7 +538,7 @@
             <a href="tm.html" class="tools-menu-item">Competition Manager (TM)</a>
             <button type="button" id="btnSyncProjectToCloud" class="tools-menu-item">Sync Cloud Workspace</button>
             <button type="button" id="btnVersionHistoryBanner" class="tools-menu-item">Version History (<span id="bannerVersionCount">0</span>)</button>
-            <button type="button" id="btnCompileProjectBanner" class="tools-menu-item">Compile Project (pros make)</button>
+            <button type="button" id="btnCompileProjectBanner" class="tools-menu-item">Check Project Code</button>
             <button type="button" id="btnOpenCommandPalette" class="tools-menu-item">Command Palette (<span class="cmd-kbd">Ctrl+K</span>)</button>
             <button type="button" id="btnStartQuickTour" class="tools-menu-item">Quick Tour</button>
 
@@ -659,7 +659,6 @@
                   <button type="button" id="btnPathRename">Rename Routine</button>
                   <button type="button" id="btnPathDup">Duplicate Routine</button>
                   <button type="button" id="btnOpenAllianceMirror">Alliance Mirroring...</button>
-                  <button type="button" id="btnPathMirror" style="display:none;">Mirroring</button>
                   <div class="compact-dropdown-divider"></div>
                   <button type="button" id="btnPathDel" class="danger-item">Delete Routine</button>
                 </div>
@@ -1207,7 +1206,7 @@
             </div>
             <div style="display:flex;gap:6px;margin-bottom:6px;">
               <button id="btnGenerate" class="primary" style="flex:1;">Generate Code</button>
-              <a id="btnCppTranslatorSide" href="translator.html" class="btn-cpp-translate-side" style="flex:1;text-decoration:none;display:flex;align-items:center;justify-content:center;" title="Open C++ Autonomous to Blocks Translator page">C++ → Blocks</a>
+              <a id="btnCppTranslatorSide" href="translator.html" class="btn-cpp-translate-side" style="flex:1;text-decoration:none;display:flex;align-items:center;justify-content:center;" title="Convert C++ autonomous code to blocks">C++ → Blocks</a>
             </div>
             <textarea id="codeOut" readonly spellcheck="false" style="min-height:380px;"></textarea>
             <button id="btnCopy">Copy to Clipboard</button>
@@ -2337,7 +2336,7 @@ void autonomous() {
       </div>
       <div class="command-palette-footer">
         <span class="cmd-footer-hint"><strong>↑↓</strong> Navigate &nbsp;•&nbsp; <strong>↵</strong> Select &nbsp;•&nbsp; <strong>Esc</strong> Close</span>
-        <span class="cmd-footer-shortcut">Shortcuts: <strong>Ctrl+K</strong> Palette &nbsp;|&nbsp; <strong>Ctrl+Space</strong> Sim &nbsp;|&nbsp; <strong>Ctrl+D</strong> Dup &nbsp;|&nbsp; <strong>Del</strong> Delete</span>
+        <span class="cmd-footer-shortcut">Shortcuts: <strong>Ctrl+K</strong> Palette &nbsp;|&nbsp; <strong>Space</strong> Sim &nbsp;|&nbsp; <strong>Ctrl+D</strong> Dup &nbsp;|&nbsp; <strong>Del</strong> Delete</span>
       </div>
     </div>
   </div>
@@ -3702,7 +3701,7 @@ void autonomous() {
           img.src = SHEET_URL + '?action=track&page=home&clientId=' + clientId + '&ua=' + encodeURIComponent(navigator.userAgent);
           
           const data = await fetchJsonp(SHEET_URL);
-          var badge = document.getElementById('globalVisitorBadge');
+          const badge = document.getElementById('globalVisitorBadge');
           if (badge && data && data.totalViews !== undefined) {
             badge.textContent = data.totalViews.toLocaleString();
           }
@@ -3713,7 +3712,7 @@ void autonomous() {
               var res = await fetch(statsUrl);
               if (!res.ok) throw new Error();
               var data = await res.json();
-              var badge = document.getElementById('globalVisitorBadge');
+              const badge = document.getElementById('globalVisitorBadge');
               if (badge && data && data.totalViews !== undefined) {
                 badge.textContent = data.totalViews.toLocaleString();
               }
@@ -3722,7 +3721,7 @@ void autonomous() {
             }
           } catch (e) {
             var localViews = localStorage.getItem('vex_total_views') || '128';
-            var badge = document.getElementById('globalVisitorBadge');
+            const badge = document.getElementById('globalVisitorBadge');
             if (badge) badge.textContent = localViews;
           }
         }

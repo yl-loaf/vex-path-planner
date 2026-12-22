@@ -250,20 +250,6 @@
     return Math.max(lo, Math.min(hi, v));
   }
 
-  function drawRoundedRect(c, x, y, w, h, r) {
-    if (typeof c.roundRect === "function") {
-      c.roundRect(x, y, w, h, r);
-    } else {
-      const rad = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
-      c.moveTo(x + rad, y);
-      c.arcTo(x + w, y, x + w, y + h, rad);
-      c.arcTo(x + w, y + h, x, y + h, rad);
-      c.arcTo(x, y + h, x, y, rad);
-      c.arcTo(x, y, x + w, y, rad);
-      c.closePath();
-    }
-  }
-
   function fieldToCanvas(x, y, canvasW = 900, canvasH = 900) {
     return {
       cx: inchToPx(x, canvasW, false),
@@ -1276,6 +1262,10 @@
     ladder: []
   };
 
+  // Set by wireEvents(), which owns the DOM these need
+  let openExitTeamDialog = () => {};
+  let showLoadedTeam = () => window.location.reload();
+
   // State management helpers
   function markDirty() {}
   function renderFlow() {
@@ -1284,6 +1274,241 @@
 
   // Active Bezier Curve path editing tool support
   let bezierToolActive = false;
+
+  function getSelectedBezier() {
+    const actions = activePaths[activeRoutineIndex]?.actions || [];
+    const act = actions.find(a => a.id === selectedActionId);
+    return act && act.type === "bezierCurve" ? act : null;
+  }
+
+  function updateBezierQuickBar() {
+    const bar = document.getElementById("bezierQuickBar");
+    if (!bar) return;
+    const act = getSelectedBezier();
+    bar.style.display = act ? "flex" : "none";
+    if (!act) return;
+    const bulge = Number(act.bulge) || 0;
+    const slider = document.getElementById("bzbSlider");
+    const val = document.getElementById("bzbVal");
+    if (slider) slider.value = bulge;
+    if (val) val.textContent = `${bulge > 0 ? "+" : ""}${bulge}"`;
+  }
+
+  function shapeSelectedBezier(bulge, options = {}) {
+    const act = getSelectedBezier();
+    if (!act) return;
+    if (isTeamSyncLocked()) {
+      showToast("Edits are paused while a teammate imports from GitHub.");
+      return;
+    }
+    act.bulge = Math.max(-40, Math.min(40, bulge));
+    act.bulge1 = options.sCurve ? -12 : act.bulge;
+    act.bulge2 = options.sCurve ? 12 : act.bulge;
+    act.freeHandles = false;
+    act.cp1X = act.cp1Y = act.cp2X = act.cp2Y = null;
+    updateBezierQuickBar();
+    drawField();
+    if (options.commit === false) return;
+    renderActionBlocks();
+    syncIdeAutonsFromBlocks();
+    broadcastEdit("Reshaped curve", "waypoint_edit", true);
+  }
+
+  // Project files: create, delete, import
+  function requireCodeAccess() {
+    if (!currentTeam) return false;
+    if (isTeamSyncLocked()) {
+      showToast("Edits are paused while a teammate imports from GitHub.");
+      return false;
+    }
+    if (!canCurrentUserEditCode()) {
+      showToast("Your role can suggest changes but not edit project files.");
+      return false;
+    }
+    currentTeam.projectFiles = currentTeam.projectFiles || getDefaultProjectFiles(currentTeam);
+    return true;
+  }
+
+  function cleanProjectPath(name) {
+    return String(name || "").trim().replace(/\\/g, "/").replace(/\/+/g, "/").replace(/^(\.?\/)+/, "");
+  }
+
+  function wireTeamFileControls() {
+    const modal = document.getElementById("modalTeamNewFile");
+    const txtName = document.getElementById("txtTeamNewFileName");
+    const selType = document.getElementById("selTeamNewFileType");
+    const close = () => { if (modal) modal.style.display = "none"; };
+
+    document.getElementById("btnTeamIdeNewFile")?.addEventListener("click", () => {
+      if (!requireCodeAccess() || !modal) return;
+      if (txtName) txtName.value = "";
+      modal.style.display = "flex";
+      txtName?.focus();
+    });
+    document.getElementById("btnCloseTeamNewFileModal")?.addEventListener("click", close);
+    document.getElementById("btnCancelTeamNewFile")?.addEventListener("click", close);
+
+    const submit = () => {
+      if (!requireCodeAccess()) return;
+      const type = selType?.value || "hpp";
+      let name = cleanProjectPath(txtName?.value);
+      if (!name || name.split("/").includes("..")) {
+        showToast("Enter a file name, such as include/lift.hpp.");
+        return;
+      }
+      if (!/\.[A-Za-z0-9]+$/.test(name) && type !== "empty") name += `.${type}`;
+      if (!name.includes("/") && /\.(cpp|c)$/.test(name)) name = `src/${name}`;
+      if (!name.includes("/") && /\.(hpp|h)$/.test(name)) name = `include/${name}`;
+      if (currentTeam.projectFiles[name] !== undefined) {
+        showToast(`${name} already exists.`);
+        return;
+      }
+      const base = name.split("/").pop().replace(/\.\w+$/, "");
+      const header = Object.keys(currentTeam.projectFiles).find(f => f.replace(/^include\//, "") === `${base}.hpp`);
+      const templates = {
+        hpp: `#pragma once\n#include "main.h"\n\n`,
+        cpp: `#include "main.h"\n${header ? `#include "${base}.hpp"\n` : ""}\n`,
+        empty: ""
+      };
+      currentTeam.projectFiles[name] = templates[type] ?? "";
+      close();
+      renderIdeFile(name);
+      broadcastEdit(`Created ${name}`, "code_edit", true);
+      showToast(`Created ${name}`);
+    };
+    document.getElementById("btnSubmitTeamNewFile")?.addEventListener("click", submit);
+    txtName?.addEventListener("keydown", (e) => { if (e.key === "Enter") submit(); });
+
+    document.getElementById("btnTeamIdeDeleteActiveFile")?.addEventListener("click", () => {
+      if (!requireCodeAccess()) return;
+      const name = activeIdeFile;
+      if (Object.keys(currentTeam.projectFiles).length <= 1) {
+        showToast("A project needs at least one file.");
+        return;
+      }
+      if (!confirm(`Delete ${name} for the whole team?`)) return;
+      delete currentTeam.projectFiles[name];
+      renderIdeFile(Object.keys(currentTeam.projectFiles)[0]);
+      broadcastEdit(`Deleted ${name}`, "code_edit", true);
+      showToast(`Deleted ${name}`);
+    });
+
+    const folderInput = document.getElementById("teamIdeFolderFileInput");
+    document.getElementById("btnTeamIdeImportFolder")?.addEventListener("click", () => {
+      if (requireCodeAccess()) folderInput?.click();
+    });
+    folderInput?.addEventListener("change", async () => {
+      const files = Array.from(folderInput.files || []);
+      let count = 0;
+      for (const file of files) {
+        const rel = cleanProjectPath((file.webkitRelativePath || file.name).split("/").slice(file.webkitRelativePath ? 1 : 0).join("/"));
+        const isSource = /\.(cpp|c|hpp|h|pros|json|mk|md|txt)$/i.test(rel) || /(^|\/)Makefile$/.test(rel);
+        const isGenerated = /(^|\/)(\.[^/]+|bin|build|firmware|node_modules)\//.test(rel);
+        if (!isSource || isGenerated || file.size > 1024 * 1024) continue;
+        currentTeam.projectFiles[rel] = await file.text();
+        count++;
+      }
+      folderInput.value = "";
+      if (count === 0) {
+        showToast("No C++ source files found in that folder.");
+        return;
+      }
+      renderIdeFile(activeIdeFile);
+      broadcastEdit(`Imported ${count} files from a folder`, "code_edit", true);
+      showToast(`Imported ${count} file${count === 1 ? "" : "s"}.`);
+    });
+
+    document.getElementById("btnExportVersionSnapshot")?.addEventListener("click", () => {
+      const ver = selectedVersionForRestore;
+      if (!ver?.snapshot) {
+        showToast("This version has no routine data to export.");
+        return;
+      }
+      const data = { version: 2, format: "vpath", exportedAt: new Date().toISOString(), ...ver.snapshot };
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+      a.download = `team-${ver.id}.vpath`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+  }
+
+  function wireBezierQuickBar() {
+    const bend = (delta) => shapeSelectedBezier((Number(getSelectedBezier()?.bulge) || 0) + delta);
+    const on = (id, fn) => document.getElementById(id)?.addEventListener("click", fn);
+    on("btnBzBendLeft", () => bend(-10));
+    on("btnBzBendRight", () => bend(10));
+    on("btnBzStraight", () => shapeSelectedBezier(0));
+    on("btnBzFlip", () => shapeSelectedBezier(-(Number(getSelectedBezier()?.bulge) || 10)));
+    on("btnBzSCurve", () => shapeSelectedBezier(0, { sCurve: true }));
+    const slider = document.getElementById("bzbSlider");
+    slider?.addEventListener("input", () => shapeSelectedBezier(Number(slider.value), { commit: false }));
+    slider?.addEventListener("change", () => shapeSelectedBezier(Number(slider.value)));
+  }
+
+  let debugStepIdx = 0;
+  function wireStepDebugger() {
+    const log = document.getElementById("debugStepLog");
+    const addLog = (text) => {
+      if (!log) return;
+      const entry = document.createElement("div");
+      entry.className = "step-log-entry";
+      entry.textContent = text;
+      log.appendChild(entry);
+      log.scrollTop = log.scrollHeight;
+    };
+    const show = () => {
+      const routine = activePaths[activeRoutineIndex];
+      if (!routine) return;
+      const actions = routine.actions || [];
+      debugStepIdx = Math.max(0, Math.min(debugStepIdx, actions.length));
+      const segments = (simulateRoutine(routine)?.segments || []).slice(0, debugStepIdx);
+      const pose = segments[segments.length - 1]?.endPose || routine.pose;
+      const seconds = segments.reduce((sum, s) => sum + (s.duration || 0), 0);
+      const setText = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+      setText("debugActiveStepLabel", debugStepIdx === 0 ? "Step 0 (Start)" : `Step ${debugStepIdx} of ${actions.length} (${actions[debugStepIdx - 1].type})`);
+      setText("debugStepPose", `(X: ${pose.x.toFixed(1)}", Y: ${pose.y.toFixed(1)}", θ: ${pose.theta.toFixed(1)}°)`);
+      setText("debugStepTime", `${seconds.toFixed(2)} s`);
+      selectedActionId = debugStepIdx === 0 ? "start_pose" : actions[debugStepIdx - 1].id;
+      simTimeMs = seconds * 1000;
+      updateSimScrubber();
+      drawField();
+    };
+    document.getElementById("btnDebugStepNext")?.addEventListener("click", () => {
+      const actions = activePaths[activeRoutineIndex]?.actions || [];
+      if (debugStepIdx >= actions.length) return;
+      debugStepIdx++;
+      addLog(`Step ${debugStepIdx}: ${actions[debugStepIdx - 1].type}`);
+      show();
+    });
+    document.getElementById("btnDebugStepPrev")?.addEventListener("click", () => { debugStepIdx = Math.max(0, debugStepIdx - 1); show(); });
+    document.getElementById("btnDebugStepReset")?.addEventListener("click", () => {
+      debugStepIdx = 0;
+      if (log) log.textContent = "";
+      addLog("Reset to start");
+      show();
+    });
+    const terminal = document.getElementById("debugTerminalConsole");
+    document.getElementById("btnClearDebugTerminal")?.addEventListener("click", () => { if (terminal) terminal.textContent = ""; });
+    window.V5BrainSerial?.addListener("terminal", (text) => {
+      if (!terminal) return;
+      terminal.textContent += text;
+      terminal.scrollTop = terminal.scrollHeight;
+    });
+    document.getElementById("btnDebugUploadAuton")?.addEventListener("click", async (e) => {
+      const btn = e.currentTarget;
+      const slot = parseInt(document.getElementById("debugSlotSelect")?.value || "1", 10);
+      btn.disabled = true;
+      try {
+        await window.V5BrainSerial.uploadToSlot(slot, currentTeam?.teamName || "Team_Auton");
+        showToast(`Uploaded to slot ${slot}.`);
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  }
   function setBezierTool(active) {
     bezierToolActive = !!active;
     const btn = document.getElementById("btnToolBezier");
@@ -1998,7 +2223,7 @@
     const badge = document.getElementById("debugDiagBadge");
     if (!list || !window.ProjectManager) return;
 
-    const currentAutonFile = "autons.cpp";
+    const currentAutonFile = currentTeam?.projectFiles?.["src/autons.cpp"] !== undefined ? "src/autons.cpp" : "autons.cpp";
     const content = (currentTeam?.projectFiles && currentTeam.projectFiles[currentAutonFile]) || "";
     const res = window.ProjectManager.analyzeCodeDiagnostics(currentAutonFile, content);
     list.innerHTML = "";
@@ -2468,6 +2693,15 @@
     return cpp;
   }
 
+  // The server and imports store sources under project.files; the editor works on projectFiles.
+  function attachProjectFiles(team, previous = null) {
+    if (!team) return team;
+    const stored = team.project?.files;
+    if (stored && Object.keys(stored).length > 0) team.projectFiles = { ...stored };
+    else if (!team.projectFiles && previous?.projectFiles) team.projectFiles = previous.projectFiles;
+    return team;
+  }
+
   function getDefaultProjectFiles(team) {
     const tName = team?.teamName || "VEX Team";
     return {
@@ -2643,10 +2877,23 @@
       return;
     }
     try {
-      localStorage.setItem("vex_paths", JSON.stringify(activePaths));
       const pFiles = currentTeam.projectFiles || getDefaultProjectFiles(currentTeam);
-      localStorage.setItem("lemlib_project", JSON.stringify(pFiles));
-      localStorage.setItem("vex_ide_files", JSON.stringify(pFiles));
+      let saved = {};
+      try { saved = JSON.parse(localStorage.getItem("vex-lemlib-path-v1")) || {}; } catch (_) {}
+      localStorage.setItem("vex-lemlib-path-v1", JSON.stringify({
+        ...saved,
+        version: 2,
+        paths: activePaths,
+        activePathId: activePaths[activeRoutineIndex]?.id || activePaths[0]?.id,
+        savedAt: new Date().toISOString()
+      }));
+      if (window.ProjectManager) {
+        if (!window.ProjectManager.project) window.ProjectManager.initDefaultProject();
+        for (const [name, content] of Object.entries(pFiles)) window.ProjectManager.setFile(name, content);
+        window.ProjectManager.project.lastAutonEditor = "blocks";
+        window.ProjectManager.project.rawCppPreserved = false;
+        window.ProjectManager.saveLocal();
+      }
       showToast("📲 Team project & C++ routines synced to Local Planner & IDE!", "🎉");
     } catch (err) {
       alert("Error syncing to local: " + err.message);
@@ -2870,7 +3117,7 @@
 
       container.querySelectorAll(".btn-self-leave-team").forEach(btn => {
         btn.addEventListener("click", () => {
-          openExitTeamChallengeModal();
+          openExitTeamDialog();
         });
       });
     }
@@ -3075,7 +3322,7 @@
           const myEm = (currentUser?.email || "").toLowerCase().trim();
           if (targetEmail.toLowerCase().trim() === myEm) {
             if (confirm("Do you want to leave this team workspace?\nYou will be removed from the team and can join another team or create a new team.")) {
-              openExitTeamChallengeModal();
+              openExitTeamDialog();
             }
             return;
           }
@@ -3286,7 +3533,7 @@
 
         await fsSaveTeamDoc(currentTeam);
 
-        const apiRoute = resolveApiUrl("/api/team/permissions/update");
+        const apiRoute = resolveApiUrl("/api/team/settings");
         if (apiRoute) {
           fetch(apiRoute, {
             method: "POST",
@@ -3362,7 +3609,7 @@
 
     const options = Array.isArray(invite.options) && invite.options.length === 3
       ? invite.options
-      : [invite.correctHex || "A4B1C2", "8D39FE", "5E04BA"];
+      : [];
 
     if (grid) {
       grid.innerHTML = "";
@@ -3472,7 +3719,7 @@
         }
 
         if (loadedTeam) {
-          finalizeTeamLoaded(loadedTeam, `🎉 Joined "${loadedTeam.teamName}" successfully!`);
+          showLoadedTeam(loadedTeam, `🎉 Joined "${loadedTeam.teamName}" successfully!`);
         } else {
           window.location.reload();
         }
@@ -3624,7 +3871,7 @@
     if (!modal) return;
 
     if (localView) {
-      localView.textContent = currentTeam.projectFiles?.["autons.cpp"] || generateLemLibCpp(activePaths, activeRoutineIndex);
+      localView.textContent = currentTeam.projectFiles?.["src/autons.cpp"] || currentTeam.projectFiles?.["autons.cpp"] || generateLemLibCpp(activePaths, activeRoutineIndex);
     }
     if (remoteView) {
       const remPaths = remoteState.pathPayload?.paths || activePaths;
@@ -4352,40 +4599,6 @@
     }
 
     if (!team) {
-      const demoTeams = [
-        {
-          teamId: "team_mukoxgqg_n33t0",
-          teamCode: "VEX-217",
-          teamName: "99999X Apex",
-          vexTeamNumber: "99999X",
-          joinSecret: "5f43bb1a46546ac89481068d3719f9d5",
-          ownerEmail: "owner@example.com",
-          createdAt: Date.now() - 3600000,
-          updatedAt: Date.now() - 3600000,
-          members: [{ email: "owner@example.com", displayName: "Owner", role: "Programmer", isOwner: true }],
-          versionHistory: [],
-          comments: [],
-          strategies: []
-        },
-        {
-          teamId: "team_mukowlcd_4qzcs",
-          teamCode: "VEX-939",
-          teamName: "99999X Apex",
-          vexTeamNumber: "99999X",
-          joinSecret: "7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d",
-          ownerEmail: "owner@example.com",
-          createdAt: Date.now() - 7200000,
-          updatedAt: Date.now() - 7200000,
-          members: [{ email: "owner@example.com", displayName: "Owner", role: "Programmer", isOwner: true }],
-          versionHistory: [],
-          comments: [],
-          strategies: []
-        }
-      ];
-      team = demoTeams.find(t => (t.teamCode || "").toUpperCase().replace(/[^A-Z0-9]/g, "") === targetClean);
-    }
-
-    if (!team) {
       return { error: `Team with code "${cleanCode}" not found. Verify the team code with your teammate.` };
     }
 
@@ -4694,7 +4907,7 @@
         fetch(apiRoute, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ teamId: currentTeam.teamId, syncLock: lockObj })
+          body: JSON.stringify({ teamId: currentTeam.teamId, email: currentUser?.email || "", syncLock: lockObj })
         }).catch(() => {});
       }
     } catch (e) {
@@ -5236,8 +5449,7 @@
                 teamName: d.teamName,
                 vexTeamNumber: d.vexTeamNumber,
                 teamCode: d.teamCode,
-                memberCount: (d.members || []).length,
-                otpInfo: getTeamOtpInfo(d)
+                memberCount: (d.members || []).length
               };
             });
           }
@@ -5245,42 +5457,15 @@
       }
     }
 
-    // Fallback to sample available teams so user can always test live 5-min OTP join
     if (teams.length === 0) {
-      const demoTeams = [
-        {
-          teamId: "team_mukoxgqg_n33t0",
-          teamCode: "VEX-217",
-          teamName: "99999X Apex",
-          vexTeamNumber: "99999X",
-          joinSecret: "5f43bb1a46546ac89481068d3719f9d5",
-          memberCount: 2
-        },
-        {
-          teamId: "team_mukowlcd_4qzcs",
-          teamCode: "VEX-939",
-          teamName: "99999X Apex",
-          vexTeamNumber: "99999X",
-          joinSecret: "7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d",
-          memberCount: 1
-        }
-      ];
-      teams = demoTeams.map(d => ({
-        ...d,
-        otpInfo: getTeamOtpInfo(d)
-      }));
+      listEl.innerHTML = '<p class="empty-note">No teams yet. Create one, or ask a teammate for their team code.</p>';
+      return;
     }
 
     listEl.innerHTML = "";
     teams.forEach(team => {
       const item = document.createElement("div");
       item.style.cssText = "background:#090d16;border:1px solid #1e293b;border-radius:8px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;";
-      const curOtp = team.otpInfo?.otp || getTeamJoinOtp(team);
-      const remSec = team.otpInfo?.remainingSeconds || 300;
-      const m = Math.floor(remSec / 60);
-      const s = remSec % 60;
-      const timerStr = `(${m}:${s < 10 ? '0' : ''}${s})`;
-
       item.innerHTML = `
         <div style="flex:1;min-width:0;">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
@@ -5290,12 +5475,10 @@
           </div>
           <div style="display:flex;align-items:center;gap:8px;margin-top:3px;font-size:0.72rem;color:#94a3b8;">
             <span>👥 ${team.memberCount || 1} member${team.memberCount === 1 ? '' : 's'}</span>
-            <span>·</span>
-            <span style="color:#fbbf24;font-family:monospace;font-weight:700;">🔐 Live OTP: ${curOtp} <span style="font-size:0.68rem;color:#94a3b8;">${timerStr}</span></span>
           </div>
         </div>
-        <button type="button" class="btn-xs-clean btn-quick-join" data-code="${escapeHtml(team.teamCode)}" data-otp="${curOtp}" style="background:rgba(56,189,248,0.15);color:#38bdf8;border:1px solid rgba(56,189,248,0.3);padding:6px 10px;border-radius:6px;font-size:0.74rem;font-weight:700;white-space:nowrap;cursor:pointer;">
-          ⚡ Fill Code &amp; OTP
+        <button type="button" class="btn-xs-clean btn-quick-join" data-code="${escapeHtml(team.teamCode)}" style="background:rgba(56,189,248,0.15);color:#38bdf8;border:1px solid rgba(56,189,248,0.3);padding:6px 10px;border-radius:6px;font-size:0.74rem;font-weight:700;white-space:nowrap;cursor:pointer;">
+          Use this code
         </button>
       `;
       listEl.appendChild(item);
@@ -5304,12 +5487,11 @@
     listEl.querySelectorAll(".btn-quick-join").forEach(btn => {
       btn.onclick = () => {
         const code = btn.getAttribute("data-code");
-        const otp = btn.getAttribute("data-otp");
         const codeInput = document.getElementById("txtJoinCode");
         const otpInput = document.getElementById("txtJoinOtp");
         if (codeInput) codeInput.value = code;
-        if (otpInput) otpInput.value = otp;
-        showToast(`⚡ Filled Team Code (${code}) and Live OTP (${otp})! Click Verify & Join below.`, "📋");
+        otpInput?.focus();
+        showToast(`Code ${code} filled in. Ask a teammate for the current join code.`);
         const joinBtn = document.getElementById("btnSubmitJoinTeam");
         if (joinBtn) joinBtn.scrollIntoView({ behavior: "smooth", block: "center" });
       };
@@ -5448,6 +5630,7 @@
 
   function onTeamLoaded() {
     if (!currentTeam) return;
+    attachProjectFiles(currentTeam);
 
     // Set ProjectManager to team mode with up to 500 version histories
     if (global.ProjectManager) {
@@ -5571,6 +5754,13 @@
         refreshTeamDataSilently();
       });
 
+      sseEventSource.addEventListener("sync_lock", (e) => {
+        const { syncLock } = JSON.parse(e.data);
+        if (!currentTeam) return;
+        currentTeam.syncLock = syncLock;
+        handleRemoteSyncLock(syncLock);
+      });
+
       sseEventSource.addEventListener("comment_update", (e) => {
         const data = JSON.parse(e.data);
         if (data.comments) {
@@ -5632,12 +5822,26 @@
   async function refreshTeamDataSilently() {
     if (isStaticHost || !currentTeam || !currentTeam.teamId) return;
     try {
-      const apiRoute = resolveApiUrl(`/api/team/data?teamId=${encodeURIComponent(currentTeam.teamId)}`);
+      const apiRoute = resolveApiUrl(`/api/team/data?teamId=${encodeURIComponent(currentTeam.teamId)}&email=${encodeURIComponent(currentUser?.email || "")}`);
       if (!apiRoute) return;
       const res = await fetch(apiRoute);
+      if (res.status === 403) {
+        // Removed from the team while the workspace was open
+        if (sseEventSource) sseEventSource.close();
+        currentTeam = null;
+        localStorage.removeItem("lemlib_active_team");
+        localStorage.removeItem("lemlib_user_team_id");
+        setSetupViewVisible(true);
+        showToast("You are no longer a member of this team.");
+        return;
+      }
       const data = await res.json();
       if (data.success && data.team) {
-        currentTeam = data.team;
+        const editingFile = document.activeElement?.closest?.("#ideEditorWrapper") ? currentTeam.projectFiles?.[activeIdeFile] : undefined;
+        currentTeam = attachProjectFiles(data.team, currentTeam);
+        if (editingFile !== undefined && currentTeam.projectFiles) currentTeam.projectFiles[activeIdeFile] = editingFile;
+        currentTeam.otpInfo = getTeamOtpInfo(currentTeam);
+        renderIdeFile(activeIdeFile);
         renderMemberList();
         renderStrategies();
         renderPinComments();
@@ -5743,8 +5947,10 @@
           editType,
           changeSummary: summary,
           pathPayload: { paths: activePaths },
-          versionHistory: currentTeam.versionHistory,
-          createSnapshot: true
+          projectPayload: currentTeam.projectFiles
+            ? { ...(currentTeam.project || {}), name: currentTeam.project?.name || currentTeam.teamName, files: currentTeam.projectFiles }
+            : null,
+          createSnapshot
         };
 
         const res = await fetch(apiRoute, {
@@ -5786,6 +5992,7 @@
   }
 
   function drawField() {
+    updateBezierQuickBar();
     const cv = document.getElementById("teamFieldCanvas");
     if (!cv) return;
     const context = cv.getContext("2d");
@@ -6650,6 +6857,7 @@
           body: JSON.stringify({
             teamId: currentTeam.teamId,
             commentId: cmt.id,
+            email: currentUser?.email || "",
             resolved: isResolved
           })
         });
@@ -6685,6 +6893,7 @@
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               teamId: currentTeam.teamId,
+              email: currentUser?.email || "",
               commentId: cmt.id
             })
           });
@@ -6843,96 +7052,6 @@
   // --------------------------------------------------------------------------
   // C++ GENERATOR & ACTION BLOCKS FLOW
   // --------------------------------------------------------------------------
-  function generateLemLibCpp(paths, activeIdx = 0) {
-    const routine = (paths && paths[activeIdx]) || (paths && paths[0]) || { pose: { x: -60, y: -60, theta: 0 }, actions: [] };
-    const pose = routine.pose || { x: -60, y: -60, theta: 0 };
-    const actions = routine.actions || [];
-
-    let cpp = `// =========================================================================\n`;
-    cpp += `// VEX V5 LemLib Autonomous Routine: ${routine.name || 'Autonomous'}\n`;
-    cpp += `// Auto-generated by VEX Path Planner Team Studio\n`;
-    cpp += `// =========================================================================\n\n`;
-    cpp += `#include "main.h"\n\n`;
-    cpp += `void autonomous() {\n`;
-    cpp += `    // Set starting pose (Odometry Origin)\n`;
-    cpp += `    chassis.setPose(${(pose.x || 0).toFixed(1)}, ${(pose.y || 0).toFixed(1)}, ${(pose.theta || 0).toFixed(1)});\n\n`;
-
-    actions.forEach((act, idx) => {
-      if (act.comment) cpp += `    // Block #${idx + 1}: ${act.comment}\n`;
-      if (act.type === "moveToPoint") {
-        const timeout = act.timeout || 2000;
-        const maxSpd = act.maxSpeed !== undefined ? act.maxSpeed : 115;
-        cpp += `    chassis.moveToPoint(${(act.x || 0).toFixed(1)}, ${(act.y || 0).toFixed(1)}, ${timeout}, {.forwards = ${act.forwards !== false}, .maxSpeed = ${maxSpd}});\n`;
-      } else if (act.type === "moveToPose") {
-        const timeout = act.timeout || 2500;
-        const maxSpd = act.maxSpeed !== undefined ? act.maxSpeed : 115;
-        cpp += `    chassis.moveToPose(${(act.x || 0).toFixed(1)}, ${(act.y || 0).toFixed(1)}, ${(act.theta || 0).toFixed(1)}, {.forwards = ${act.forwards !== false}, .maxSpeed = ${maxSpd}});\n`;
-      } else if (act.type === "turnToPoint") {
-        const timeout = act.timeout || 1500;
-        const maxSpd = act.maxSpeed !== undefined ? act.maxSpeed : 115;
-        cpp += `    chassis.turnToPoint(${(act.x || 0).toFixed(1)}, ${(act.y || 0).toFixed(1)}, ${timeout}, {.forwards = ${act.forwards !== false}, .maxSpeed = ${maxSpd}});\n`;
-      } else if (act.type === "turnToHeading") {
-        const timeout = act.timeout || 1500;
-        cpp += `    chassis.turnToHeading(${(act.theta || act.heading || 0).toFixed(1)}, ${timeout});\n`;
-      } else if (act.type === "swingToHeading") {
-        const timeout = act.timeout || 1500;
-        const maxSpd = act.maxSpeed !== undefined ? act.maxSpeed : 115;
-        const side = act.driveSide === "RIGHT" ? "lemlib::DriveSide::RIGHT" : "lemlib::DriveSide::LEFT";
-        cpp += `    chassis.swingToHeading(${(act.theta || act.heading || 0).toFixed(1)}, ${side}, ${timeout}, {.maxSpeed = ${maxSpd}});\n`;
-      } else if (act.type === "ifElse" || act.type === "if_else") {
-        const cond = act.conditionExpr || "distance_sensor.get() < 100";
-        const thenC = act.thenCode || "// custom then action\n    intake.move(127);";
-        cpp += `    if (${cond}) {\n`;
-        thenC.split("\n").forEach(line => {
-          if (line.trim()) cpp += `        ${line.trim()}\n`;
-        });
-        if (act.hasElse) {
-          const elseC = act.elseCode || "// custom else action\n    intake.move(0);";
-          cpp += `    } else {\n`;
-          elseC.split("\n").forEach(line => {
-            if (line.trim()) cpp += `        ${line.trim()}\n`;
-          });
-        }
-        cpp += `    }\n`;
-      } else if (act.type === "loop") {
-        const loopT = act.loopType || "for";
-        const delayVal = act.delayMs !== undefined ? act.delayMs : 10;
-        const code = act.loopCode || "intake.move(127);";
-        if (loopT === "for") {
-          cpp += `    for (int i = 0; i < ${act.count || 3}; i++) {\n`;
-        } else if (loopT === "until") {
-          cpp += `    while (!(${act.conditionExpr || "distance_sensor.get() < 50"})) {\n`;
-        } else { // forever
-          cpp += `    while (true) {\n`;
-        }
-        code.split("\n").forEach(line => {
-          if (line.trim()) cpp += `        ${line.trim()}\n`;
-        });
-        cpp += `        pros::delay(${delayVal});\n`;
-        cpp += `    }\n`;
-      } else if (act.type === "delay" || act.type === "wait") {
-        cpp += `    pros::delay(${act.timeout || act.duration || 500});\n`;
-      } else if (act.type === "customCode") {
-        cpp += `    ${act.customCode || act.code || '// Custom motor/pneumatic action'}\n`;
-      } else if (act.type === "setPose") {
-        cpp += `    chassis.setPose(${(act.x || 0).toFixed(1)}, ${(act.y || 0).toFixed(1)}, ${(act.theta || 0).toFixed(1)});\n`;
-      } else {
-        cpp += `    chassis.${act.type}(${act.timeout || 2000});\n`;
-      }
-    });
-
-    cpp += `\n    chassis.waitUntilDone();\n`;
-    cpp += `}\n`;
-    return cpp;
-  }
-
-  function syncIdeAutonsFromBlocks() {
-    if (!currentTeam) return;
-    currentTeam.projectFiles = currentTeam.projectFiles || getDefaultProjectFiles(currentTeam);
-    currentTeam.projectFiles["autons.cpp"] = generateLemLibCpp(activePaths, activeRoutineIndex);
-    renderIdeFile();
-  }
-
   function renderActionBlocks() {
     const container = document.getElementById("actionsListContainer");
     const countBadge = document.getElementById("badgeActionsCount");
@@ -7800,6 +7919,7 @@
       try { box.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (_) {}
     }
 
+    showLoadedTeam = finalizeTeamLoaded;
     function finalizeTeamLoaded(teamObj, toastMsg) {
       currentTeam = teamObj;
       currentTeam.otpInfo = getTeamOtpInfo(currentTeam);
@@ -7838,7 +7958,7 @@
       btnSubmitCreate.onclick = async () => {
         try {
           const emailInput = document.getElementById("txtUserAccountEmail");
-          const emailVal = (emailInput && emailInput.value.trim()) || currentUser?.email || localStorage.getItem("lemlib_saved_google_email") || "teammate@example.com";
+          const emailVal = (emailInput && emailInput.value.trim()) || currentUser?.email || localStorage.getItem("lemlib_saved_google_email");
           if (!emailVal || !emailVal.includes("@")) {
             showCreateAlert("Please enter a valid Gmail address above.");
             if (emailInput) {
@@ -7858,7 +7978,7 @@
           localStorage.setItem("lemlib_saved_google_email", currentUser.email);
           localStorage.setItem("lemlib_saved_google_user", JSON.stringify(currentUser));
 
-          const name = document.getElementById("txtNewTeamName")?.value.trim() || "VEX High Stakes Team";
+          const name = document.getElementById("txtNewTeamName")?.value.trim() || "VEX Override Team";
           const vexNum = document.getElementById("txtNewVexNumber")?.value.trim() || "99999X";
           const role = document.getElementById("selNewRole")?.value || "Programmer";
           const selectedSource = document.querySelector('input[name="initProjectSource"]:checked')?.value || "template";
@@ -8128,7 +8248,7 @@
       btnSubmitJoin.onclick = async () => {
         try {
           const emailInput = document.getElementById("txtUserAccountEmail");
-          const emailVal = (emailInput && emailInput.value.trim()) || currentUser?.email || localStorage.getItem("lemlib_saved_google_email") || "teammate@example.com";
+          const emailVal = (emailInput && emailInput.value.trim()) || currentUser?.email || localStorage.getItem("lemlib_saved_google_email");
           if (!emailVal || !emailVal.includes("@")) {
             showJoinAlert("Please enter a valid Gmail address above.");
             if (emailInput) {
@@ -8343,12 +8463,8 @@
     }
 
     const toggleBezierTool = () => {
-      const banner = document.getElementById("bezierBanner");
-      const bar = document.getElementById("bezierQuickBar");
-      const isVisible = banner && banner.style.display !== "none";
-      if (banner) banner.style.display = isVisible ? "none" : "flex";
-      if (bar) bar.style.display = isVisible ? "none" : "flex";
-      showToast(isVisible ? "Exited Bezier Tool" : "🌊 Bezier Curve Tool Active! Drag curves on canvas.", "🌊");
+      setBezierTool(!bezierToolActive);
+      showToast(bezierToolActive ? "Curve tool on. Select a curve to bend it." : "Curve tool off.");
     };
 
     document.getElementById("btnToolBezier")?.addEventListener("click", toggleBezierTool);
@@ -8356,23 +8472,12 @@
 
     window.addEventListener("keydown", (e) => {
       if (e.key === "b" || e.key === "B") {
-        if (document.activeElement?.tagName !== "INPUT" && document.activeElement?.tagName !== "TEXTAREA") {
+        const el = document.activeElement;
+        const typing = el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable);
+        if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
           toggleBezierTool();
         }
       }
-    });
-
-    document.getElementById("btnScoringBeta")?.addEventListener("click", () => {
-      const score = calculateAutonScore();
-      showToast(`🎯 High Stakes Score: ${score.points} pts (${score.pins} Pins, ${score.toggles} Toggles)`, "🏆");
-    });
-
-    document.getElementById("btnHudCollisionModal")?.addEventListener("click", () => {
-      showToast("🛡️ Collision Detection: Field perimeter and loaders clear!", "✅");
-    });
-
-    document.getElementById("btnToggleDebug")?.addEventListener("click", () => {
-      showToast("🐞 Live Telemetry & Inspector Active!", "🔍");
     });
 
     // V5 Brain USB CDC Web Serial Connect & Upload
@@ -9148,6 +9253,7 @@
 
     // 13. Team Settings & Exit Team Challenge Modal
     let currentExitChallengeCode = "";
+    openExitTeamDialog = openExitTeamChallengeModal;
 
     function openExitTeamChallengeModal() {
       if (!currentTeam) return;
@@ -9954,6 +10060,9 @@
     wireScoringModal();
     wireCollisionModal();
     wireDebugPanel();
+    wireStepDebugger();
+    wireTeamFileControls();
+    wireBezierQuickBar();
     wireEvents();
     drawField();
     requestAnimationFrame(() => drawField());

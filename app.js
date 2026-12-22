@@ -429,7 +429,7 @@
       a = defaultAction(type);
       if (!a) return null;
       const poses = computePoses();
-      const last = poses[poses.length - 1] || { x: (typeof start !== "undefined" && start ? start.x : pose.x), y: (typeof start !== "undefined" && start ? start.y : pose.y), theta: (typeof start !== "undefined" && start ? start.theta : pose.theta) };
+      const last = poses[poses.length - 1] || { x: pose.x, y: pose.y, theta: pose.theta };
       if (needsPoint(type) || isMove(type)) {
         a.x = Number((last.x + 12).toFixed(1));
         a.y = Number(last.y.toFixed(1));
@@ -894,6 +894,7 @@
 
 
   let simRunning = false;
+  let debugStepPose = null; // robot preview while stepping through the debugger
   let simPath = [];
   let simSegments = [];
   let simIdx = 0;
@@ -2981,6 +2982,9 @@
   }
 
   function undo() {
+    // An edit made in the last 300ms may still be waiting to be recorded.
+    clearTimeout(historyPushTimer);
+    pushHistory("auto");
     if (undoStack.length <= 1) return;
     const current = undoStack.pop();
     redoStack.push(current);
@@ -3013,6 +3017,7 @@
       ap.actions = actions;
     }
     isSimPathDirty = true;
+    debugStepPose = null;
     saveStatus.textContent = "Unsaved...";
     saveStatus.className = "save-status dirty";
     clearTimeout(saveTimer);
@@ -3133,6 +3138,7 @@
       paths,
       activePathId,
       bot,
+      conditions,
       exportedAt: new Date().toISOString(),
     };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
@@ -3176,7 +3182,9 @@
           throw new Error("Invalid .vpath");
         }
         if (data.bot) bot = { ...bot, ...data.bot };
+        if (Array.isArray(data.conditions)) conditions = data.conditions;
         bot.library = normalizeLibraryId(data.bot?.library || data.library || "lemlib");
+        if (!paths.some((p) => p.id === activePathId)) activePathId = paths[0].id;
         bindActive();
         selectedId = null;
         syncPathSelect();
@@ -4266,6 +4274,10 @@
       } catch (_) {}
     }
 
+    if (!simRunning && debugStepPose) {
+      drawRobot(debugStepPose.x, debugStepPose.y, debugStepPose.theta, "#38bdf8", 1, true);
+    }
+
     // High-precision pointer reticle & alignment guidelines on field
     if (hoverPointer && hoverPointer.active) {
       const pPt = fieldToCanvas(hoverPointer.x, hoverPointer.y);
@@ -4836,6 +4848,11 @@
       </div>
     `;
   }
+
+  // project-manager.js and tutorial.js call these from outside this closure.
+  window.showToast = showToast;
+  window.updateProjectBanner = updateProjectBanner;
+  window.loadProjectAutonsIntoPlanner = loadProjectAutonsIntoPlanner;
 
   let toastTimer = null;
   function showToast(message) {
@@ -7757,6 +7774,7 @@
     }
     buildSimPath();
     simRunning = true;
+    debugStepPose = null;
     simIdx = 0;
     if (typeof ScoringEngine !== "undefined" && ScoringEngine.getIsEnabled()) {
       ScoringEngine.resetFieldElements();
@@ -9245,56 +9263,12 @@
   let openHelp = () => {};
   let closeHelp = () => {};
 
+  // Every other shortcut lives in initGlobalShortcuts().
   window.addEventListener("keydown", (e) => {
-    const tag = (e.target && e.target.tagName) || "";
-    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
-      // allow undo in inputs only with extra care — skip when typing
-      return;
-    }
-
-    if (e.key === "Escape") {
-      const help = document.getElementById("helpModal");
-      if (help && !help.hidden) {
-        closeHelp();
-        return;
-      }
-      closeClearModal();
-      return;
-    }
-
-    if (isShortcutMatch(e, customShortcuts.bezierTool)) {
-      e.preventDefault();
-      setBezierTool(!bezierToolActive);
-      return;
-    }
-
-    if (isShortcutMatch(e, customShortcuts.openHelp) || ((e.key === "?" || e.key === "h" || e.key === "H") && !e.ctrlKey && !e.metaKey && !e.altKey)) {
-      e.preventDefault();
-      openHelp();
-      return;
-    }
-
-    if (isShortcutMatch(e, customShortcuts.toggleSim)) {
-      e.preventDefault();
-      if (simRunning) stopSim();
-      else startSim();
-      return;
-    }
-
-    const mod = e.metaKey || e.ctrlKey;
-    if (!mod) return;
-    const key = e.key.toLowerCase();
-    if (key === "z" && !e.shiftKey) {
-      e.preventDefault();
-      undo();
-    } else if (key === "z" && e.shiftKey) {
-      e.preventDefault();
-      redo();
-    } else if (key === "y" && !e.metaKey) {
-      // Ctrl+Y redo (Windows)
-      e.preventDefault();
-      redo();
-    }
+    if (e.key !== "Escape") return;
+    const help = document.getElementById("helpModal");
+    if (help && !help.hidden) closeHelp();
+    else closeClearModal();
   });
 
   window.addEventListener("mouseup", () => {
@@ -10118,8 +10092,8 @@
           const varName = chip.dataset.var;
           const varVal = chip.dataset.val === "true";
           const varDesc = chip.dataset.desc || "";
-          const inputName = document.getElementById("newCondNameInput");
-          const inputDesc = document.getElementById("newCondDescInput");
+          const inputName = document.getElementById("newCondName");
+          const inputDesc = document.getElementById("newCondDesc");
           if (inputName) inputName.value = varName;
           if (inputDesc) inputDesc.value = varDesc;
           newCondInitialVal = varVal;
@@ -10139,8 +10113,8 @@
 
     // Add New Condition Button
     const btnAdd = document.getElementById("btnAddNewCondition");
-    const inputName = document.getElementById("newCondNameInput");
-    const inputDesc = document.getElementById("newCondDescInput");
+    const inputName = document.getElementById("newCondName");
+    const inputDesc = document.getElementById("newCondDesc");
 
     if (btnAdd) {
       btnAdd.onclick = () => {
@@ -10355,17 +10329,6 @@
       navBrain.onclick = (e) => {
         e.preventDefault();
         const modal = document.getElementById("brainModal");
-        if (modal) {
-          modal.hidden = false;
-          modal.classList.add("open");
-        }
-      };
-    }
-
-    const btnOpenPidBot = document.getElementById("btnOpenPidFromBot");
-    if (btnOpenPidBot) {
-      btnOpenPidBot.onclick = () => {
-        const modal = document.getElementById("pidModal");
         if (modal) {
           modal.hidden = false;
           modal.classList.add("open");
@@ -11867,7 +11830,7 @@
     const titleEl = document.getElementById("flowchartModalTitle");
     const bodyEl = document.getElementById("flowchartModalBody");
     if (!modal || !bodyEl) return;
-    const curPath = paths[activePathIndex];
+    const curPath = activePath();
     const pathName = curPath ? curPath.name : "Active Routine";
     if (titleEl) {
       titleEl.textContent = `⚡ Seamless Flowchart · ${pathName}`;
@@ -12134,7 +12097,7 @@
     }
 
     if (btnOpenHead) btnOpenHead.onclick = openModal;
-    if (btnOpenSide) btnOpenSide.onclick = openModal;
+    if (btnOpenSide) btnOpenSide.onclick = (e) => { e.preventDefault(); openModal(); };
     if (btnClose) btnClose.onclick = closeModal;
     if (btnCancel) btnCancel.onclick = closeModal;
     if (btnApply) btnApply.onclick = applyTranslation;
@@ -13368,7 +13331,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
   function wireAllianceMirrorModal() {
     const modal = document.getElementById("allianceMirrorModal");
     const btnOpenMirrorHeader = document.getElementById("btnToolsAllianceMirror");
-    const btnOpenMirrorRoutine = document.getElementById("btnPathMirror");
+    const btnOpenMirrorRoutine = document.getElementById("btnOpenAllianceMirror");
     const btnClose = document.getElementById("allianceMirrorClose");
     const btnCancel = document.getElementById("allianceMirrorCancelBtn");
     const btnExecute = document.getElementById("btnExecuteMirror");
@@ -14797,9 +14760,9 @@ lemlib::ControllerSettings ${currentMode}_controller(
 
   function generateCollisionPdfReport() {
     const report = evaluateRoutineCollisions();
-    const curPath = typeof activePath === "function" ? activePath() : null;
-    const routineName = (curPath && curPath.name) ? curPath.name : ((autonSlots && autonSlots[activeSlotIndex] && autonSlots[activeSlotIndex].name) ? autonSlots[activeSlotIndex].name : "Autonomous Routine");
-    const slotNum = (typeof activeSlotIndex !== "undefined" ? activeSlotIndex : 0) + 1;
+    const curPath = activePath();
+    const routineName = curPath?.name || "Autonomous Routine";
+    const slotNum = Math.max(0, paths.indexOf(curPath)) + 1;
     const dateStr = new Date().toLocaleString();
     const bufVal = collisionConfig.safetyBuffer || 0;
 
@@ -15351,9 +15314,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
   }
 
   function setSimSpeed(sp) {
-    simSpeed = sp;
-    const speedEl = document.getElementById("simSpeedVal");
-    if (speedEl) speedEl.textContent = `${sp.toFixed(1)}x`;
+    setSimSpeedValue(sp);
     showToast(`⚡ Simulation speed set to ${sp.toFixed(1)}x`);
   }
 
@@ -15382,6 +15343,20 @@ lemlib::ControllerSettings ${currentMode}_controller(
       modal.hidden = true;
       modal.classList.remove("open");
     }
+  }
+
+  // Each modal prepares its own contents when opened, so go through its opener.
+  function openModalById(id) {
+    const openers = {
+      allianceMirrorModal: "btnToolsAllianceMirror",
+      drivePhysicsModal: "btnToolsDrivePhysics",
+      flowchartModal: "btnOpenRoutineFlowchart",
+      cppTranslateModal: "btnCppTranslatorSide",
+      pidModal: "btnPidTuner",
+      videoExportModal: "btnExportVideo",
+    };
+    if (id === "helpModal") openHelp();
+    else document.getElementById(openers[id])?.click();
   }
 
   function renderCommandPaletteList() {
@@ -15416,7 +15391,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
       { id: "nav_brain_usb", cat: "🗺️ Navigation & Tabs", title: "Open VEX V5 Brain USB Telemetry", desc: "Live terminal and serial communication with V5 Brain", keywords: "brain usb serial telemetry connect", action: () => { const btn = document.getElementById("navModeBrain"); if (btn) btn.click(); } },
 
       // Category 3: Simulation
-      { id: "sim_toggle", cat: "▶️ Simulation", title: "Run / Pause Simulation", desc: "Play or pause 2D field kinematics simulation", shortcut: "Ctrl+Space", keywords: "run pause play stop simulation sim", action: () => { if (simRunning) stopSim(); else startSim(); } },
+      { id: "sim_toggle", cat: "▶️ Simulation", title: "Run / Pause Simulation", desc: "Play or pause 2D field kinematics simulation", shortcut: formatShortcutKey(customShortcuts.toggleSim), keywords: "run pause play stop simulation sim", action: () => { if (simRunning) stopSim(); else startSim(); } },
       { id: "sim_reset", cat: "▶️ Simulation", title: "Reset Simulation Rewind", desc: "Stop simulation and return robot to start pose", keywords: "reset rewind stop start sim", action: () => stopSim() },
       { id: "sim_sp_1x", cat: "▶️ Simulation", title: "Set Speed 1.0x (Normal Time)", desc: "Real-time 1:1 playback speed", keywords: "speed 1x normal time", action: () => setSimSpeed(1.0) },
       { id: "sim_sp_2x", cat: "▶️ Simulation", title: "Set Speed 2.0x (Fast Forward)", desc: "Double speed playback for fast review", keywords: "speed 2x fast forward", action: () => setSimSpeed(2.0) },
@@ -15424,8 +15399,8 @@ lemlib::ControllerSettings ${currentMode}_controller(
 
       // Category 4: Tools & Engineering Modals
       { id: "tool_shortcuts", cat: "⚙️ Tools & Utilities", title: "Customize Keyboard Shortcuts & Hotkeys", desc: "Configure custom keys for Bezier curve tool (B), simulation, and blocks", keywords: "keyboard shortcut hotkey key bindings customize bezier", action: () => openShortcutsModal() },
-      { id: "tool_mirror", cat: "⚙️ Tools & Utilities", title: "Open Alliance Routine Mirror", desc: "Transform routine across X-axis, Y-axis, or 180° rotation", shortcut: "Ctrl+Shift+M", keywords: "mirror alliance invert flip red blue rot180", action: () => openModalById("allianceMirrorModal") },
-      { id: "tool_physics", cat: "⚙️ Tools & Utilities", title: "Open Real-Time Drive Physics Dyno", desc: "Inspect motor torque, traction limit, G-forces & 15s clock", shortcut: "Ctrl+Shift+P", keywords: "physics dyno traction gforce voltage battery clock", action: () => openModalById("drivePhysicsModal") },
+      { id: "tool_mirror", cat: "⚙️ Tools & Utilities", title: "Open Alliance Routine Mirror", desc: "Transform routine across X-axis, Y-axis, or 180° rotation", shortcut: formatShortcutKey(customShortcuts.allianceMirror), keywords: "mirror alliance invert flip red blue rot180", action: () => openModalById("allianceMirrorModal") },
+      { id: "tool_physics", cat: "⚙️ Tools & Utilities", title: "Open Real-Time Drive Physics Dyno", desc: "Inspect motor torque, traction limit, G-forces & 15s clock", shortcut: formatShortcutKey(customShortcuts.drivePhysics), keywords: "physics dyno traction gforce voltage battery clock", action: () => openModalById("drivePhysicsModal") },
       { id: "tool_flowchart", cat: "⚙️ Tools & Utilities", title: "Open Interactive Routine Flowchart", desc: "View full routine visual diagram", keywords: "flowchart diagram visual tree graph", action: () => openModalById("flowchartModal") },
       { id: "tool_cpp_import", cat: "⚙️ Tools & Utilities", title: "Open C++ Code Translator", desc: "Parse and convert raw C++ auton code into Scratch blocks", keywords: "translator import cpp convert parse blocks", action: () => openModalById("cppTranslateModal") },
       { id: "tool_pid_tuner", cat: "⚙️ Tools & Utilities", title: "Open PID Gain Visualizer", desc: "Interactive step response graph and PID tuner", keywords: "pid gain tuner lateral angular step graph", action: () => openModalById("pidModal") },
@@ -15434,11 +15409,11 @@ lemlib::ControllerSettings ${currentMode}_controller(
 
       // Category 5: Routine File Operations
       { id: "file_new", cat: "📁 Routine Operations", title: "New Autonomous Routine", desc: "Create a blank routine in active project", keywords: "new routine path auton create", action: () => addPath() },
-      { id: "file_duplicate", cat: "📁 Routine Operations", title: "Duplicate Selected Block / Routine", desc: "Duplicate active block (or entire routine if none selected)", shortcut: "Ctrl+D", keywords: "duplicate copy clone block routine", action: () => { if (selectedId) duplicateActionById(selectedId); else duplicateActivePath(); } },
+      { id: "file_duplicate", cat: "📁 Routine Operations", title: "Duplicate Selected Block / Routine", desc: "Duplicate active block (or entire routine if none selected)", shortcut: formatShortcutKey(customShortcuts.duplicateAction), keywords: "duplicate copy clone block routine", action: () => { if (selectedId) duplicateActionById(selectedId); else duplicateActivePath(); } },
       { id: "file_rename", cat: "📁 Routine Operations", title: "Rename Active Routine", desc: "Change active routine display name", keywords: "rename name title routine", action: () => renameActivePath() },
-      { id: "file_delete_block", cat: "📁 Routine Operations", title: "Delete Selected Block", desc: "Remove currently selected block card", shortcut: "Delete", keywords: "delete remove trash block card", action: () => { if (selectedId) openDeleteBlockModal(selectedId); else showToast("Select a block first to delete"); } },
-      { id: "file_undo", cat: "📁 Routine Operations", title: "Undo Last Edit", desc: "Revert last change to routine or bot settings", shortcut: "Ctrl+Z", keywords: "undo revert back history", action: () => undo() },
-      { id: "file_redo", cat: "📁 Routine Operations", title: "Redo Edit", desc: "Reapply previously undone change", shortcut: "Ctrl+Shift+Z", keywords: "redo reapply forward history", action: () => redo() },
+      { id: "file_delete_block", cat: "📁 Routine Operations", title: "Delete Selected Block", desc: "Remove currently selected block card", shortcut: formatShortcutKey(customShortcuts.deleteAction), keywords: "delete remove trash block card", action: () => { if (selectedId) openDeleteBlockModal(selectedId); else showToast("Select a block first to delete"); } },
+      { id: "file_undo", cat: "📁 Routine Operations", title: "Undo Last Edit", desc: "Revert last change to routine or bot settings", shortcut: formatShortcutKey(customShortcuts.undo), keywords: "undo revert back history", action: () => undo() },
+      { id: "file_redo", cat: "📁 Routine Operations", title: "Redo Edit", desc: "Reapply previously undone change", shortcut: formatShortcutKey(customShortcuts.redo), keywords: "redo reapply forward history", action: () => redo() },
     ];
 
     cmdPaletteFilteredList = COMMAND_PALETTE_ITEMS.filter((item) => {
@@ -15909,7 +15884,6 @@ lemlib::ControllerSettings ${currentMode}_controller(
       if (isShortcutMatch(e, customShortcuts.allianceMirror)) {
         e.preventDefault();
         openModalById("allianceMirrorModal");
-        if (typeof updateAllianceMirrorPreview === "function") updateAllianceMirrorPreview();
         return;
       }
 
@@ -15917,7 +15891,6 @@ lemlib::ControllerSettings ${currentMode}_controller(
       if (isShortcutMatch(e, customShortcuts.drivePhysics)) {
         e.preventDefault();
         openModalById("drivePhysicsModal");
-        if (typeof updateDrivePhysicsDyno === "function") updateDrivePhysicsDyno();
         return;
       }
 
@@ -15937,6 +15910,9 @@ lemlib::ControllerSettings ${currentMode}_controller(
 
       // Do NOT execute single-key shortcuts when typing in input/textarea/select
       if (isInput) return;
+
+      // Nor reach through an open dialog to edit the routine behind it
+      if (document.querySelector(".modal:not([hidden])")) return;
 
       // Bezier Tool
       if (isShortcutMatch(e, customShortcuts.bezierTool)) {
@@ -16810,11 +16786,11 @@ lemlib::ControllerSettings ${currentMode}_controller(
         if (window.ProjectManager.project?.lastAutonEditor !== "ide" && !window.ProjectManager.project?.rawCppPreserved) {
           syncPlannerIntoProjectManager();
         }
-        const res = window.ProjectManager.compileProject();
+        const res = window.ProjectManager.checkProject();
         if (res.success) {
-          showToast(`⚡ Project compiled clean in ${res.elapsed}s (pros make)`);
+          showToast("No errors found.");
         } else {
-          showToast(`❌ Compile failed: ${res.errors.length} error(s). See Debugger.`, 4000);
+          showToast(`${res.errors.length} error${res.errors.length === 1 ? "" : "s"} found. See Diagnostics.`);
         }
         // Open debug panel on diagnostics
         const debugPanel = document.getElementById("debugSidePanel");
@@ -17279,7 +17255,11 @@ lemlib::ControllerSettings ${currentMode}_controller(
       }
 
       // Update robot preview on canvas to current step pose
-      robotSimPose = { ...curPose };
+      debugStepPose = { ...curPose };
+      if (stepTime) {
+        const elapsedMs = simSegments.slice(0, debugStepIdx).reduce((sum, s) => sum + (s?.duration || 0), 0);
+        stepTime.textContent = `${elapsedMs.toFixed(2)} s`;
+      }
       draw();
 
       if (debugStepIdx > 0 && actions[debugStepIdx - 1]) {
@@ -17432,16 +17412,10 @@ lemlib::ControllerSettings ${currentMode}_controller(
         return false;
       }
       const slot = parseInt(slotPicker?.value || "1", 10);
-      const activePath = getActive();
-      const routineName = activePath?.name ? activePath.name.replace(/\s+/g, "_") : "Override_Auton";
+      const routineName = sanitizeIdent(activePath()?.name || "Override_Auton");
 
-      // Ensure latest path waypoints & generated C++ code are synced to ProjectManager before flashing
-      try {
-        if (typeof buildGeneratedCpp === "function" && window.ProjectManager && typeof window.ProjectManager.syncAutonomousFromPlanner === "function") {
-          const cpp = buildGeneratedCpp();
-          window.ProjectManager.syncAutonomousFromPlanner(cpp, routineName);
-        }
-      } catch (_) {}
+      // Flash what is on screen: write the current blocks into src/autons.cpp first
+      saveLocal(true);
 
       try {
         if (uploadProgressWrap) uploadProgressWrap.style.display = "block";

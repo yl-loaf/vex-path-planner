@@ -212,7 +212,7 @@
 
     const options = Array.isArray(invite.options) && invite.options.length === 3
       ? invite.options
-      : [invite.correctHex || "A4B1C2", "8D39FE", "5E04BA"];
+      : [];
 
     if (grid) {
       grid.innerHTML = "";
@@ -420,7 +420,7 @@
     document.getElementById("lblBannerTeamName").textContent = currentTeam.teamName || "VEX Team Workspace";
     document.getElementById("lblBannerTeamCode").textContent = currentTeam.teamCode || "---";
 
-    const otp = (currentTeam.otpInfo && currentTeam.otpInfo.code) ? currentTeam.otpInfo.code : "AUTH01";
+    const otp = currentTeam.otpInfo?.otp || "------";
     document.getElementById("lblBannerTeamOtp").textContent = otp;
     document.getElementById("lblBannerMemberCount").textContent = String((currentTeam.members || []).length);
 

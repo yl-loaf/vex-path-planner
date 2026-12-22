@@ -1779,7 +1779,7 @@ mogoClamp.<span class="code-fn">set_value</span>(<span class="code-kw">true</spa
             navigator.clipboard.writeText(textToCopy).then(() => {
               showToast("✓ Copied code to clipboard!");
             }).catch(() => {
-              showToast("✓ Copied!");
+              showToast("Couldn't copy. Select the code and copy it manually.");
             });
           }
         });
@@ -1847,6 +1847,8 @@ mogoClamp.<span class="code-fn">set_value</span>(<span class="code-kw">true</spa
           if (calcOutputCode) {
             navigator.clipboard.writeText(calcOutputCode.textContent).then(() => {
               showToast("✓ Copied C++ command to clipboard!");
+            }).catch(() => {
+              showToast("Couldn't copy. Select the code and copy it manually.");
             });
           }
         });

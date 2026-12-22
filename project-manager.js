@@ -1224,18 +1224,6 @@ int main() {
       this.exportProjectJson();
     }
 
-    exportProjectJson() {
-      if (!this.project) return;
-      const json = JSON.stringify(this.project, null, 2);
-      const blob = new Blob([json], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${this.project.name || "Override_LemLib_Project"}_backup.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-    }
-
     getProjectSizeBytes() {
       if (!this.project) return 0;
       let bytes = 0;
@@ -4160,9 +4148,10 @@ lemlib::Chassis chassis(drivetrain, lateral_controller, angular_controller, sens
     }
 
     // -------------------------------------------------------------
-    // Multi-File Project Compiler Engine (Emulates `pros make` / VEXcode build)
+    // Static checks across every project file. This is not a compiler: building needs the
+    // ARM toolchain (`pros make` or VEXcode) on the user's computer.
     // -------------------------------------------------------------
-    compileProject() {
+    checkProject() {
       const startTime = performance.now();
       const files = this.project?.files || {};
       const fileNames = Object.keys(files);
@@ -4179,10 +4168,8 @@ lemlib::Chassis chassis(drivetrain, lateral_controller, angular_controller, sens
       const errors = [];
       const warnings = [];
 
-      logs.push(isVexcode ? ">> vexcom / arm-none-eabi-g++ make" : ">> pros make");
-      logs.push(`Compiling ${toolchainBanner} project for VEX V5 (ARM Cortex-A9 Neon)...`);
-      logs.push(`Project Name: ${this.project?.name || "VEX_Bot"} | Toolchain: ${toolchainBanner}`);
-      logs.push("----------------------------------------------------------------------");
+      logs.push(`Checking ${this.project?.name || "project"} (${toolchainBanner})`);
+      logs.push("");
 
       // Verify essential headers and source files
       const hasHeaders = files["include/main.h"] || files["include/vex.h"] || Object.keys(files).some(f => f.endsWith(".h") || f.endsWith(".hpp"));
@@ -4245,7 +4232,7 @@ lemlib::Chassis chassis(drivetrain, lateral_controller, angular_controller, sens
 
       projectFilesToScan.forEach(fileName => {
         const content = files[fileName];
-        logs.push(`CXX ${fileName}`);
+        logs.push(`  ${fileName}`);
         if (!content || typeof content !== "string") return;
 
         const diag = this.analyzeCodeDiagnostics(fileName, content, declaredSymbols);
@@ -4253,10 +4240,7 @@ lemlib::Chassis chassis(drivetrain, lateral_controller, angular_controller, sens
         warnings.push(...diag.warnings);
       });
 
-      // Link step
-      logs.push("LINK bin/cold.package.elf");
-      logs.push("STRIP bin/hot.package.bin (Dynamic user payload)");
-      logs.push("Creating VEXos Monolithic Package bundle...");
+      logs.push("");
 
       // Append detailed compiler diagnostics into build output logs (GCC/Clang format)
       if (errors.length > 0) {
@@ -4271,41 +4255,23 @@ lemlib::Chassis chassis(drivetrain, lateral_controller, angular_controller, sens
       }
 
       const success = errors.length === 0;
-      const elapsed = ((performance.now() - startTime) / 1000 + 0.35).toFixed(2);
+      const elapsed = ((performance.now() - startTime) / 1000).toFixed(2);
+      const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-      // Memory footprint emulation
-      const textBytes = 142580 + (cppFiles.length * 4200);
-      const dataBytes = 4120;
-      const bssBytes = 28400;
-      const totalFlash = textBytes + dataBytes;
-      const totalRam = dataBytes + bssBytes;
-
-      const flashMax = 32 * 1024 * 1024; // 32MB
-      const ramMax = 32 * 1024 * 1024; // 32MB
-
-      logs.push("----------------------------------------------------------------------");
+      if (errors.length || warnings.length) logs.push("");
+      logs.push(success
+        ? `No errors found in ${plural(projectFilesToScan.length, "file")} (${plural(warnings.length, "warning")}).`
+        : `${plural(errors.length, "error")}, ${plural(warnings.length, "warning")}.`);
       if (success) {
-        logs.push(`✅ BUILD SUCCEEDED in ${elapsed}s`);
-        logs.push(`Flash (ROM): ${(totalFlash / 1024).toFixed(1)} KB / 32 MB (${((totalFlash / flashMax) * 100).toFixed(2)}%)`);
-        logs.push(`RAM (BSS/Data): ${(totalRam / 1024).toFixed(1)} KB / 32 MB (${((totalRam / ramMax) * 100).toFixed(2)}%)`);
-        logs.push(`Ready for upload to VEX V5 Brain (Slot 1–8).`);
-      } else {
-        logs.push(`❌ BUILD FAILED: ${errors.length} error(s), ${warnings.length} warning(s)`);
+        logs.push("");
+        logs.push("This is a syntax and symbol check, not a build. To run on a robot:");
+        logs.push(isVexcode
+          ? "  1. Export the project and build it in VEXcode"
+          : "  1. Export the project and run `pros make`");
+        logs.push("  2. Attach the .bin from its bin/ folder in the Brain window, then Upload");
       }
 
-      return {
-        success,
-        elapsed,
-        logs: logs.join("\n"),
-        errors,
-        warnings,
-        stats: {
-          flashBytes: totalFlash,
-          ramBytes: totalRam,
-          flashPct: (totalFlash / flashMax) * 100,
-          ramPct: (totalRam / ramMax) * 100,
-        }
-      };
+      return { success, elapsed, logs: logs.join("\n"), errors, warnings };
     }
 
     async compressFiles(filesObj) {
