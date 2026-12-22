@@ -1848,6 +1848,9 @@
       };
     }
 
+    // The planner writes its condition flags above the routine; they aren't steps.
+    rawCode = rawCode.replace(/^\/\/ Autonomous Sensor & Strategy Condition Flags\r?\n(?:bool .*(?:\r?\n|$))*/m, "");
+
     const log = [];
     let routineName = "Imported Auton";
     log.push(`Parser library mode: ${LIBRARIES[detectedLibrary]?.name || detectedLibrary}`);
@@ -3058,6 +3061,18 @@
         actions.push(act);
         log.push(`Parsed sync point: chassis.waitUntilDone()`);
         continue;
+      }
+
+      // A delay on its own is a Wait block; inside a run of subsystem code it stays with that code.
+      if (pendingCustomLines.length === 0 && /^(?:pros::(?:c::)?)?delay\s*\(|^(?:vex::)?(?:wait|task::sleep|this_thread::sleep_for)\s*\(/i.test(line)) {
+        const act = parseStatementToAction(line.replace(/\s*;\s*$/, ""), defaultMaxSpeed, defaultMinSpeed, recursionDepth + 1, visitedFns, customFnsMap);
+        if (act && act.type === "wait") {
+          act.label = inlineComment || pendingComments.join(" · ").trim();
+          pendingComments = [];
+          actions.push(act);
+          log.push(`Parsed delay: ${act.delayMs}ms`);
+          continue;
+        }
       }
 
       // Non-motion line: Subsystem / pros::delay / wait(ms, msec) / pros::Task / Custom C++

@@ -361,6 +361,23 @@
   // --------------------------------------------------------------------------
   // ADMIN ACCESS CHECK & GATE ENFORCEMENT
   // --------------------------------------------------------------------------
+  // Returns null on a static host, where there is no server to ask.
+  async function postApi(path, body) {
+    const route = resolveApiUrl(path);
+    if (!route) return null;
+    try {
+      const res = await fetch(route, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      return { ok: res.ok, data, error: data.error || `Server returned ${res.status}` };
+    } catch (_) {
+      return { ok: false, data: null, error: "Couldn't reach the server." };
+    }
+  }
+
   function checkAdminAccess() {
     const gate = document.getElementById("adminAccessDeniedGate");
     const content = document.getElementById("adminMainContent");
@@ -758,6 +775,30 @@
   // --------------------------------------------------------------------------
   // CREATE 6-DIGIT HEX INVITE
   // --------------------------------------------------------------------------
+  function makeLocalInvite(targetEmail) {
+    const correctHex = generate6DigitHex();
+    let fake1 = generate6DigitHex();
+    while (fake1 === correctHex) fake1 = generate6DigitHex();
+    let fake2 = generate6DigitHex();
+    while (fake2 === correctHex || fake2 === fake1) fake2 = generate6DigitHex();
+
+    const options = [correctHex, fake1, fake2].sort(() => Math.random() - 0.5);
+
+    return {
+      id: "inv_" + Date.now().toString(36) + "_" + Math.random().toString(36).substring(2, 6),
+      teamId: currentTeam.teamId,
+      teamName: currentTeam.teamName,
+      teamCode: currentTeam.teamCode,
+      correctHex,
+      options,
+      targetEmail,
+      invitedBy: currentUser.displayName || currentUser.email.split("@")[0],
+      invitedByEmail: currentUser.email,
+      status: "pending",
+      createdAt: Date.now()
+    };
+  }
+
   async function executeCreateHexInvite() {
     if (!currentTeam || !currentUser) {
       alert("Please ensure you are signed in and an active team is loaded.");
@@ -781,27 +822,15 @@
       return;
     }
 
-    const correctHex = generate6DigitHex();
-    let fake1 = generate6DigitHex();
-    while (fake1 === correctHex) fake1 = generate6DigitHex();
-    let fake2 = generate6DigitHex();
-    while (fake2 === correctHex || fake2 === fake1) fake2 = generate6DigitHex();
+    // The server issues and later verifies the code, so ask it first.
+    const created = await postApi("/api/team/invite/create", { teamId: currentTeam.teamId, email: currentUser.email, targetEmail });
+    if (created && !created.ok) {
+      alert(created.error);
+      return;
+    }
 
-    const options = [correctHex, fake1, fake2].sort(() => Math.random() - 0.5);
-
-    const invite = {
-      id: "inv_" + Date.now().toString(36) + "_" + Math.random().toString(36).substring(2, 6),
-      teamId: currentTeam.teamId,
-      teamName: currentTeam.teamName,
-      teamCode: currentTeam.teamCode,
-      correctHex,
-      options,
-      targetEmail,
-      invitedBy: currentUser.displayName || currentUser.email.split("@")[0],
-      invitedByEmail: currentUser.email,
-      status: "pending",
-      createdAt: Date.now()
-    };
+    const invite = created ? created.data.invite : makeLocalInvite(targetEmail);
+    const correctHex = invite.correctHex;
 
     // Store in currentTeam
     if (!currentTeam.invites) currentTeam.invites = [];
@@ -818,20 +847,6 @@
       }
     } catch (e) {
       console.warn("[AdminDashboard] Firestore invite write notice:", e);
-    }
-
-    // Also call server API
-    const apiRoute = resolveApiUrl("/api/team/invite/create");
-    if (apiRoute) {
-      fetch(apiRoute, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          teamId: currentTeam.teamId,
-          email: currentUser.email,
-          targetEmail
-        })
-      }).catch(() => {});
     }
 
     await fsSaveTeamDoc(currentTeam);
@@ -871,19 +886,15 @@
 
     currentTeam.updatedAt = Date.now();
 
-    // Server update
-    const apiRoute = resolveApiUrl("/api/team/settings");
-    if (apiRoute) {
-      fetch(apiRoute, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          teamId: currentTeam.teamId,
-          email: currentUser.email,
-          members: currentTeam.members,
-          teamName: currentTeam.teamName
-        })
-      }).catch(() => {});
+    const saved = await postApi("/api/team/settings", {
+      teamId: currentTeam.teamId,
+      email: currentUser.email,
+      members: currentTeam.members,
+      teamName: currentTeam.teamName
+    });
+    if (saved && !saved.ok) {
+      alert(`Permissions weren't saved. ${saved.error}`);
+      return;
     }
 
     await fsSaveTeamDoc(currentTeam);
@@ -955,7 +966,7 @@
     }
   }
 
-  function loadInitialTeam() {
+  async function loadInitialTeam() {
     if (!currentUser) {
       try {
         const savedEmail = localStorage.getItem("lemlib_saved_google_email");
@@ -974,9 +985,17 @@
       } catch (_) {}
     }
 
-    // Read from localStorage
+    // The server's copy is current; the cached one covers static hosting.
+    const route = currentUser && resolveApiUrl(`/api/team/my-team?email=${encodeURIComponent(currentUser.email)}`);
+    if (route) {
+      try {
+        const data = await (await fetch(route)).json();
+        if (data.hasTeam && data.team) currentTeam = data.team;
+      } catch (_) {}
+    }
+
     try {
-      const raw = localStorage.getItem("lemlib_active_team");
+      const raw = !currentTeam && localStorage.getItem("lemlib_active_team");
       if (raw) {
         currentTeam = JSON.parse(raw);
         if (currentTeam && currentTeam.teamId) {

@@ -3466,27 +3466,24 @@
           return;
         }
 
-        const correctHex = generate6DigitHex();
-        let fake1 = generate6DigitHex();
-        while (fake1 === correctHex) fake1 = generate6DigitHex();
-        let fake2 = generate6DigitHex();
-        while (fake2 === correctHex || fake2 === fake1) fake2 = generate6DigitHex();
-
-        const options = [correctHex, fake1, fake2].sort(() => Math.random() - 0.5);
-
-        const invite = {
-          id: "inv_" + Date.now().toString(36) + "_" + Math.random().toString(36).substring(2, 6),
-          teamId: currentTeam.teamId,
-          teamName: currentTeam.teamName,
-          teamCode: currentTeam.teamCode,
-          correctHex,
-          options,
-          targetEmail,
-          invitedBy: currentUser?.displayName || currentUser?.email.split("@")[0],
-          invitedByEmail: currentUser?.email,
-          status: "pending",
-          createdAt: Date.now()
-        };
+        // The server issues and later verifies the code, so ask it first.
+        const apiRoute = resolveApiUrl("/api/team/invite/create");
+        let invite;
+        if (apiRoute) {
+          const res = await safeFetchJson(apiRoute, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ teamId: currentTeam.teamId, email: currentUser.email, targetEmail })
+          });
+          if (!res.ok || !res.data?.invite) {
+            alert(res.data?.error || res.error || "Couldn't create the invite.");
+            return;
+          }
+          invite = res.data.invite;
+        } else {
+          invite = makeLocalInvite(targetEmail);
+        }
+        const correctHex = invite.correctHex;
 
         if (!currentTeam.invites) currentTeam.invites = [];
         currentTeam.invites = currentTeam.invites.filter(i => i.targetEmail !== targetEmail || i.status !== "pending");
@@ -3500,19 +3497,6 @@
             await db.collection("team_invites").doc(cleanKey).set(invite, { merge: true });
           }
         } catch (_) {}
-
-        const apiRoute = resolveApiUrl("/api/team/invite/create");
-        if (apiRoute) {
-          fetch(apiRoute, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              teamId: currentTeam.teamId,
-              email: currentUser.email,
-              targetEmail
-            })
-          }).catch(() => {});
-        }
 
         if (txtEmail) txtEmail.value = "";
         renderAdminPendingInvites();
@@ -3535,15 +3519,15 @@
 
         const apiRoute = resolveApiUrl("/api/team/settings");
         if (apiRoute) {
-          fetch(apiRoute, {
+          const res = await safeFetchJson(apiRoute, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              teamId: currentTeam.teamId,
-              email: currentUser.email,
-              members: currentTeam.members
-            })
-          }).catch(() => {});
+            body: JSON.stringify({ teamId: currentTeam.teamId, email: currentUser.email, members: currentTeam.members })
+          });
+          if (!res.ok) {
+            alert(`Permissions weren't saved. ${res.data?.error || res.error || ""}`);
+            return;
+          }
         }
 
         renderMemberList();
@@ -3552,6 +3536,30 @@
         showToast("💾 Team permissions and roles saved & synced across all teammates!", "✅");
       });
     }
+  }
+
+  function makeLocalInvite(targetEmail) {
+    const correctHex = generate6DigitHex();
+    let fake1 = generate6DigitHex();
+    while (fake1 === correctHex) fake1 = generate6DigitHex();
+    let fake2 = generate6DigitHex();
+    while (fake2 === correctHex || fake2 === fake1) fake2 = generate6DigitHex();
+
+    const options = [correctHex, fake1, fake2].sort(() => Math.random() - 0.5);
+
+    return {
+      id: "inv_" + Date.now().toString(36) + "_" + Math.random().toString(36).substring(2, 6),
+      teamId: currentTeam.teamId,
+      teamName: currentTeam.teamName,
+      teamCode: currentTeam.teamCode,
+      correctHex,
+      options,
+      targetEmail,
+      invitedBy: currentUser?.displayName || currentUser?.email.split("@")[0],
+      invitedByEmail: currentUser?.email,
+      status: "pending",
+      createdAt: Date.now()
+    };
   }
 
   // Full-screen 6-digit hex invite verification system
@@ -5819,8 +5827,9 @@
     }
   }
 
+  let isLeavingTeam = false;
   async function refreshTeamDataSilently() {
-    if (isStaticHost || !currentTeam || !currentTeam.teamId) return;
+    if (isLeavingTeam || isStaticHost || !currentTeam || !currentTeam.teamId) return;
     try {
       const apiRoute = resolveApiUrl(`/api/team/data?teamId=${encodeURIComponent(currentTeam.teamId)}&email=${encodeURIComponent(currentUser?.email || "")}`);
       if (!apiRoute) return;
@@ -8987,11 +8996,13 @@
     });
 
     document.getElementById("btnProposeCodeSuggestion")?.addEventListener("click", () => {
+      if (!currentTeam) return;
       const note = prompt("Enter description for proposed C++ code change:", `Suggested edit in ${activeIdeFile}`);
       if (note) proposeTeamSuggestion(note.trim(), "code_suggestion", { paths: activePaths, projectFiles: currentTeam.projectFiles });
     });
 
     document.getElementById("btnNewSuggestion")?.addEventListener("click", () => {
+      if (!currentTeam) return;
       const note = prompt("Enter proposal title / summary for team suggestion:", "Improved autonomous trajectory");
       if (note) proposeTeamSuggestion(note.trim(), "code_suggestion", { paths: activePaths, projectFiles: currentTeam.projectFiles });
     });
@@ -9015,7 +9026,7 @@
 
       const apiRoute = resolveApiUrl("/api/team/settings");
       if (apiRoute) {
-        safeFetchJson(apiRoute, {
+        const res = await safeFetchJson(apiRoute, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -9024,7 +9035,11 @@
             members: currentTeam.members,
             teamName: currentTeam.teamName
           })
-        }).catch(() => {});
+        });
+        if (!res.ok) {
+          alert(`Settings weren't saved. ${res.data?.error || res.error || ""}`);
+          return;
+        }
       }
 
       await fsSaveTeamDoc(currentTeam);
@@ -9339,6 +9354,7 @@
         const teamId = currentTeam.teamId;
         const normEmail = (currentUser.email || "").toLowerCase();
 
+        isLeavingTeam = true;
         const apiRoute = resolveApiUrl("/api/team/leave");
         if (apiRoute) {
           await safeFetchJson(apiRoute, {

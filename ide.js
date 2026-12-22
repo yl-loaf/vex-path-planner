@@ -1879,7 +1879,8 @@
   window.refreshIdeEditorIfActive = refreshIdeEditorIfActive;
 
   function saveCurrentEditorState() {
-    if (activeFile && window.ProjectManager) {
+    // A deleted file can still be active for a moment; writing it back would restore it.
+    if (activeFile && window.ProjectManager?.project?.files?.[activeFile] !== undefined) {
       let content = "";
       if (isMonacoReady && monacoEditor) {
         content = monacoEditor.getValue();
@@ -2745,6 +2746,7 @@
   }
 
   function onEditorChange() {
+    if (window.ProjectManager?.project?.files?.[activeFile] === undefined) return;
     if (isImportingProject || window.isImportingProject) return;
     const val = (isMonacoReady && monacoEditor) ? monacoEditor.getValue() : (elCodeEditor ? elCodeEditor.value : "");
     if (elCodeEditor && isMonacoReady) elCodeEditor.value = val;
@@ -3124,7 +3126,7 @@
         const name = prompt("Enter file path (e.g. 'src/my_helpers.cpp' or 'include/my_helpers.hpp'):");
         if (name && name.trim()) {
           const cleanName = name.trim();
-          ProjectManager.setFile(cleanName, `// ${cleanName}\n#pragma once\n#include "main.h"\n\n`);
+          ProjectManager.setFile(cleanName, `// ${cleanName}\n${/\.(h|hpp)$/i.test(cleanName) ? "#pragma once\n" : ""}#include "main.h"\n\n`);
           renderFileTree();
           switchToFile(cleanName);
         }

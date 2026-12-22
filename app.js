@@ -16325,9 +16325,10 @@ lemlib::ControllerSettings ${currentMode}_controller(
     });
 
     if (newPaths.length > 0) {
+      // Ids are regenerated above, so keep the selection by name.
+      const activeName = activePath()?.name?.toLowerCase();
       paths = newPaths;
-      const existingIdx = paths.findIndex(p => p.id === activePathId);
-      activePathId = existingIdx >= 0 ? paths[existingIdx].id : paths[0].id;
+      activePathId = (paths.find((p) => p.name.toLowerCase() === activeName) || paths[0]).id;
 
       bindActive();
       syncPathSelect();
@@ -18425,7 +18426,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
     const lines = code.split("\n").map(l => l.trim()).filter(l => l.length > 0);
     let missingSemicolon = false;
     for (const line of lines) {
-      if (line.endsWith("{") || line.endsWith("}") || line.endsWith(";") || line.startsWith("//") || line.startsWith("/*")) {
+      if (line.endsWith("{") || line.endsWith("}") || line.endsWith(";") || line.startsWith("//") || line.startsWith("/*") || line.startsWith("#") || /[,(:&|+=]$/.test(line)) {
         continue;
       }
       if (/^(if|for|while|else)\b/.test(line)) {

@@ -3764,6 +3764,10 @@ lemlib::Chassis chassis(drivetrain, lateral_controller, angular_controller, sens
       const globalBracketStack = [];
       let statementBuffer = "";
       let statementStartLine = 0;
+      // Missing-semicolon tracking inside code blocks: the statement so far, and the last
+      // line that looked finished but had no ';' (confirmed by what the next line starts with).
+      let blockStatement = "";
+      let unterminated = null;
 
       lines.forEach((rawLine, idx) => {
         const lineNum = idx + 1;
@@ -3860,12 +3864,20 @@ lemlib::Chassis chassis(drivetrain, lateral_controller, angular_controller, sens
           });
         }
 
+        if (unterminated && /^[A-Za-z_}]/.test(codeWithoutStrings)) {
+          errors.push({ file: fileName, line: unterminated.line, message: `Expected ';' after '${unterminated.text}'` });
+          blockStatement = "";
+        }
+        unterminated = null;
+
         // 4. Bracket Nesting Stack & Matching ([{ }])
         const lineBracketStack = [];
         for (let i = 0; i < codeWithoutStrings.length; i++) {
           const c = codeWithoutStrings[i];
           if (c === "{" || c === "(" || c === "[") {
-            const item = { char: c, line: lineNum };
+            const before = `${blockStatement} ${codeWithoutStrings.slice(0, i)}`.trim();
+            const isCode = c === "{" && /(\)|\b(?:else|do|try|const|noexcept|override))$/.test(before);
+            const item = { char: c, line: lineNum, isCode };
             lineBracketStack.push(item);
             globalBracketStack.push(item);
           } else if (c === "}" || c === ")" || c === "]") {
@@ -3981,6 +3993,19 @@ lemlib::Chassis chassis(drivetrain, lateral_controller, angular_controller, sens
           });
           statementBuffer = "";
           statementStartLine = 0;
+        }
+
+        blockStatement = `${blockStatement} ${codeWithoutStrings}`.trim();
+        const innermost = globalBracketStack[globalBracketStack.length - 1];
+        if (/[;{}:]$/.test(codeWithoutStrings)) {
+          blockStatement = "";
+        } else if (
+          innermost?.isCode && !isChainedOrOperatorEnding && !isMacroOrDirective && !/\\$/.test(codeWithoutStrings) &&
+          !/^(?:\}\s*)?(?:if|else|while|for|switch|do|try|catch|template)\b/.test(blockStatement)
+        ) {
+          unterminated = { line: lineNum, text: codePart };
+        } else if (/^(?:\}\s*)?(?:if|else|while|for|do)\b/.test(blockStatement) && !isInsideParensOrBrackets) {
+          blockStatement = "";
         }
 
         // Accumulate multi-line statements cleanly (do not reset inside multi-line {...} arguments or lambdas)

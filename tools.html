@@ -1095,13 +1095,6 @@
                 <option value="rot_180">Rotational (180° Blue Alliance Flip)</option>
               </select>
             </div>
-            <div class="tool-field">
-              <label>Input Format</label>
-              <select id="mirrorInputFormat">
-                <option value="coords">Coordinates: (x, y, θ)</option>
-                <option value="code">LemLib C++ Code</option>
-              </select>
-            </div>
           </div>
 
           <div class="tool-field">
@@ -1284,7 +1277,7 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
             </div>
             <div class="result-cell">
               <span class="result-label">Clamp Margin</span>
-              <strong class="result-val purple" id="pneuMargin">Safe (&gt;45 psi)</strong>
+              <strong class="result-val purple" id="pneuMargin">Safe</strong>
             </div>
           </div>
 
@@ -1293,7 +1286,7 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
           </div>
 
           <div class="tool-actions-row">
-            <span style="font-size:0.7rem; color:var(--green);" id="pneuStatusText">✅ Optimal Autonomous Air Retention</span>
+            <span style="font-size:0.7rem; color:var(--green);" id="pneuStatusText">Above 55 psi at the end of the run</span>
             <button type="button" class="btn-tool-action" id="btnTestPneu15Cycles">
               ⚡ Test 15-Actuation Rush
             </button>
@@ -1621,9 +1614,6 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
             <a href="index.html#btnScoringBeta" class="btn-tool-action primary" id="btnLaunchScoringPlanner">
               🎯 Open Override Engine in Planner
             </a>
-            <button type="button" class="btn-tool-action" id="btnRecalcScoreTool">
-              ⚡ Recalculate Score
-            </button>
           </div>
         </div>
       </article>
@@ -1805,6 +1795,12 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
         }, 2800);
       }
 
+      function copyText(text) {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast("Copied to clipboard."))
+          .catch(() => showToast("Couldn't copy. Select the code and copy it manually."));
+      }
+
       // 3. Search and Category Filtering
       const searchInput = document.getElementById("toolSearchInput");
       const filterPills = document.querySelectorAll("#toolsFilterPills .tool-pill");
@@ -1813,29 +1809,26 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
 
       function applyFilters() {
         const query = (searchInput.value || "").trim().toLowerCase();
-        let visibleCount = 0;
-
         toolCards.forEach((card) => {
           const cat = card.getAttribute("data-category") || "";
           const kw = (card.getAttribute("data-keywords") || "").toLowerCase();
           const title = (card.querySelector("h3")?.textContent || "").toLowerCase();
           const desc = (card.querySelector(".tool-tagline")?.textContent || "").toLowerCase();
 
-          const matchesCat = activeFilter === "all" || cat === activeFilter;
+          const matchesCat = activeFilter === "all" || cat.split(" ").includes(activeFilter);
           const matchesQuery = !query || kw.includes(query) || title.includes(query) || desc.includes(query);
 
           if (matchesCat && matchesQuery) {
             card.style.display = "flex";
-            visibleCount++;
           } else {
             card.style.display = "none";
           }
         });
 
-        const countAllEl = document.getElementById("countAll");
-        if (countAllEl) countAllEl.textContent = visibleCount;
       }
 
+      const countAllEl = document.getElementById("countAll");
+      if (countAllEl) countAllEl.textContent = toolCards.length;
       if (searchInput) searchInput.addEventListener("input", applyFilters);
 
       filterPills.forEach((pill) => {
@@ -1871,7 +1864,10 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
         const wheelRpm = cart * ratio;
         const circ = Math.PI * d; // inches per revolution
         const freeSpeedInPerSec = (wheelRpm / 60) * circ;
-        const loadedSpeedInPerSec = freeSpeedInPerSec * 0.90; // 90% loaded efficiency
+        // Linear motor curve: speed lost is load torque (weight x wheel) over available torque
+        // (motors / wheel rpm). Calibrated to 10% for a 14.5 lb, 6-motor, 450 rpm, 2.75" drive.
+        const loss = Math.min(0.6, 0.10 * (weight / 14.5) * (d / 2.75) * (wheelRpm / 450) * (6 / motors));
+        const loadedSpeedInPerSec = freeSpeedInPerSec * (1 - loss);
         const fieldTransitSec = 144 / Math.max(1, loadedSpeedInPerSec);
 
         if (dynoFreeSpeed) dynoFreeSpeed.textContent = `${freeSpeedInPerSec.toFixed(1)} in/s`;
@@ -1894,15 +1890,17 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
       if (btnApplyDynoToBot) {
         btnApplyDynoToBot.addEventListener("click", () => {
           try {
-            const raw = localStorage.getItem("vex_bot_settings");
-            const bot = raw ? JSON.parse(raw) : {};
-            bot.wheelDiam = parseFloat(dynoWheelDiam.value);
-            bot.gearRatio = parseFloat(dynoRatio.value);
-            bot.rpm = parseFloat(dynoCartridge.value) * bot.gearRatio;
-            localStorage.setItem("vex_bot_settings", JSON.stringify(bot));
-            showToast("💾 Drivetrain parameters saved to robot settings profile!");
+            const key = "vex-lemlib-path-v1";
+            const data = JSON.parse(localStorage.getItem(key) || "{}");
+            data.bot = {
+              ...data.bot,
+              wheelDiam: parseFloat(dynoWheelDiam.value),
+              driveRpm: Math.round(parseFloat(dynoCartridge.value) * parseFloat(dynoRatio.value)),
+            };
+            localStorage.setItem(key, JSON.stringify(data));
+            showToast("Drivetrain saved to the planner's robot settings.");
           } catch (e) {
-            showToast("✅ Drivetrain parameters copied.");
+            showToast("Couldn't save: browser storage is unavailable.");
           }
         });
       }
@@ -1979,22 +1977,24 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
           if (pos > maxPos) maxPos = pos;
           if (rise10t === null && pos >= target * 0.1) rise10t = t;
           if (rise90t === null && pos >= target * 0.9) rise90t = t;
-          if (Math.abs(pos - target) < target * 0.03 && settleT === null && t > 0.3) settleT = t;
+          // Settled = entered the 3% band and stayed there
+          if (Math.abs(pos - target) >= target * 0.03) settleT = null;
+          else if (settleT === null) settleT = t;
 
           path.push({ t, pos });
         }
 
         // Metrics calculations
-        const rise = (rise90t !== null && rise10t !== null) ? (rise90t - rise10t) : 0.35;
+        const rise = (rise90t !== null && rise10t !== null) ? (rise90t - rise10t) : null;
         const overshootPct = Math.max(0, ((maxPos - target) / target) * 100);
-        const settling = settleT !== null ? settleT : 0.62;
+        
 
-        if (pidRiseTime) pidRiseTime.textContent = `${rise.toFixed(2)}s`;
+        if (pidRiseTime) pidRiseTime.textContent = rise === null ? "> 2s" : `${rise.toFixed(2)}s`;
         if (pidOvershoot) {
           pidOvershoot.textContent = `${overshootPct.toFixed(1)}%`;
           pidOvershoot.style.color = overshootPct > 8 ? "#f87171" : "#4ade80";
         }
-        if (pidSettling) pidSettling.textContent = `${settling.toFixed(2)}s`;
+        if (pidSettling) pidSettling.textContent = settleT === null ? "> 2s" : `${settleT.toFixed(2)}s`;
 
         // Draw Target Line
         const padX = 28;
@@ -2051,7 +2051,7 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
           if (sliderKd) sliderKd.value = "22.0";
           if (sliderSlew) sliderSlew.value = "18.0";
           drawPidCanvas();
-          showToast("↺ Restored standard LemLib lateral PID defaults.");
+          showToast("Gains reset.");
         });
       }
 
@@ -2061,11 +2061,7 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
           const kd = parseFloat(sliderKd.value).toFixed(1);
           const slew = parseFloat(sliderSlew.value).toFixed(1);
           const code = `// LemLib lateral PID constants\nlemlib::ControllerSettings lateral_controller(\n    ${kp}, // kP\n    0.0, // kI\n    ${kd}, // kD\n    3.0, // anti-windup\n    1.0, // small error range (in)\n    100, // small error range timeout (ms)\n    3.0, // large error range (in)\n    500, // large error range timeout (ms)\n    ${slew} // maximum acceleration (slew)\n);`;
-          navigator.clipboard.writeText(code).then(() => {
-            showToast("📋 Copied ControllerSettings code to clipboard!");
-          }).catch(() => {
-            showToast("✅ Code ready to paste.");
-          });
+          copyText(code);
         });
       }
 
@@ -2100,10 +2096,9 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
 
       if (btnCopyTurnSnippet) {
         btnCopyTurnSnippet.addEventListener("click", () => {
-          const code = `// Safe turn to prevent wheel slip or robot tipping\nchassis.turnToHeading(90, 1200, {.maxSpeed = 85, .minSpeed = 5, .earlyExitRange = 3});`;
-          navigator.clipboard.writeText(code).then(() => {
-            showToast("📋 Copied safe swing turn code snippet!");
-          });
+          const speed = Math.min(127, Math.round((parseFloat(turnSafeSpeed.textContent) / parseFloat(dynoFreeSpeed.textContent)) * 127));
+          const code = `// ${turnRadius.value}" arc held under ${turnSafeSpeed.textContent}\nchassis.moveToPose(x, y, theta, 3000, {.maxSpeed = ${speed}});`;
+          copyText(code);
         });
       }
 
@@ -2120,37 +2115,37 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
         const lines = text.split("\n");
 
         const transformed = lines.map((line) => {
-          // Match moveToPoint(x, y, ...)
-          line = line.replace(/moveToPoint\(\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)/g, (_, xStr, yStr) => {
-            let x = parseFloat(xStr);
-            let y = parseFloat(yStr);
-            if (mode === "x_flip") x = -x;
-            else if (mode === "rot_180") { x = -x; y = -y; }
-            return `moveToPoint(${x.toFixed(1)}, ${y.toFixed(1)}`;
-          });
+          const num = (v) => String(Number(v.toFixed(3)) + 0);
+          const flipXY = (x, y) => `${num(-x)}, ${num(mode === "rot_180" ? -y : +y)}`;
+          const flipTheta = (th) => num((((mode === "rot_180" ? +th + 180 : -th) % 360) + 360) % 360);
+          const N = "(-?[\\d.]+)";
 
-          // Match turnToHeading(theta, ...)
-          line = line.replace(/turnToHeading\(\s*(-?[\d.]+)/g, (_, thStr) => {
-            let th = parseFloat(thStr);
-            if (mode === "x_flip") th = (360 - th) % 360;
-            else if (mode === "rot_180") th = (th + 180) % 360;
-            return `turnToHeading(${th.toFixed(1)}`;
-          });
+          line = line.replace(new RegExp(`(moveToPose|setPose)\\(\\s*${N}\\s*,\\s*${N}\\s*,\\s*${N}`, "g"),
+            (_, fn, x, y, th) => `${fn}(${flipXY(x, y)}, ${flipTheta(th)}`);
+          line = line.replace(new RegExp(`(moveToPoint|turnToPoint|swingToPoint)\\(\\s*${N}\\s*,\\s*${N}`, "g"),
+            (_, fn, x, y) => `${fn}(${flipXY(x, y)}`);
+          line = line.replace(new RegExp(`(turnToHeading|swingToHeading)\\(\\s*${N}`, "g"),
+            (_, fn, th) => `${fn}(${flipTheta(th)}`);
+          // Bare "x, y" or "x, y, theta" rows
+          line = line.replace(new RegExp(`^(\\s*\\(?)\\s*${N}\\s*,\\s*${N}(?:\\s*,\\s*${N})?`),
+            (_, open, x, y, th) => `${open}${flipXY(x, y)}${th === undefined ? "" : `, ${flipTheta(th)}`}`);
+          // A reflection swaps which side of the drive is locked; a rotation doesn't
+          if (mode === "x_flip") line = line.replace(/DriveSide::(LEFT|RIGHT)/g, (_, side) => `DriveSide::${side === "LEFT" ? "RIGHT" : "LEFT"}`);
 
           return line;
         }).join("\n");
 
         if (mirrorOutputText) mirrorOutputText.textContent = transformed;
-        showToast("🪞 Coordinates mirrored across alliance symmetry!");
       }
 
       if (btnExecuteMirror) btnExecuteMirror.addEventListener("click", executeMirroring);
+      mirrorModeSelect.addEventListener("change", executeMirroring);
+      mirrorInputText.addEventListener("input", executeMirroring);
+      executeMirroring();
       if (btnCopyMirrorOutput) {
         btnCopyMirrorOutput.addEventListener("click", () => {
           const out = mirrorOutputText?.textContent || "";
-          navigator.clipboard.writeText(out).then(() => {
-            showToast("📋 Copied mirrored C++ code to clipboard!");
-          });
+          copyText(out);
         });
       }
 
@@ -2190,9 +2185,7 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
         btnCopyPurePursuitCode.addEventListener("click", () => {
           const l = ppLookahead.textContent.replace(" in", "");
           const code = `// LemLib Pure Pursuit Path Follower\nchassis.follow(skills_path_txt, ${l}, 4000, true);`;
-          navigator.clipboard.writeText(code).then(() => {
-            showToast("📋 Copied chassis.follow() code!");
-          });
+          copyText(code);
         });
       }
 
@@ -2219,14 +2212,14 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
         if (pneuEndPsi) pneuEndPsi.textContent = `${finalPsi.toFixed(1)} psi`;
 
         if (finalPsi >= 55) {
-          if (pneuMargin) { pneuMargin.textContent = "Safe (>45 psi)"; pneuMargin.className = "result-val green"; }
-          if (pneuStatusText) { pneuStatusText.textContent = "✅ Optimal Autonomous Air Retention"; pneuStatusText.style.color = "var(--green)"; }
+          if (pneuMargin) { pneuMargin.textContent = "Safe"; pneuMargin.className = "result-val green"; }
+          if (pneuStatusText) { pneuStatusText.textContent = "Above 55 psi at the end of the run"; pneuStatusText.style.color = "var(--green)"; }
         } else if (finalPsi >= 40) {
-          if (pneuMargin) { pneuMargin.textContent = "Marginal Grip"; pneuMargin.className = "result-val amber"; }
-          if (pneuStatusText) { pneuStatusText.textContent = "⚠️ Low Pressure Warning - Consider 2nd Tank"; pneuStatusText.style.color = "var(--amber)"; }
+          if (pneuMargin) { pneuMargin.textContent = "Marginal"; pneuMargin.className = "result-val amber"; }
+          if (pneuStatusText) { pneuStatusText.textContent = "40–55 psi: consider a second tank"; pneuStatusText.style.color = "var(--amber)"; }
         } else {
-          if (pneuMargin) { pneuMargin.textContent = "Critical (<40 psi)"; pneuMargin.className = "result-val red"; }
-          if (pneuStatusText) { pneuStatusText.textContent = "🛑 Insufficient Clamp Force - Add 2nd Reservoir"; pneuStatusText.style.color = "var(--red)"; }
+          if (pneuMargin) { pneuMargin.textContent = "Too low"; pneuMargin.className = "result-val red"; }
+          if (pneuStatusText) { pneuStatusText.textContent = "Below 40 psi: cylinders may not hold"; pneuStatusText.style.color = "var(--red)"; }
         }
       }
       [pneuTanks, pneuCylinders, pneuActuations].forEach((el) => {
@@ -2380,11 +2373,7 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
       if (btnCopyCoordCode) {
         btnCopyCoordCode.addEventListener("click", () => {
           if (coordLemLibCode) {
-            navigator.clipboard.writeText(coordLemLibCode.textContent).then(() => {
-              showToast("✓ Copied precise LemLib code to clipboard!");
-            }).catch(() => {
-              showToast("Copied code!");
-            });
+            copyText(coordLemLibCode.textContent);
           }
         });
       }
@@ -2394,33 +2383,22 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
       const calcScoreCorners = document.getElementById("calcScoreCorners");
       const calcScoreTotal = document.getElementById("calcScoreTotal");
       const calcScoreAwp = document.getElementById("calcScoreAwp");
-      const btnRecalcScoreTool = document.getElementById("btnRecalcScoreTool");
 
       function updateToolScoring() {
-        const mRings = parseInt(calcScoreMogos?.value || "0", 10);
-        const sRings = parseInt(calcScoreStakes?.value || "0", 10);
-        const corners = parseInt(calcScoreCorners?.value || "0", 10);
+        const colorPins = parseInt(calcScoreMogos?.value || "0", 10);
+        const yellowPins = parseInt(calcScoreStakes?.value || "0", 10);
+        const togglesOwned = parseInt(calcScoreCorners?.value || "0", 10);
 
-        // 1 pt per mogo ring + 2 pt top ring bonus
-        const mogoPts = mRings > 0 ? mRings + 2 : 0;
-        // 1 pt per stake ring + 2 pt top ring bonus
-        const stakePts = sRings > 0 ? sRings + 2 : 0;
-        // 5 pts per corner mogo
-        const cornerPts = corners * 5;
-
-        const total = mogoPts + stakePts + cornerPts;
+        // Same rules as scoring-engine.js: yellow pins only count for an alliance that owns a toggle
+        const total = colorPins * 5 + (togglesOwned > 0 ? yellowPins * 10 : 0) + togglesOwned * 10;
         if (calcScoreTotal) calcScoreTotal.textContent = `${total} pts`;
-        if (calcScoreAwp) {
-          const awpCount = (mRings > 0 ? 1 : 0) + (sRings > 0 ? 1 : 0) + (corners > 0 ? 1 : 0);
-          calcScoreAwp.textContent = `${awpCount}/3 Criteria`;
-        }
+        if (calcScoreAwp) calcScoreAwp.textContent = `${togglesOwned} / 4`;
       }
 
       [calcScoreMogos, calcScoreStakes, calcScoreCorners].forEach((el) => {
         if (el) el.addEventListener("input", updateToolScoring);
         if (el) el.addEventListener("change", updateToolScoring);
       });
-      if (btnRecalcScoreTool) btnRecalcScoreTool.addEventListener("click", updateToolScoring);
       updateToolScoring();
 
       // 16. Bezier Curve Spline Calculator (Tool 6B)
@@ -2508,11 +2486,7 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
       if (btnCopyBezCode) {
         btnCopyBezCode.addEventListener("click", () => {
           if (bezCodePreview) {
-            navigator.clipboard.writeText(bezCodePreview.textContent).then(() => {
-              showToast("✓ Copied LemLib Bezier Spline code to clipboard!");
-            }).catch(() => {
-              showToast("Copied code!");
-            });
+            copyText(bezCodePreview.textContent);
           }
         });
       }
