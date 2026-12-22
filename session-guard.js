@@ -145,7 +145,6 @@
     modal.className = "session-modal-backdrop";
     modal.innerHTML = `
       <div class="session-modal-card" role="dialog" aria-modal="true" aria-labelledby="conflictTitle">
-        <div class="session-modal-icon warning">⚠️</div>
         <h3 id="conflictTitle" class="session-modal-title">Account Already Active Elsewhere</h3>
         <p class="session-modal-desc">
           Another instance of <strong>${escapeHtml(email)}</strong> is currently open in <strong>${escapeHtml(remotePage)}</strong> (active since ${escapeHtml(openedTime)}).
@@ -155,10 +154,10 @@
         </div>
         <div class="session-modal-actions">
           <button type="button" class="session-btn session-btn-primary" id="btnSessionTakeover" title="Deactivate the other instance and make this one active">
-            ⚡ Take Over (Log Out Other Instance)
+            Take Over (Log Out Other Instance)
           </button>
           <button type="button" class="session-btn session-btn-secondary" id="btnSessionDisconnectThis" title="Close or sign out of this tab">
-            ✖ Disconnect This Instance
+            Disconnect This Instance
           </button>
         </div>
       </div>
@@ -189,7 +188,6 @@
     overlay.className = "session-lockout-overlay";
     overlay.innerHTML = `
       <div class="session-lockout-card" role="alertdialog">
-        <div class="session-modal-icon locked">🔒</div>
         <h2 class="session-modal-title">Session Deactivated</h2>
         <p class="session-modal-desc">
           <strong>${escapeHtml(email)}</strong> is currently active in <strong>${escapeHtml(remotePage)}</strong>.
@@ -199,10 +197,10 @@
         </div>
         <div class="session-modal-actions">
           <button type="button" class="session-btn session-btn-primary" id="btnLockoutTakeover">
-            ⚡ Take Over Session Here
+            Take Over Session Here
           </button>
           <button type="button" class="session-btn session-btn-secondary" id="btnLockoutSignOut">
-            🚪 Sign Out
+            Sign Out
           </button>
         </div>
       </div>
@@ -245,8 +243,7 @@
         position: fixed;
         inset: 0;
         z-index: 999999;
-        background: rgba(15, 23, 42, 0.75);
-        backdrop-filter: blur(6px);
+        background: rgba(0, 0, 0, 0.6);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -254,14 +251,14 @@
         animation: sessionFadeIn 0.2s ease-out;
       }
       .session-modal-card {
-        background: #1e293b;
-        color: #f8fafc;
-        border: 1px solid #334155;
-        border-radius: 14px;
+        background: var(--card);
+        color: var(--text-heading);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
         padding: 24px;
         max-width: 480px;
         width: 100%;
-        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.4);
+        box-shadow: var(--shadow-pop);
         text-align: center;
         font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       }
@@ -269,8 +266,7 @@
         position: fixed;
         inset: 0;
         z-index: 999998;
-        background: rgba(10, 15, 29, 0.88);
-        backdrop-filter: blur(8px);
+        background: rgba(0, 0, 0, 0.6);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -278,15 +274,15 @@
         animation: sessionFadeIn 0.25s ease-out;
       }
       .session-lockout-card {
-        background: #1e293b;
-        color: #f8fafc;
-        border: 1px solid #475569;
-        border-radius: 16px;
+        background: var(--card);
+        color: var(--text-heading);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
         padding: 32px 24px;
         max-width: 460px;
         width: 100%;
         text-align: center;
-        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+        box-shadow: none;
         font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       }
       .session-modal-icon {
@@ -298,22 +294,22 @@
         font-size: 1.25rem;
         font-weight: 700;
         margin: 0 0 10px 0;
-        color: #f1f5f9;
+        color: var(--text-heading);
       }
       .session-modal-desc {
         font-size: 0.95rem;
         line-height: 1.5;
-        color: #cbd5e1;
+        color: var(--text);
         margin: 0 0 14px 0;
       }
       .session-modal-notice {
         font-size: 0.85rem;
         line-height: 1.4;
-        background: rgba(51, 65, 85, 0.6);
-        border: 1px solid rgba(100, 116, 139, 0.3);
-        border-radius: 8px;
+        background: rgba(0, 0, 0, 0.6);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
         padding: 10px 14px;
-        color: #94a3b8;
+        color: var(--muted);
         margin-bottom: 20px;
       }
       .session-modal-actions {
@@ -328,7 +324,7 @@
         gap: 8px;
         width: 100%;
         padding: 12px 18px;
-        border-radius: 8px;
+        border-radius: var(--radius);
         font-size: 0.95rem;
         font-weight: 600;
         cursor: pointer;
@@ -337,20 +333,20 @@
         outline: none;
       }
       .session-btn-primary {
-        background: #2563eb;
-        color: #ffffff;
+        background: var(--accent);
+        color: #fff;
       }
       .session-btn-primary:hover {
-        background: #1d4ed8;
+        background: var(--accent);
       }
       .session-btn-secondary {
-        background: #334155;
-        color: #cbd5e1;
-        border: 1px solid #475569;
+        background: var(--btn-bg);
+        color: var(--text);
+        border: 1px solid var(--border);
       }
       .session-btn-secondary:hover {
-        background: #475569;
-        color: #ffffff;
+        background: var(--btn-bg);
+        color: var(--text-heading);
       }
       @keyframes sessionFadeIn {
         from { opacity: 0; transform: scale(0.97); }

@@ -67,12 +67,11 @@
     return code;
   }
 
-  function showToast(msg, icon = "✅") {
+  function showToast(msg, kind = "") {
     const toast = document.getElementById("teamToast");
-    const tIcon = document.getElementById("teamToastIcon");
     const tMsg = document.getElementById("teamToastMsg");
     if (!toast) return;
-    if (tIcon) tIcon.textContent = icon;
+    toast.classList.toggle("warning", kind === "warning");
     if (tMsg) tMsg.textContent = msg;
     toast.classList.add("show");
     setTimeout(() => { toast.classList.remove("show"); }, 3500);
@@ -137,7 +136,7 @@
             if (myEmail && Array.isArray(remote.members) && remote.members.length > 0) {
               const stillMember = remote.members.some(m => (m.email || "").toLowerCase().trim() === myEmail);
               if (!stillMember && !isCurrentUserOwner()) {
-                alert("⚠️ You have been removed from this team by an administrator.");
+                alert("You have been removed from this team by an administrator.");
                 window.location.href = "team.html";
                 return;
               }
@@ -221,7 +220,7 @@
         btn.type = "button";
         btn.className = "hex-option-card";
         btn.innerHTML = `
-          <span style="font-size:0.7rem;color:var(--muted);text-transform:uppercase;">Code Option</span>
+          <span style="font-size:0.75rem;color:var(--muted);">Code Option</span>
           <span class="hex-code-val">${escapeHtml(hex)}</span>
         `;
 
@@ -284,8 +283,8 @@
     if (isCorrect) {
       selectedBtn.classList.add("correct");
       if (feedback) {
-        feedback.textContent = "✅ Correct authorization code! Joining team workspace...";
-        feedback.style.color = "#4ade80";
+        feedback.textContent = "Correct authorization code! Joining team workspace...";
+        feedback.style.color = "var(--green-text)";
       }
 
       // Mark invite accepted in Firestore
@@ -313,8 +312,8 @@
     } else {
       selectedBtn.classList.add("incorrect");
       if (feedback) {
-        feedback.textContent = "❌ Incorrect verification code! Invitation declined.";
-        feedback.style.color = "#f87171";
+        feedback.textContent = "Incorrect verification code! Invitation declined.";
+        feedback.style.color = "var(--red-text)";
       }
 
       // Mark invite rejected
@@ -329,7 +328,7 @@
       setTimeout(() => {
         const modal = document.getElementById("fullScreenInviteModal");
         if (modal) modal.style.display = "none";
-        alert("❌ Incorrect verification code. The team invitation has been declined.");
+        alert("Incorrect verification code. The team invitation has been declined.");
       }, 1500);
     }
   }
@@ -355,7 +354,7 @@
       }
     } catch (_) {}
 
-    showToast("Team invitation declined.", "ℹ️");
+    showToast("Team invitation declined.");
   }
 
   // --------------------------------------------------------------------------
@@ -386,7 +385,7 @@
     if (!currentUser || !currentUser.email) {
       if (content) content.style.display = "none";
       if (gate) gate.style.display = "block";
-      if (msg) msg.textContent = "Please sign in with your Google account. Administrator privileges are required to access the Admin Dashboard.";
+      if (msg) msg.textContent = "Sign in with the Google account you use for your team.";
       return false;
     }
 
@@ -448,14 +447,14 @@
     if (roleBadge) {
       if (isOwner) {
         roleBadge.textContent = "OWNER & SUPERADMIN";
-        roleBadge.style.background = "#fbbf24";
+        roleBadge.style.background = "var(--amber)";
       } else if (isAdmin) {
         roleBadge.textContent = "ADMINISTRATOR";
-        roleBadge.style.background = "#f59e0b";
+        roleBadge.style.background = "var(--amber)";
       } else {
         roleBadge.textContent = "MEMBER (READ-ONLY)";
-        roleBadge.style.background = "#64748b";
-        roleBadge.style.color = "#ffffff";
+        roleBadge.style.background = "var(--border-strong)";
+        roleBadge.style.color = "var(--text-heading)";
       }
     }
 
@@ -492,7 +491,7 @@
       tbody.innerHTML = `
         <tr>
           <td colspan="5" style="text-align:center;padding:24px;color:var(--muted);font-size:0.85rem;">
-            🔍 No teammates matched "${escapeHtml(searchVal)}".
+            No teammates matched "${escapeHtml(searchVal)}".
           </td>
         </tr>
       `;
@@ -519,42 +518,42 @@
           </select>
         `;
       } else {
-        roleSelect = `<span class="member-role-tag ${m.role ? m.role.toLowerCase() : 'programmer'}" style="background:${roleColor}22;border:1px solid ${roleColor}66;color:${roleColor};padding:3px 8px;border-radius:4px;font-weight:700;">${escapeHtml(m.role || 'Programmer')}</span>`;
+        roleSelect = `<span class="member-role-tag ${m.role ? m.role.toLowerCase() : 'programmer'}" style="background:${roleColor}22;border:1px solid ${roleColor}66;color:${roleColor};padding:3px 8px;border-radius:var(--radius);font-weight:700;">${escapeHtml(m.role || 'Programmer')}</span>`;
       }
 
       let actionHtml = "";
       if (isOwner && isMe) {
         actionHtml = `
-          <button type="button" class="btn-admin-self-leave" style="background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.35);color:#f87171;padding:4px 10px;border-radius:6px;font-size:0.75rem;cursor:pointer;font-weight:700;" title="Leave workspace to join or create another team">
-            🚪 Leave Team
+          <button type="button" class="btn-admin-self-leave" style="background:var(--red-soft);border:1px solid var(--red-line);color:var(--red-text);padding:4px 10px;border-radius:var(--radius);font-size:0.75rem;cursor:pointer;font-weight:700;" title="Leave workspace to join or create another team">
+            Leave Team
           </button>
         `;
       } else if (isOwner) {
-        actionHtml = `<span style="font-size:0.75rem;color:#fbbf24;font-weight:800;">👑 Owner</span>`;
+        actionHtml = `<span style="font-size:0.75rem;color:var(--amber-text);font-weight:700;">Owner</span>`;
       } else if (isMe) {
         actionHtml = `
-          <button type="button" class="btn-admin-self-leave" style="background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.35);color:#f87171;padding:4px 10px;border-radius:6px;font-size:0.75rem;cursor:pointer;font-weight:700;" title="Leave workspace to join or create another team">
-            🚪 Leave Team
+          <button type="button" class="btn-admin-self-leave" style="background:var(--red-soft);border:1px solid var(--red-line);color:var(--red-text);padding:4px 10px;border-radius:var(--radius);font-size:0.75rem;cursor:pointer;font-weight:700;" title="Leave workspace to join or create another team">
+            Leave Team
           </button>
         `;
       } else if (canManage) {
         actionHtml = `
-          <button type="button" class="btn-kick-member" data-idx="${idx}" style="background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.35);color:#f87171;padding:4px 10px;border-radius:6px;font-size:0.75rem;cursor:pointer;font-weight:700;">
-            👢 Kick
+          <button type="button" class="btn-kick-member" data-idx="${idx}" style="background:var(--red-soft);border:1px solid var(--red-line);color:var(--red-text);padding:4px 10px;border-radius:var(--radius);font-size:0.75rem;cursor:pointer;font-weight:700;">
+            Kick
           </button>
         `;
       } else {
-        actionHtml = `<span style="color:#64748b;font-size:0.75rem;">—</span>`;
+        actionHtml = `<span style="color:var(--muted);font-size:0.75rem;">—</span>`;
       }
 
       html += `
-        <tr style="border-bottom:1px solid #1e293b;">
-          <td style="padding:12px 14px;color:#f8fafc;">
+        <tr style="border-bottom:1px solid var(--border);">
+          <td style="padding:12px 14px;color:var(--text-heading);">
             <div style="font-weight:700;display:flex;align-items:center;gap:6px;">
               <span>${escapeHtml(m.displayName || email.split("@")[0])}</span>
-              ${isOwner ? '<span title="Team Owner">👑</span>' : ''}
+              ${isOwner ? '<span title="Team Owner">Owner</span>' : ''}
             </div>
-            <div style="font-size:0.72rem;color:#64748b;margin-top:2px;">${escapeHtml(email)}</div>
+            <div style="font-size:0.72rem;color:var(--muted);margin-top:2px;">${escapeHtml(email)}</div>
           </td>
           <td style="padding:12px 14px;">
             ${roleSelect}
@@ -562,13 +561,13 @@
           <td style="padding:12px 14px;">
             <label style="${canManage && !isOwner ? 'cursor:pointer;' : 'cursor:not-allowed;'}display:inline-flex;align-items:center;gap:6px;">
               <input type="checkbox" class="chk-member-admin" data-idx="${idx}" ${isAdmin ? 'checked' : ''} ${!canManage || isOwner ? 'disabled' : ''} />
-              <span style="font-size:0.75rem;font-weight:700;color:${isAdmin ? '#f59e0b' : '#94a3b8'};">${isAdmin ? '👑 Admin' : 'Member'}</span>
+              <span style="font-size:0.75rem;font-weight:700;color:${isAdmin ? 'var(--amber-text)' : 'var(--muted)'};">${isAdmin ? 'Admin' : 'Member'}</span>
             </label>
           </td>
           <td style="padding:12px 14px;">
             <select class="sel-member-edit form-input" data-idx="${idx}" ${!canManage ? 'disabled' : ''} style="padding:4px 8px;font-size:0.76rem;width:auto;">
-              <option value="true" ${canEdit ? 'selected' : ''}>✏️ Can Edit Code</option>
-              <option value="false" ${!canEdit ? 'selected' : ''}>💡 Suggestion Only</option>
+              <option value="true" ${canEdit ? 'selected' : ''}>Can Edit Code</option>
+              <option value="false" ${!canEdit ? 'selected' : ''}>Suggestion Only</option>
             </select>
           </td>
           <td style="padding:12px 14px;text-align:center;">
@@ -676,7 +675,7 @@
 
           await fsSaveTeamDoc(currentTeam);
           renderAll();
-          showToast(`👢 Kicked ${kicked.displayName || kicked.email} from the team.`, "⚠️");
+          showToast(`Kicked ${kicked.displayName || kicked.email} from the team.`, "warning");
         });
       });
 
@@ -710,7 +709,7 @@
             }).catch(() => {});
           }
 
-          alert("🚪 You have successfully left the team workspace. Redirecting to team join gateway...");
+          alert("You have successfully left the team workspace. Redirecting to team join gateway...");
           window.location.href = "team.html";
         });
       });
@@ -730,24 +729,24 @@
     container.innerHTML = "";
     invites.forEach(inv => {
       const card = document.createElement("div");
-      card.style.cssText = "background:rgba(255,255,255,0.03);border:1px solid #1e293b;border-radius:8px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;";
+      card.style.cssText = "background:var(--hover);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;";
       card.innerHTML = `
         <div>
-          <div style="font-weight:700;color:#f8fafc;font-size:0.82rem;">${escapeHtml(inv.targetEmail)}</div>
+          <div style="font-weight:700;color:var(--text-heading);font-size:0.82rem;">${escapeHtml(inv.targetEmail)}</div>
           <div style="font-size:0.72rem;color:var(--muted);margin-top:2px;">
-            Invited by ${escapeHtml(inv.invitedBy || 'Admin')} · 
-            Code: <strong style="font-family:monospace;color:#4ade80;letter-spacing:1px;">${escapeHtml(inv.correctHex)}</strong>
+            Invited by ${escapeHtml(inv.invitedBy || 'Admin')} ·
+            Code: <strong style="font-family:var(--font-mono);color:var(--green-text);">${escapeHtml(inv.correctHex)}</strong>
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:8px;">
-          <button type="button" class="btn-copy-code btn-team-secondary" style="font-size:0.72rem;padding:3px 8px;">📋 Copy</button>
-          <button type="button" class="btn-revoke-inv btn-xs-clean" style="color:#f87171;background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.3);padding:3px 8px;border-radius:4px;font-size:0.72rem;cursor:pointer;font-weight:700;">Revoke</button>
+          <button type="button" class="btn-copy-code btn-team-secondary" style="font-size:0.72rem;padding:3px 8px;">Copy</button>
+          <button type="button" class="btn-revoke-inv btn-xs-clean" style="color:var(--red-text);background:var(--red-soft);border:1px solid var(--red-line);padding:3px 8px;border-radius:var(--radius);font-size:0.72rem;cursor:pointer;font-weight:700;">Revoke</button>
         </div>
       `;
 
       card.querySelector(".btn-copy-code").addEventListener("click", () => {
         navigator.clipboard?.writeText(inv.correctHex);
-        showToast(`Copied code ${inv.correctHex}!`, "📋");
+        showToast(`Copied code ${inv.correctHex}!`);
       });
 
       card.querySelector(".btn-revoke-inv").addEventListener("click", async () => {
@@ -765,7 +764,7 @@
 
         await fsSaveTeamDoc(currentTeam);
         renderPendingInvites();
-        showToast("Invitation revoked.", "ℹ️");
+        showToast("Invitation revoked.");
       });
 
       container.appendChild(card);
@@ -865,13 +864,13 @@
     if (copyBtn) {
       copyBtn.onclick = () => {
         navigator.clipboard?.writeText(correctHex);
-        showToast(`Copied code ${correctHex}!`, "📋");
+        showToast(`Copied code ${correctHex}!`);
       };
     }
 
     if (emailInput) emailInput.value = "";
     renderPendingInvites();
-    showToast(`🔐 Generated invite code ${correctHex} for ${targetEmail}!`, "🎉");
+    showToast(`Generated invite code ${correctHex} for ${targetEmail}!`);
   }
 
   // --------------------------------------------------------------------------
@@ -899,7 +898,7 @@
 
     await fsSaveTeamDoc(currentTeam);
     renderAll();
-    showToast("💾 Saved team member roles and permissions!", "✅");
+    showToast("Saved team member roles and permissions!");
   }
 
   // --------------------------------------------------------------------------

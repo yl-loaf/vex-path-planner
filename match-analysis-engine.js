@@ -1,5 +1,5 @@
 /**
- * match-analysis-engine.js - Autonomous Match Replay & Log Analysis Suite (ALPHA)
+ * match-analysis-engine.js - Autonomous Match replay Suite (ALPHA)
  * VEX V5 LemLib Suite
  *
  * Core capabilities:
@@ -28,7 +28,7 @@
 
     /**
      * Parse raw log text into structured telemetry points
-     * @param {string} rawText 
+     * @param {string} rawText
      * @returns {Array<{t: number, x: number, y: number, theta: number, battMv?: number, extra?: any}>}
      */
     parseLog(rawText) {
@@ -122,7 +122,7 @@
     /**
      * Generates a realistic simulated V5 Brain match odometry log for testing and demo
      * @param {object} routine The active path routine
-     * @param {"slip" | "collision" | "oscillation" | "clean"} scenario 
+     * @param {"slip" | "collision" | "oscillation" | "clean"} scenario
      * @returns {Array<object>}
      */
     generateSampleLog(routine, scenario = "slip") {
@@ -437,11 +437,9 @@
         let title = "Nominal Tracking";
         let cause = "Robot executed this path segment within target tolerance.";
         let fix = "No adjustments needed.";
-        let icon = "✅";
 
         if (maxErr >= 4.5 || maxDegErr >= 15) {
           status = "critical";
-          icon = "🚨";
           if (minBatt < 11400) {
             title = "Severe Battery Voltage Droop";
             cause = `Battery voltage dropped to ${(minBatt / 1000).toFixed(2)}V during high motor torque draw, causing trajectory lag and ${maxErr.toFixed(1)}" deviation.`;
@@ -457,7 +455,6 @@
           }
         } else if (maxErr >= 2.0 || maxDegErr >= 7) {
           status = "warning";
-          icon = "⚠️";
           title = "Moderate Odometry Scrub / Wheel Slew";
           cause = `Error peaked at ${maxErr.toFixed(1)}" (${maxDegErr.toFixed(1)}° heading error). Typical of rapid acceleration or unweighted tracking wheels.`;
           fix = "Tune lateral slew rate to ramp voltage gradually, and check downward spring tension on tracking wheels.";
@@ -473,7 +470,6 @@
           avgErrorInches: Math.round(avgErr * 10) / 10,
           maxAngularErrorDeg: Math.round(maxDegErr * 10) / 10,
           status,
-          icon,
           title,
           cause,
           fix

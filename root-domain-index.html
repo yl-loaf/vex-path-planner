@@ -10,7 +10,7 @@
   <link rel="icon" href="https://yl-loaf.github.io/vex-path-planner/favicon.ico" type="image/x-icon" />
   <link rel="canonical" href="https://yl-loaf.github.io/vex-path-planner/" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  
+
   <!-- Primary SEO Meta Tags for Google Search Indexing -->
   <title>VEX V5 LemLib Suite · Autonomous Path Planner &amp; PROS C++ IDE</title>
   <meta name="title" content="VEX V5 LemLib Suite · Autonomous Path Planner &amp; PROS C++ IDE" />
@@ -57,22 +57,22 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..800;1,9..144,300..700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
   <style>
     :root {
-      --bg: #090d15;
-      --surface: #101622;
-      --surface-subtle: #161e2e;
-      --border: #232d3f;
-      --border-subtle: #1a2232;
-      --primary: #2563eb;
-      --primary-hover: #1d4ed8;
-      --text: #f1f5f9;
-      --text-muted: #8b9bb4;
-      --font-display: 'Fraunces', Georgia, serif;
-      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      color-scheme: light dark;
+      --bg: #f1f2f3; --surface: #ffffff; --surface-subtle: #f7f8f8; --border: #d5d9dd; --border-subtle: #e4e7e9;
+      --primary: #2462b8; --primary-hover: #1f57a5; --link: #2462b8;
+      --text: #1c2126; --text-heading: #111417; --text-muted: #59626b; --radius: 4px; --accent: var(--primary); --muted: var(--text-muted); --accent-line: var(--border); --accent-soft: var(--surface-subtle);
+      --font-sans: 'IBM Plex Sans', system-ui, sans-serif; --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #15181a; --surface: #1b1f22; --surface-subtle: #202428; --border: #343a40; --border-subtle: #2a2f34;
+        --primary: #2f6fce; --primary-hover: #3b7bd9; --link: #84b4f3;
+        --text: #d6dade; --text-heading: #f1f3f4; --text-muted: #9aa2aa;
+      }
     }
     * {
       box-sizing: border-box;
@@ -104,18 +104,15 @@
     .editorial-meta {
       font-family: var(--font-mono);
       font-size: 0.75rem;
-      letter-spacing: 0.05em;
       color: var(--text-muted);
       margin-bottom: 12px;
-      text-transform: uppercase;
     }
     h1 {
-      font-family: var(--font-display);
+      font-family: var(--font-sans);
       font-size: 2.5rem;
       font-weight: 700;
-      letter-spacing: -0.025em;
       line-height: 1.15;
-      color: #ffffff;
+      color: var(--text-heading);
       margin-bottom: 14px;
       text-wrap: balance;
     }
@@ -130,7 +127,7 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-left: 4px solid var(--primary);
-      border-radius: 6px;
+      border-radius: var(--radius);
       padding: 18px 22px;
       margin-bottom: 40px;
       display: flex;
@@ -163,7 +160,7 @@
     }
     .btn {
       padding: 8px 18px;
-      border-radius: 4px;
+      border-radius: var(--radius);
       font-weight: 600;
       font-size: 0.85rem;
       text-decoration: none;
@@ -175,13 +172,12 @@
       line-height: 1.2;
     }
     .btn-primary {
-      background: #ffffff;
-      color: #090d15;
-      border: 1px solid #ffffff;
+      background: var(--primary);
+      color: #fff;
+      border: 1px solid var(--primary);
     }
     .btn-primary:hover {
-      background: #e2e8f0;
-      border-color: #e2e8f0;
+      background: var(--primary-hover);
     }
     .btn-outline {
       background: transparent;
@@ -190,7 +186,7 @@
     }
     .btn-outline:hover {
       background: var(--surface-subtle);
-      border-color: #475569;
+      border-color: var(--border);
     }
 
     /* Asymmetrical Editorial Content Grid */
@@ -208,10 +204,10 @@
 
     /* Structured Module Registry Table */
     .section-title {
-      font-family: var(--font-display);
+      font-family: var(--font-sans);
       font-size: 1.4rem;
       font-weight: 700;
-      color: #ffffff;
+      color: var(--text-heading);
       margin-bottom: 16px;
     }
     .manifest-table {
@@ -225,8 +221,6 @@
       padding: 10px 14px;
       font-size: 0.72rem;
       font-weight: 700;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
       color: var(--text-muted);
       border-bottom: 1px solid var(--border);
       background: var(--surface-subtle);
@@ -242,7 +236,7 @@
     }
     .manifest-name {
       font-weight: 600;
-      color: #ffffff;
+      color: var(--text-heading);
       display: block;
       margin-bottom: 2px;
     }
@@ -254,7 +248,7 @@
     .manifest-link {
       font-size: 0.78rem;
       font-weight: 600;
-      color: #38bdf8;
+      color: var(--link);
       text-decoration: none;
       white-space: nowrap;
     }
@@ -267,12 +261,12 @@
       border: 1px solid var(--border);
       background: var(--surface);
       padding: 18px 20px;
-      border-radius: 4px;
+      border-radius: var(--radius);
     }
     .spec-sheet-title {
-      font-family: var(--font-display);
+      font-family: var(--font-sans);
       font-size: 1.1rem;
-      color: #ffffff;
+      color: var(--text-heading);
       margin-bottom: 14px;
       padding-bottom: 10px;
       border-bottom: 1px solid var(--border);
@@ -299,7 +293,7 @@
     }
     .spec-value {
       font-family: var(--font-mono);
-      color: #e2e8f0;
+      color: var(--text);
       text-align: right;
     }
 
@@ -315,9 +309,9 @@
       gap: 12px;
     }
     .portal-nav-brand {
-      font-family: var(--font-display);
+      font-family: var(--font-sans);
       font-weight: 700;
-      color: #ffffff;
+      color: var(--text-heading);
       font-size: 1.05rem;
       text-decoration: none;
       display: flex;
@@ -338,7 +332,7 @@
       transition: color 0.15s ease;
     }
     .portal-nav-link:hover {
-      color: #38bdf8;
+      color: var(--link);
       text-decoration: underline;
     }
 
@@ -352,9 +346,9 @@
       line-height: 1.6;
     }
     .editorial-article h2 {
-      font-family: var(--font-display);
+      font-family: var(--font-sans);
       font-size: 1.35rem;
-      color: #ffffff;
+      color: var(--text-heading);
       margin-bottom: 12px;
       display: flex;
       align-items: center;
@@ -364,7 +358,7 @@
       font-family: var(--font-sans);
       font-size: 1.05rem;
       font-weight: 700;
-      color: #f1f5f9;
+      color: var(--text-heading);
       margin: 18px 0 8px 0;
     }
     .editorial-article p {
@@ -393,12 +387,12 @@
       background: var(--surface);
       border: 1px solid var(--border);
       padding: 18px 20px;
-      border-radius: 4px;
+      border-radius: var(--radius);
     }
     .info-card h4 {
       font-size: 0.92rem;
       font-weight: 700;
-      color: #ffffff;
+      color: var(--text-heading);
       margin-bottom: 8px;
       display: flex;
       align-items: center;
@@ -414,9 +408,9 @@
     .contact-card-box {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-left: 3px solid #38bdf8;
+      border-left: 3px solid var(--accent);
       padding: 20px 24px;
-      border-radius: 4px;
+      border-radius: var(--radius);
       margin: 16px 0;
       display: flex;
       justify-content: space-between;
@@ -427,17 +421,17 @@
     .contact-email-badge {
       font-family: var(--font-mono);
       font-size: 0.95rem;
-      color: #38bdf8;
-      background: rgba(56, 189, 248, 0.1);
+      color: var(--link);
+      background: var(--accent-soft);
       padding: 6px 12px;
-      border-radius: 4px;
-      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: var(--radius);
+      border: 1px solid var(--accent-line);
       display: inline-block;
       margin-top: 4px;
       text-decoration: none;
     }
     .contact-email-badge:hover {
-      background: rgba(56, 189, 248, 0.2);
+      background: var(--accent-soft);
     }
 
     /* Footer */
@@ -447,7 +441,7 @@
       border-top: 1px solid var(--border-subtle);
       width: 100%;
       text-align: center;
-      color: #64748b;
+      color: var(--muted);
       font-size: 0.78rem;
       font-family: var(--font-mono);
     }
@@ -459,13 +453,13 @@
       flex-wrap: wrap;
     }
     .footer-link {
-      color: #94a3b8;
+      color: var(--muted);
       text-decoration: none;
       font-family: var(--font-sans);
       font-size: 0.82rem;
     }
     .footer-link:hover {
-      color: #38bdf8;
+      color: var(--link);
       text-decoration: underline;
     }
   </style>
@@ -475,169 +469,53 @@
     <!-- Top Navigation -->
     <nav class="portal-nav">
       <a href="https://yl-loaf.github.io/vex-path-planner/" class="portal-nav-brand">
-        <span>🤖</span> VEX V5 LemLib Suite
-      </a>
+VEX LemLib</a>
       <div class="portal-nav-links">
-        <a href="#toolchain" class="portal-nav-link">Toolchain</a>
-        <a href="#architecture" class="portal-nav-link">Architecture</a>
         <a href="#about" class="portal-nav-link">About Us</a>
         <a href="#privacy" class="portal-nav-link">Privacy &amp; Tracking</a>
         <a href="#contact" class="portal-nav-link">Contact</a>
-        <a href="https://yl-loaf.github.io/vex-path-planner/" class="btn btn-primary" style="padding: 5px 12px; font-size: 0.78rem;">Open Planner ➔</a>
+        <a href="https://yl-loaf.github.io/vex-path-planner/" class="btn btn-primary" style="padding: 5px 12px; font-size: 0.78rem;">Open planner</a>
       </div>
     </nav>
 
     <header class="editorial-header">
-      <div class="editorial-meta">VEX ROBOTICS COMPETITION · OVERRIDE 2026-27 SPECIFICATION</div>
-      <h1>Deterministic trajectory design &amp; odometry control for LemLib.</h1>
-      <p class="lead">Autonomous path planning, PROS C++ source synchronization, and Web Serial USB CDC telemetry for VEX V5 robotics competition teams.</p>
+      <h1>Plan VEX V5 autonomous routines on the field, then export the C++.</h1>
+      <p class="lead">For teams using LemLib, EZ-Template, RW-Template or JAR-Template. Free, and runs in the browser.</p>
+      <div class="actions" style="margin-top:22px">
+        <a href="https://yl-loaf.github.io/vex-path-planner/" class="btn btn-primary" id="btnLaunchNow">Open planner</a>
+        <a href="https://yl-loaf.github.io/vex-path-planner/ide.html" class="btn btn-outline">Open IDE</a>
+      </div>
     </header>
 
-    <!-- Portal Launch Action Callout -->
-    <div class="portal-banner">
-      <div class="portal-banner-content">
-        <div class="portal-banner-title">
-          <span>🚀</span> Ready to design autonomous routines? Launch the visual suite.
-        </div>
-        <div class="portal-banner-desc">
-          Design, simulate, and export high-precision LemLib C++ paths with real-time odometry and Web Serial V5 Brain flashing.
-        </div>
-      </div>
-      <div class="actions">
-        <a href="https://yl-loaf.github.io/vex-path-planner/" class="btn btn-primary" id="btnLaunchNow">
-          Open Path Planner ➔
-        </a>
-        <a href="https://yl-loaf.github.io/vex-path-planner/ide.html" class="btn btn-outline">
-          PROS C++ IDE ↗
-        </a>
-      </div>
-    </div>
-
-    <!-- Asymmetrical Grid: Modules Registry & Specifications -->
-    <div class="portal-asym-grid" id="toolchain">
-      <!-- Left: Suite Module Table (Clean utilitarian directory) -->
-      <section>
-        <h2 class="section-title">Engineering Toolchain Directory</h2>
-        <table class="manifest-table">
-          <thead>
-            <tr>
-              <th>Module</th>
-              <th>Operational Function</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>
-                <span class="manifest-name">Visual Path Planner</span>
-              </td>
-              <td class="manifest-desc">2D spline trajectories, pure pursuit lookahead, Boomerang poses, and boundary collision checks.</td>
-              <td><a href="https://yl-loaf.github.io/vex-path-planner/" class="manifest-link">Launch ➔</a></td>
-            </tr>
-            <tr>
-              <td>
-                <span class="manifest-name">PROS C++ Coding Studio</span>
-              </td>
-              <td class="manifest-desc">Monaco C++ editor with cross-file device indexing, syntax diagnostics, and pros make compilation.</td>
-              <td><a href="https://yl-loaf.github.io/vex-path-planner/ide.html" class="manifest-link">Open IDE ➔</a></td>
-            </tr>
-            <tr>
-              <td>
-                <span class="manifest-name">AST Code Translator</span>
-              </td>
-              <td class="manifest-desc">Two-way parser converting LemLib C++ routines into draggable visual waypoint nodes and vice-versa.</td>
-              <td><a href="https://yl-loaf.github.io/vex-path-planner/translator.html" class="manifest-link">Open ➔</a></td>
-            </tr>
-            <tr>
-              <td>
-                <span class="manifest-name">Web Serial V5 Flasher</span>
-              </td>
-              <td class="manifest-desc">Direct USB CDC 115200 baud communication, 21-port device diagnostics, and program slot management.</td>
-              <td><a href="https://yl-loaf.github.io/vex-path-planner/" class="manifest-link">Connect ➔</a></td>
-            </tr>
-            <tr>
-              <td>
-                <span class="manifest-name">Documentation &amp; API Guide</span>
-              </td>
-              <td class="manifest-desc">Comprehensive reference manual for LemLib pose controllers, angular PID loops, and odometry setup.</td>
-              <td><a href="https://yl-loaf.github.io/vex-path-planner/documentation.html" class="manifest-link">Docs ➔</a></td>
-            </tr>
-            <tr>
-              <td>
-                <span class="manifest-name">Analytics &amp; Usage</span>
-              </td>
-              <td class="manifest-desc">Real-time visitor counts, module telemetry breakdown, and Google search indexing status.</td>
-              <td><a href="https://yl-loaf.github.io/vex-path-planner/stats.html" class="manifest-link">Stats ➔</a></td>
-            </tr>
-          </tbody>
-        </table>
-      </section>
-
-      <!-- Right: Technical Specification Matrix -->
-      <aside>
-        <div class="spec-sheet">
-          <h3 class="spec-sheet-title">Technical Specifications</h3>
-          <div class="spec-list">
-            <div class="spec-item">
-              <span class="spec-label">Target Field</span>
-              <span class="spec-value">Override 2026-27 (144"×144")</span>
-            </div>
-            <div class="spec-item">
-              <span class="spec-label">Chassis Kinematics</span>
-              <span class="spec-value">Differential Drive (2 Tracking)</span>
-            </div>
-            <div class="spec-item">
-              <span class="spec-label">LemLib Compatibility</span>
-              <span class="spec-value">v0.5.4 Stable</span>
-            </div>
-            <div class="spec-item">
-              <span class="spec-label">PROS Kernel</span>
-              <span class="spec-value">v4.1.0 / v3.8.0</span>
-            </div>
-            <div class="spec-item">
-              <span class="spec-label">Serial Interface</span>
-              <span class="spec-value">USB CDC @ 115,200 Baud</span>
-            </div>
-            <div class="spec-item">
-              <span class="spec-label">Motion Profiles</span>
-              <span class="spec-value">S-Curve, Pure Pursuit, Boomerang</span>
-            </div>
-            <div class="spec-item">
-              <span class="spec-label">Persistence</span>
-              <span class="spec-value">Browser LocalStorage &amp; Cloud Sync</span>
-            </div>
-          </div>
-        </div>
-      </aside>
-    </div>
-
-    <!-- Editorial Architecture Documentation -->
-    <article class="editorial-article" id="architecture">
-      <h2>⚙️ Architecture &amp; Kinematic Implementation</h2>
-      <p>
-        The VEX V5 LemLib Suite provides competition teams with high-precision autonomous motion profiling. Leveraging LemLib's pure pursuit algorithms and dual-wheel odometry tracking, teams model deterministic 15-second autonomous win-point routines and 60-second programming skills runs on the Override game field.
-      </p>
-      <p>
-        Built for teams authoring PROS C++, this suite combines visual waypoint sequencing with direct source code synchronization, USB V5 Brain telemetry streaming, and cross-file variable indexing.
-      </p>
-    </article>
+    <section id="toolchain">
+      <h2 class="section-title">What's here</h2>
+      <table class="manifest-table"><tbody>
+        <tr><td><a href="https://yl-loaf.github.io/vex-path-planner/" class="manifest-link">Path planner</a></td><td class="manifest-desc">Drag waypoints on the field and simulate the drive.</td></tr>
+        <tr><td><a href="https://yl-loaf.github.io/vex-path-planner/ide.html" class="manifest-link">IDE</a></td><td class="manifest-desc">Edit the whole project, with autocomplete from your config files.</td></tr>
+        <tr><td><a href="https://yl-loaf.github.io/vex-path-planner/translator.html" class="manifest-link">Translator</a></td><td class="manifest-desc">Turn an existing C++ routine into planner blocks.</td></tr>
+        <tr><td><a href="https://yl-loaf.github.io/vex-path-planner/tools.html" class="manifest-link">Tools</a></td><td class="manifest-desc">Calculators for drive speed, PID, curves and pneumatics.</td></tr>
+        <tr><td><a href="https://yl-loaf.github.io/vex-path-planner/tm.html" class="manifest-link">Competition manager</a></td><td class="manifest-desc">Match timer, queue, scoring, rankings and brackets.</td></tr>
+        <tr><td><a href="https://yl-loaf.github.io/vex-path-planner/team.html" class="manifest-link">Team</a></td><td class="manifest-desc">Edit the same routines with teammates.</td></tr>
+        <tr><td><a href="https://yl-loaf.github.io/vex-path-planner/documentation.html" class="manifest-link">Docs</a></td><td class="manifest-desc">Reference for each supported motion library.</td></tr>
+      </tbody></table>
+    </section>
 
     <!-- About Us Section -->
     <article class="editorial-article" id="about">
-      <h2>👤 About Us &amp; Author Qualifications</h2>
+      <h2>About Us &amp; Author Qualifications</h2>
       <p>
         <strong>Who We Are:</strong> The VEX V5 LemLib Suite was architected and developed by dedicated <strong>VEX Robotics coders and autonomous systems engineers</strong> with years of first-hand competition experience in the VEX Robotics Competition (VRC).
       </p>
       <p>
-        <strong>Background &amp; Expertise:</strong> Having competed across multiple VRC seasons (including Spin Up, Over Under, High Stakes, and Override), our engineering focus centers on high-reliability robot kinematics, discrete odometry integration loops ($10\,\text{ms}$ tracking cycles), non-linear Pure Pursuit algorithms, and Boomerang pursuit controllers. We specialize in authoring production-grade C++ code on the open-source <strong>PROS kernel</strong> and the <strong>LemLib motion library</strong>.
+        <strong>Background &amp; Expertise:</strong> Having competed across multiple VRC seasons (including Spin Up, Over Under, High Stakes, and Override), our engineering focus centers on high-reliability robot kinematics, discrete odometry integration loops (10 ms tracking cycles), non-linear Pure Pursuit algorithms, and Boomerang pursuit controllers. We specialize in authoring production-grade C++ code on the open-source <strong>PROS kernel</strong> and the <strong>LemLib motion library</strong>.
       </p>
       <div class="editorial-card-grid">
         <div class="info-card">
-          <h4>🏆 Engineering Pedagogy</h4>
+          <h4>Engineering Pedagogy</h4>
           <p>We built this platform to eliminate guesswork in competitive autonomous routines. Traditional autonomous development often requires hundreds of trial-and-error battery cycles. This toolchain gives teams mathematical certainty through real-time kinematics simulation and AST code translation.</p>
         </div>
         <div class="info-card">
-          <h4>💻 Open-Source Commitment</h4>
+          <h4>Open-Source Commitment</h4>
           <p>Our software is designed openly for the international VEX robotics educational community, offering free trajectory planning, AST translation, hardware serial communication, and modular PROS project scaffolding to student teams worldwide.</p>
         </div>
       </div>
@@ -645,24 +523,24 @@
 
     <!-- Privacy Policy & Explicit Ad Tracking Network Handling -->
     <article class="editorial-article" id="privacy">
-      <h2>🛡️ Privacy Policy &amp; Data Handling Disclosures</h2>
+      <h2>Privacy Policy &amp; Data Handling Disclosures</h2>
       <p>
         We respect user privacy and adhere to rigorous transparent data governance standards. This disclosure explicitly outlines what data is processed, how cookies and third-party advertising networks operate, and your rights regarding data management.
       </p>
 
       <div class="editorial-card-grid">
         <div class="info-card">
-          <h4>🍪 Advertising Networks &amp; Cookies</h4>
+          <h4>Advertising Networks &amp; Cookies</h4>
           <p>
             We use third-party advertising partners, including <strong>Google AdSense</strong>, to serve advertisements when you visit our website. Google and its partner advertising networks use cookies (such as the DoubleClick DART cookie) to serve relevant ads based on your prior visits to this website or other sites across the Internet.
           </p>
           <p style="margin-top:8px;">
-            You may opt out of personalized advertising at any time by visiting <a href="https://adssettings.google.com/" target="_blank" rel="noopener" style="color:#38bdf8;">Google Ads Settings</a> or through the <a href="https://optout.networkadvertising.org/" target="_blank" rel="noopener" style="color:#38bdf8;">Network Advertising Initiative Opt-Out Page</a>.
+            You may opt out of personalized advertising at any time by visiting <a href="https://adssettings.google.com/" target="_blank" rel="noopener" style="color:var(--link);">Google Ads Settings</a> or through the <a href="https://optout.networkadvertising.org/" target="_blank" rel="noopener" style="color:var(--link);">Network Advertising Initiative Opt-Out Page</a>.
           </p>
         </div>
 
         <div class="info-card">
-          <h4>💾 Client-Side Storage (LocalStorage &amp; IDB)</h4>
+          <h4>Client-Side Storage (LocalStorage &amp; IDB)</h4>
           <p>
             Your autonomous routines, waypoint coordinate paths, robot track width, custom PID tuning gains, and IDE source code files are stored <strong>strictly locally within your browser sandbox</strong> (via HTML5 LocalStorage and IndexedDB).
           </p>
@@ -672,14 +550,14 @@
         </div>
 
         <div class="info-card">
-          <h4>🔐 Google Sign-In &amp; Cloud Sync</h4>
+          <h4>Google Sign-In &amp; Cloud Sync</h4>
           <p>
             If you voluntarily choose to sign in via Google Authentication, our application processes your Google UID, email address, and display name using Google Firebase infrastructure solely to authenticate your account and securely synchronize your autonomous routines across your team's devices.
           </p>
         </div>
 
         <div class="info-card">
-          <h4>🔌 Web Serial Hardware Communication</h4>
+          <h4>Web Serial Hardware Communication</h4>
           <p>
             When connecting to a VEX V5 Brain via Web Serial USB CDC, communication occurs <strong>100% locally between your operating system USB driver and the browser sandbox</strong>. No serial telemetry, motor temperatures, or flashed program binaries are uploaded to any external analytics or ad servers.
           </p>
@@ -693,24 +571,24 @@
 
     <!-- Contact Us Section -->
     <article class="editorial-article" id="contact">
-      <h2>📬 Contact Us &amp; Technical Support</h2>
+      <h2>Contact Us &amp; Technical Support</h2>
       <p>
         Whether you are a VEX robotics competitor, team mentor, tournament organizer, or developer with feedback on our LemLib motion calculations, we welcome direct communication.
       </p>
 
       <div class="contact-card-box">
         <div>
-          <h3 style="margin:0 0 6px 0; color:#ffffff; font-size:1rem;">Direct Developer &amp; Inquiries Channel</h3>
+          <h3 style="margin:0 0 6px 0; color:var(--text-heading); font-size:1rem;">Direct Developer &amp; Inquiries Channel</h3>
           <p style="margin:0 0 4px 0; font-size:0.84rem; color:var(--text-muted);">
             For technical support, bug reports, feature suggestions, and general inquiries, reach out directly to our lead engineer:
           </p>
           <a href="mailto:smashyblocks7@gmail.com" class="contact-email-badge">
-            ✉️ smashyblocks7@gmail.com
+            smashyblocks7@gmail.com
           </a>
         </div>
         <div style="display:flex; flex-direction:column; gap:8px;">
           <a href="mailto:smashyblocks7@gmail.com?subject=VEX%20LemLib%20Suite%20Inquiry" class="btn btn-primary" style="font-size:0.82rem;">
-            Send Email Message ➔
+            Send Email Message →
           </a>
           <a href="https://github.com/yl-loaf/vex-path-planner/issues" target="_blank" rel="noopener" class="btn btn-outline" style="font-size:0.82rem;">
             GitHub Issue Tracker ↗
@@ -718,7 +596,7 @@
         </div>
       </div>
 
-      <p style="font-size:0.82rem; color:#94a3b8;">
+      <p style="font-size:0.82rem; color:var(--muted);">
         <strong>Response Commitment:</strong> We aim to review and respond to community inquiries within <strong>24 to 48 business hours</strong>.
       </p>
     </article>

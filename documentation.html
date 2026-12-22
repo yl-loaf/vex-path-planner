@@ -23,8 +23,8 @@
   <meta property="og:description" content="Complete engineering documentation, LemLib API signatures, Boomerang motion tutorials, and PROS C++ autonomous guides for VEX Robotics Competition teams." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..800;1,9..144,300..700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261113.k1" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=20261222.k1" />
   <script>
     (function () {
       try {
@@ -95,7 +95,7 @@
     }
     .docs-brand-title {
       font-size: 1.15rem;
-      font-weight: 800;
+      font-weight: 700;
       color: var(--text-heading);
       margin: 0;
       display: flex;
@@ -132,7 +132,7 @@
       text-underline-offset: 4px;
     }
     .docs-tab-link.active {
-      color: #38bdf8;
+      color: var(--accent-text);
       background: transparent;
       border: none;
       text-decoration: underline;
@@ -182,8 +182,8 @@
       width: 100%;
       background: var(--input-bg);
       border: 1px solid var(--input-border);
-      border-radius: 8px;
-      padding: 9px 12px 9px 34px;
+      border-radius: var(--radius);
+      padding: 9px 12px;
       font-size: 0.84rem;
       color: var(--text);
       box-sizing: border-box;
@@ -191,8 +191,8 @@
       transition: border-color 0.15s ease;
     }
     .docs-search-input:focus {
-      border-color: #38bdf8;
-      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-line);
     }
     .docs-search-icon {
       position: absolute;
@@ -209,9 +209,7 @@
 
     .docs-sidebar-title {
       font-size: 0.72rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
+      font-weight: 700;
       color: var(--muted);
       margin-bottom: 8px;
       padding-left: 10px;
@@ -222,7 +220,7 @@
       align-items: center;
       gap: 8px;
       padding: 6px 12px;
-      border-radius: 4px;
+      border-radius: var(--radius);
       font-size: 0.84rem;
       color: var(--text);
       text-decoration: none;
@@ -230,15 +228,15 @@
       line-height: 1.3;
     }
     .docs-sidebar-link:hover {
-      background: rgba(255, 255, 255, 0.05);
-      color: #38bdf8;
+      background: var(--hover);
+      color: var(--accent-text);
     }
     .docs-sidebar-link.active {
-      background: rgba(56, 189, 248, 0.15);
-      color: #38bdf8;
+      background: var(--accent-soft);
+      color: var(--accent-text);
       font-weight: 700;
-      border-left: 3px solid #38bdf8;
-      border-radius: 0 4px 4px 0;
+      border-left: 3px solid var(--accent);
+      border-radius: 0 var(--radius) var(--radius) 0;
     }
 
     /* Main Content */
@@ -249,9 +247,9 @@
     }
 
     .docs-hero {
-      background: rgba(14, 165, 233, 0.08) 0%, rgba(59, 130, 246, 0.04) 100%);
+      background: var(--accent-soft) 0%, var(--accent-soft) 100%);
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: var(--radius);
       padding: 32px 36px;
       margin-bottom: 36px;
       position: relative;
@@ -260,16 +258,14 @@
 
     .docs-hero-eyebrow {
       font-size: 0.78rem;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      color: #38bdf8;
-      text-transform: uppercase;
+      font-weight: 700;
+      color: var(--accent-text);
       margin-bottom: 8px;
     }
 
     .docs-hero h1 {
       font-size: 2.2rem;
-      font-weight: 800;
+      font-weight: 700;
       color: var(--text-heading);
       margin: 0 0 12px 0;
       line-height: 1.2;
@@ -301,11 +297,11 @@
     .doc-section {
       background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: var(--radius);
       padding: 32px;
       margin-bottom: 32px;
       scroll-margin-top: 85px;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+      box-shadow: none;
     }
 
     .doc-section-header {
@@ -322,7 +318,7 @@
     .doc-section-header h2 {
       margin: 0;
       font-size: 1.55rem;
-      font-weight: 800;
+      font-weight: 700;
       color: var(--text-heading);
       display: flex;
       align-items: center;
@@ -332,11 +328,11 @@
     .doc-section-tag {
       font-size: 0.75rem;
       padding: 3px 10px;
-      border-radius: 4px;
-      background: rgba(56, 189, 248, 0.12);
-      color: #38bdf8;
+      border-radius: var(--radius);
+      background: var(--accent-soft);
+      color: var(--accent-text);
       font-weight: 700;
-      border: 1px solid rgba(56, 189, 248, 0.3);
+      border: 1px solid var(--accent-line);
     }
 
     .doc-p {
@@ -359,30 +355,30 @@
     /* Code Blocks */
     .code-container {
       position: relative;
-      background: #090d16;
-      border: 1px solid #1e293b;
-      border-radius: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
       margin: 16px 0 24px 0;
       overflow: hidden;
     }
 
     .code-header {
-      background: #0d1524;
-      border-bottom: 1px solid #1e293b;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
       padding: 8px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       font-size: 0.76rem;
-      color: #94a3b8;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      color: var(--muted);
+      font-family: var(--font-mono);
     }
 
     .btn-copy-code {
-      background: #1e293b;
-      color: #cbd5e1;
-      border: 1px solid #334155;
-      border-radius: 4px;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
       padding: 3px 8px;
       font-size: 0.72rem;
       font-weight: 600;
@@ -393,34 +389,34 @@
       transition: all 0.15s ease;
     }
     .btn-copy-code:hover {
-      background: #334155;
-      color: #ffffff;
-      border-color: #475569;
+      background: var(--btn-bg);
+      color: var(--text-heading);
+      border-color: var(--border);
     }
 
     .code-container pre {
       margin: 0;
       padding: 16px;
       overflow-x: auto;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-family: var(--font-mono);
       font-size: 0.85rem;
       line-height: 1.55;
-      color: #e2e8f0;
+      color: var(--text);
     }
 
-    .code-kw { color: #f43f5e; font-weight: 600; }
-    .code-fn { color: #38bdf8; font-weight: 600; }
-    .code-num { color: #f59e0b; }
-    .code-str { color: #10b981; }
-    .code-comm { color: #64748b; font-style: italic; }
-    .code-type { color: #c084fc; }
+    .code-kw { color: var(--red-text); font-weight: 600; }
+    .code-fn { color: var(--accent-text); font-weight: 600; }
+    .code-num { color: var(--amber-text); }
+    .code-str { color: var(--green-text); }
+    .code-comm { color: var(--muted); font-style: italic; }
+    .code-type { color: var(--purple-text); }
 
     /* Tables */
     .doc-table-wrap {
       overflow-x: auto;
       margin: 16px 0 24px 0;
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: var(--radius);
     }
 
     .doc-table {
@@ -452,43 +448,43 @@
     }
 
     .doc-table tr:hover td {
-      background: rgba(255, 255, 255, 0.02);
+      background: var(--hover);
     }
 
     .doc-badge-param {
-      font-family: ui-monospace, monospace;
+      font-family: var(--font-mono);
       font-size: 0.8rem;
-      color: #38bdf8;
-      background: rgba(56, 189, 248, 0.12);
+      color: var(--accent-text);
+      background: var(--accent-soft);
       padding: 2px 6px;
-      border-radius: 4px;
+      border-radius: var(--radius);
       font-weight: 600;
       white-space: nowrap;
     }
 
     .doc-callout {
-      background: rgba(56, 189, 248, 0.08);
-      border-left: 4px solid #38bdf8;
-      border-radius: 0 4px 4px 0;
+      background: var(--accent-soft);
+      border-left: 4px solid var(--accent);
+      border-radius: 0 var(--radius) var(--radius) 0;
       padding: 14px 18px;
       margin: 20px 0;
       font-size: 0.88rem;
       line-height: 1.55;
     }
     .doc-callout.warning {
-      background: rgba(245, 158, 11, 0.08);
-      border-left-color: #f59e0b;
+      background: var(--amber-soft);
+      border-left-color: var(--amber);
     }
     .doc-callout.success {
-      background: rgba(16, 185, 129, 0.08);
-      border-left-color: #10b981;
+      background: var(--green-soft);
+      border-left-color: var(--green);
     }
 
     /* Interactive Angle / Coordinate Tool Card */
     .docs-interactive-box {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: var(--radius);
       padding: 20px 24px;
       margin: 20px 0;
     }
@@ -508,7 +504,7 @@
       background: var(--input-bg);
       border: 1px solid var(--input-border);
       padding: 6px 10px;
-      border-radius: 4px;
+      border-radius: var(--radius);
       font-size: 0.82rem;
     }
     .docs-input-field label {
@@ -529,13 +525,13 @@
       position: fixed;
       bottom: 24px;
       right: 24px;
-      background: #0284c7;
-      color: #ffffff;
+      background: var(--accent);
+      color: #fff;
       padding: 10px 18px;
-      border-radius: 8px;
+      border-radius: var(--radius);
       font-size: 0.85rem;
       font-weight: 700;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+      box-shadow: var(--shadow-pop);
       z-index: 1000;
       opacity: 0;
       transform: translateY(12px);
@@ -583,45 +579,31 @@
         font-size: 1.7rem;
       }
     }
+    .doc-section ul, .doc-section ol { font-size: 0.92rem; line-height: 1.7; margin: 0 0 18px; padding-left: 20px; }
+    .docs-hero { background: none; border: none; padding: 8px 0 0; }
   </style>
 </head>
 <body class="docs-page-body">
 
   <!-- Sticky Top Navigation Bar -->
-  <header class="docs-nav-header">
-    <div class="docs-nav-left">
-      <a href="index.html" class="btn-docs-back" title="Return to Visual Autonomous Path Planner">
-        ← Planner
-      </a>
-      <div class="docs-brand-group">
-        <h1 class="docs-brand-title">LemLib &amp; VEX Documentation</h1>
+  <header class="suite-header">
+      <a href="index.html#home" class="suite-brand" title="Home">VEX LemLib</a>
+      <nav class="suite-nav" aria-label="Main">
+        <a href="index.html" class="suite-nav-link">Planner</a>
+        <a href="ide.html" class="suite-nav-link">IDE</a>
+        <a href="translator.html" class="suite-nav-link">Translator</a>
+        <a href="tools.html" class="suite-nav-link">Tools</a>
+        <a href="tm.html" class="suite-nav-link">Competition</a>
+        <a href="team.html" class="suite-nav-link">Team</a>
+        <a href="documentation.html" class="suite-nav-link active" aria-current="page">Docs</a>
+      </nav>
+      <div class="suite-header-right">
+        <button type="button" id="btnDocsThemeToggle" class="btn-theme-toggle" aria-label="Toggle theme">
+          <span class="theme-toggle-icon"></span>
+          <span class="theme-toggle-text">Theme</span>
+        </button>
       </div>
-    </div>
-
-    <!-- Center Navigation Across All App Suite Pages -->
-    <div class="docs-nav-center">
-      <a href="index.html" class="docs-tab-link" title="Visual 2D Autonomous Path Planner">Planner &amp; Sim</a>
-      <a href="ide.html" class="docs-tab-link" title="Full PROS C++ IDE with Syntax Highlighting">PROS IDE</a>
-      <a href="tm.html" class="docs-tab-link" title="VEX Competition &amp; Tournament Manager">Comp TM</a>
-      <a href="team.html" class="docs-tab-link" title="Real-Time Team Collaboration &amp; Cloud Sync">Team Collab</a>
-      <a href="admin.html" class="docs-tab-link" title="Team Administration &amp; Member Permissions">Admin</a>
-      <a href="tools.html" class="docs-tab-link" title="Engineering Analysis &amp; Physics Suite">Tools Suite</a>
-      <a href="documentation.html" class="docs-tab-link active" title="Comprehensive LemLib &amp; VEX V5 Documentation &amp; API Reference">Documentation</a>
-      <a href="translator.html" class="docs-tab-link" title="C++ Auton to Visual Blocks Translator">C++ Translator</a>
-      <a href="stats.html" class="docs-tab-link" title="Site &amp; User Visitor Analytics">Stats</a>
-    </div>
-
-    <!-- Right: Theme Switcher & Planner CTA -->
-    <div class="docs-nav-right">
-      <button type="button" class="btn-theme-toggle" data-theme-toggle aria-label="Toggle theme" title="Toggle Light/Dark Theme">
-        <span class="theme-toggle-icon"></span>
-        <span class="theme-toggle-text">Theme</span>
-      </button>
-      <a href="index.html" class="btn-docs-back" title="Open Visual Path Planner">
-        Launch Planner →
-      </a>
-    </div>
-  </header>
+    </header>
 
   <!-- Main Container -->
   <div class="docs-layout-container">
@@ -629,14 +611,13 @@
     <!-- Sticky Left Table of Contents / Sidebar -->
     <aside class="docs-sidebar">
       <div class="docs-search-box">
-        <span class="docs-search-icon">/</span>
-        <input type="text" id="docsSearchInput" class="docs-search-input" placeholder="Search docs (e.g. moveToPose, lead, PID, OTP)..." />
+        <input type="text" id="docsSearchInput" class="docs-search-input" placeholder="Search docs" />
       </div>
 
       <nav id="docsSidebarNav">
         <div class="docs-sidebar-group">
           <div class="docs-sidebar-title">1. Getting Started</div>
-          <a href="#section-overview" class="docs-sidebar-link active">Studio Overview</a>
+          <a href="#section-overview" class="docs-sidebar-link active">Overview</a>
           <a href="#section-libraries-overview" class="docs-sidebar-link">Multi-Library Switching</a>
           <a href="#section-coordinates" class="docs-sidebar-link">Coordinate System &amp; Angles</a>
           <a href="#section-workflow" class="docs-sidebar-link">Project Workflow &amp; .vpath</a>
@@ -662,9 +643,9 @@
 
         <div class="docs-sidebar-group">
           <div class="docs-sidebar-title">3. PROS C++ IDE &amp; Build</div>
-          <a href="#section-ide-sync" class="docs-sidebar-link">Visual &amp; C++ 2-Way Sync</a>
+          <a href="#section-ide-sync" class="docs-sidebar-link">Blocks and C++</a>
           <a href="#section-ide-crossfile" class="docs-sidebar-link">Multi-File Symbol Indexing</a>
-          <a href="#section-ide-compilation" class="docs-sidebar-link">Compiling with pros make</a>
+          <a href="#section-ide-compilation" class="docs-sidebar-link">Checking and building</a>
         </div>
 
         <div class="docs-sidebar-group">
@@ -709,48 +690,28 @@
 
       <!-- Hero Banner -->
       <section class="docs-hero">
-        <div class="docs-hero-eyebrow">VEX V5 Multi-Library Studio · Engineering Manual</div>
-        <h1>VEX V5 Autonomous &amp; Multi-Library Documentation</h1>
-        <p class="docs-hero-desc">
-          Complete engineering reference for <strong>LemLib</strong>, <strong>EZ-Template</strong>, <strong>RW-Template</strong>, and <strong>JAR-Template</strong>. Master path planning, two-way C++ AST translation, PID tuning, and VEX V5 hardware workflows without changing your field geometry.
-        </p>
-        <div class="docs-hero-meta">
-          <span>📚 Version: <strong id="lblDocsBuildVersion" style="color:#38bdf8;">20260930.k1</strong></span>
-          <span>·</span>
-          <span>🤖 Libraries: <strong>LemLib v0.5+ · EZ-Template v3+ · RW-Template · JAR-Template</strong></span>
-          <span>·</span>
-          <span>🎯 Field Standard: <strong>144" × 144" Override 2026-27</strong></span>
-          <span>·</span>
-          <span>⚡ Hardware: <strong>VEX V5 Brain USB CDC 115200</strong></span>
-        </div>
+        <h1>Documentation</h1>
+        <p class="docs-hero-desc">How the planner works, plus a reference for the motion calls in LemLib, EZ-Template, RW-Template and JAR-Template. Build <span id="lblDocsBuildVersion"></span>.</p>
       </section>
 
       <!-- 1. GETTING STARTED: STUDIO OVERVIEW -->
       <section class="doc-section" id="section-overview">
-        <div class="doc-section-header">
-          <h2><span>🏠</span> Studio Overview &amp; Architecture</h2>
-          <span class="doc-section-tag">Foundations</span>
-        </div>
-        <p class="doc-p">
-          The <strong>VEX V5 LemLib Suite</strong> is an all-in-one web-based autonomous engineering platform designed specifically for VEX Robotics Competition (VRC) teams. Rather than forcing you to switch between separate drawing software, code editors, and telemetry terminals, the suite unifies all stages of autonomous development:
-        </p>
-        <ul style="color:var(--text);font-size:0.92rem;line-height:1.7;margin-bottom:20px;">
-          <li><strong>2D Visual Path Planner &amp; Field Simulator:</strong> Drag waypoints on the Override competition field, configure entry/exit velocities, specify subsystem actions (intakes, clamps, lifts), and simulate kinematics in real-time.</li>
-          <li><strong>Full PROS C++ IDE:</strong> Multi-file development environment with cross-file variable parsing, AST syntax analysis, Monaco code editor, and ARM Cortex compilation.</li>
-          <li><strong>Team Collaboration &amp; Cloud Sync:</strong> Real-time multi-user editing with live collaborator cursors, 5-minute rolling OTP team join keys, and 500-snapshot version history.</li>
-          <li><strong>V5 Brain USB Web Serial CDC:</strong> Direct connection from Chrome/Edge browsers to flash your compiled autonomous routines directly into V5 Brain program slots 1 through 8.</li>
-          <li><strong>Autonomous Match Replay &amp; Diagnostics:</strong> Import recorded odometry telemetry from the physical robot to compare planned versus actual trajectories and pinpoint wheel slippage.</li>
+        <div class="doc-section-header"><h2>Overview</h2></div>
+        <ul>
+          <li><strong>Planner:</strong> place waypoints and subsystem actions on the field, then simulate them.</li>
+          <li><strong>IDE:</strong> edit every file in a PROS or VEXcode project, with autocomplete and a syntax check. Compiling happens on your computer.</li>
+          <li><strong>Translator:</strong> turn existing C++ into planner blocks.</li>
+          <li><strong>Team:</strong> edit the same routines together and restore earlier versions.</li>
+          <li><strong>V5 Brain:</strong> read ports and battery over USB, and upload a program you have already compiled.</li>
+          <li><strong>Match replay:</strong> compare a logged run with the planned path.</li>
         </ul>
-        <div class="doc-callout">
-          💡 <strong>Tip for Competitors:</strong> The application runs fully offline once loaded, supports automatic saving to localStorage and Google Drive, and never exposes or overwrites your custom C++ header definitions.
-        </div>
+        <div class="doc-callout">Work is saved in this browser as you go. Sign in to keep a copy in your account.</div>
       </section>
 
       <!-- 1b. MULTI-LIBRARY OVERVIEW -->
       <section class="doc-section" id="section-libraries-overview">
         <div class="doc-section-header">
-          <h2><span>🔀</span> Multi-Library Switching (LemLib, EZ-Template, RW &amp; JAR)</h2>
-          <span class="doc-section-tag">Cross-Library</span>
+          <h2>Multi-Library Switching (LemLib, EZ-Template, RW &amp; JAR)</h2>
         </div>
         <p class="doc-p">
           You can switch the active autonomous library at any time from the <strong>Planner Project Banner</strong>, the <strong>Bot &amp; PID Setup</strong> tab, the <strong>Generated C++ Code</strong> tab, the <strong>Multi-File IDE</strong>, or the <strong>C++ Translator</strong>. Switching libraries in the visual planner preserves all your field coordinates, angles, comments, and durations while immediately regenerating C++ in the selected template's syntax.
@@ -799,18 +760,17 @@
           </table>
         </div>
         <div class="doc-callout">
-          🛡️ <strong>IDE Safety:</strong> In the Multi-File C++ IDE, switching the library selector updates IntelliSense autocomplete, hover signatures, and compiler diagnostics immediately without wiping existing files. Click <strong>Apply Starter</strong> whenever you want to load that library's complete multi-file starter template (your prior files are automatically backed up in Version History).
+          <strong>IDE Safety:</strong> In the Multi-File C++ IDE, switching the library selector updates IntelliSense autocomplete, hover signatures, and compiler diagnostics immediately without wiping existing files. Click <strong>Apply Starter</strong> whenever you want to load that library's complete multi-file starter template (your prior files are automatically backed up in Version History).
         </div>
       </section>
 
       <!-- 1. GETTING STARTED: COORDINATES & ANGLES -->
       <section class="doc-section" id="section-coordinates">
         <div class="doc-section-header">
-          <h2><span>📐</span> Field Coordinate System &amp; Heading Conventions</h2>
-          <span class="doc-section-tag">Coordinate Math</span>
+          <h2>Field Coordinate System &amp; Heading Conventions</h2>
         </div>
         <p class="doc-p">
-          LemLib and this Path Planner follow a standardized Cartesian coordinate framework mapped directly to the official 12-foot by 12-foot ($144\text{ in} \times 144\text{ in}$) competition field:
+          LemLib and this Path Planner use the same coordinates on the 12 ft field (144 in × 144 in) competition field:
         </p>
 
         <div class="doc-table-wrap">
@@ -826,27 +786,27 @@
               <tr>
                 <td><strong>Field Center (Origin)</strong></td>
                 <td><span class="doc-badge-param">(0, 0)</span></td>
-                <td>The exact geometric midpoint of the field tiles is coordinate $(0, 0)$.</td>
+                <td>The exact geometric midpoint of the field tiles is coordinate (0, 0).</td>
               </tr>
               <tr>
                 <td><strong>X-Axis Range</strong></td>
                 <td><span class="doc-badge-param">-72.0" to +72.0"</span></td>
-                <td>$+X$ extends to the <strong>Right (East)</strong>; $-X$ extends to the <strong>Left (West)</strong>.</td>
+                <td>+X extends to the <strong>Right (East)</strong>; -X extends to the <strong>Left (West)</strong>.</td>
               </tr>
               <tr>
                 <td><strong>Y-Axis Range</strong></td>
                 <td><span class="doc-badge-param">-72.0" to +72.0"</span></td>
-                <td>$+Y$ extends <strong>Up (North)</strong>; $-Y$ extends <strong>Down (South)</strong>.</td>
+                <td>+Y extends <strong>Up (North)</strong>; -Y extends <strong>Down (South)</strong>.</td>
               </tr>
               <tr>
-                <td><strong>Heading Angle ($0^\circ$)</strong></td>
+                <td><strong>Heading Angle (0°)</strong></td>
                 <td><span class="doc-badge-param">0° (North / +Y)</span></td>
-                <td>$0^\circ$ corresponds to the robot pointing straight along the positive Y-axis.</td>
+                <td>0° corresponds to the robot pointing straight along the positive Y-axis.</td>
               </tr>
               <tr>
                 <td><strong>Rotation Direction</strong></td>
                 <td><span class="doc-badge-param">Clockwise Positive</span></td>
-                <td>Headings increase clockwise: $90^\circ$ is East ($+X$), $180^\circ$ is South ($-Y$), $270^\circ$ is West ($-X$).</td>
+                <td>Headings increase clockwise: 90° is East (+X), 180° is South (-Y), 270° is West (-X).</td>
               </tr>
             </tbody>
           </table>
@@ -866,7 +826,7 @@
               <label>Y1:</label>
               <input type="number" id="calcY1" value="0" />
             </div>
-            <span style="color:var(--muted);">➔</span>
+            <span style="color:var(--muted);">→</span>
             <div class="docs-input-field">
               <label>X2:</label>
               <input type="number" id="calcX2" value="24" />
@@ -877,7 +837,7 @@
             </div>
             <div class="docs-input-field" style="margin-left:auto;">
               <label for="calcLibrarySelect">Library:</label>
-              <select id="calcLibrarySelect" style="padding:5px 8px;border-radius:4px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-family:var(--font-mono);font-size:0.78rem;">
+              <select id="calcLibrarySelect" style="padding:5px 8px;border-radius:var(--radius);border:1px solid var(--border);background:var(--bg);color:var(--text);font-family:var(--font-mono);font-size:0.78rem;">
                 <option value="lemlib">LemLib</option>
                 <option value="ez_template">EZ-Template</option>
                 <option value="rw_template">RW-Template</option>
@@ -886,13 +846,13 @@
             </div>
           </div>
           <div style="font-size:0.86rem;margin-top:10px;display:flex;gap:16px;flex-wrap:wrap;">
-            <span>Distance: <strong id="calcDistance" style="color:#10b981;">43.3 in</strong></span>
-            <span>Bearing (0° North CW): <strong id="calcHeading" style="color:#38bdf8;">33.7°</strong></span>
+            <span>Distance: <strong id="calcDistance" style="color:var(--green-text);">43.3 in</strong></span>
+            <span>Bearing (0° North CW): <strong id="calcHeading" style="color:var(--accent-text);">33.7°</strong></span>
           </div>
           <div class="code-container" style="margin-top:12px;">
             <div class="code-header">
               <span id="calcCodeHeaderLabel">Generated LemLib Call</span>
-              <button type="button" class="btn-copy-code" id="btnCopyCalcCode">📋 Copy</button>
+              <button type="button" class="btn-copy-code" id="btnCopyCalcCode">Copy</button>
             </div>
             <pre><code id="calcOutputCode">chassis.moveToPose(24.0, 36.0, 34, 2500, {.lead = 0.6, .maxSpeed = 110});</code></pre>
           </div>
@@ -902,36 +862,34 @@
       <!-- 1. GETTING STARTED: WORKFLOW & .VPATH -->
       <section class="doc-section" id="section-workflow">
         <div class="doc-section-header">
-          <h2><span>📁</span> Project Workflow &amp; .vpath Files</h2>
-          <span class="doc-section-tag">Project Lifecycle</span>
+          <h2>Project Workflow &amp; .vpath Files</h2>
         </div>
         <p class="doc-p">
-          The suite uses a flexible single-file format called <code>.vpath</code> (VEX Path Planner Project). This JSON-formatted file contains all waypoints, robot physical dimensions, PID gains, custom code blocks, subsystem timings, and routine metadata.
+          Projects are exported as <code>.vpath</code> (VEX Path Planner Project). The file is JSON and holds waypoints, robot physical dimensions, PID gains, custom code blocks, subsystem timings, and routine metadata.
         </p>
         <div class="doc-subhead">Key Workflow Steps</div>
-        <ol style="color:var(--text);font-size:0.92rem;line-height:1.7;">
-          <li><strong>Create or Import:</strong> Click <em>Workspace Tools ➔ Import .vpath</em> or create a new routine from scratch.</li>
+        <ol>
+          <li><strong>Create or Import:</strong> Click <em>Menu → Import .vpath</em> or create a new routine from scratch.</li>
           <li><strong>Configure Drivetrain:</strong> In the <em>Bot &amp; PID</em> tab, set your track width, wheel diameter (e.g. 2.75" or 3.25"), gear cartridge (e.g. 600 RPM blue), and motor ratio.</li>
           <li><strong>Add Waypoints &amp; Subsystems:</strong> Click anywhere on the field canvas to add movement steps. Assign actions like <code>intake.move(127)</code> or <code>clamp.set_value(true)</code>.</li>
-          <li><strong>Simulate:</strong> Press <kbd>Space</kbd> or click <em>Play Sim</em> to watch the simulated kinematics, check for barrier collisions, and verify total match elapsed time (&le; 15.0s for Autonomous, &le; 60.0s for Skills).</li>
-          <li><strong>Sync to IDE:</strong> Switch to the <strong>PROS C++ IDE</strong> to compile the routine with <code>pros make</code>, run unit diagnostics, or flash directly to the connected Brain.</li>
+          <li><strong>Simulate:</strong> Press <kbd>Space</kbd> or click <em>Simulate</em> to watch the simulated kinematics, check for barrier collisions, and verify total match elapsed time (&le; 15.0s for Autonomous, &le; 60.0s for Skills).</li>
+          <li><strong>Build:</strong> Open the IDE to check the code, then compile it on your computer with <code>pros make</code>.</li>
         </ol>
       </section>
 
       <!-- 2. LEMLIB CHASSIS API: moveToPoint -->
       <section class="doc-section" id="section-api-moveToPoint">
         <div class="doc-section-header">
-          <h2><span>🎯</span> chassis.moveToPoint()</h2>
-          <span class="doc-section-tag">API Reference</span>
+          <h2>chassis.moveToPoint()</h2>
         </div>
         <p class="doc-p">
-          Drives the chassis to a target $(X, Y)$ point on the field without enforcing a specific ending angle. Ideal for driving directly to game pieces or intermediate transit waypoints.
+          Drives the chassis to a target (X, Y) point on the field without enforcing a specific ending angle. Ideal for driving directly to game pieces or intermediate transit waypoints.
         </p>
 
         <div class="code-container">
           <div class="code-header">
             <span>Signature (LemLib v0.5+)</span>
-            <button type="button" class="btn-copy-code" data-copy="chassis.moveToPoint(float x, float y, int timeout, MoveToPointParams params = {});">📋 Copy</button>
+            <button type="button" class="btn-copy-code" data-copy="chassis.moveToPoint(float x, float y, int timeout, MoveToPointParams params = {});">Copy</button>
           </div>
           <pre><code><span class="code-type">void</span> <span class="code-fn">chassis.moveToPoint</span>(<span class="code-type">float</span> x, <span class="code-type">float</span> y, <span class="code-type">int</span> timeout, <span class="code-type">MoveToPointParams</span> params = {});</code></pre>
         </div>
@@ -996,7 +954,7 @@
         <div class="code-container">
           <div class="code-header">
             <span>Example C++ Usage</span>
-            <button type="button" class="btn-copy-code" data-copy="// Move forwards to center ring stack at 110 max speed, exit 4 inches early for next motion&#10;chassis.moveToPoint(0.0, 24.0, 2000, {.forwards = true, .maxSpeed = 110, .earlyExitRange = 4.0});">📋 Copy</button>
+            <button type="button" class="btn-copy-code" data-copy="// Move forwards to center ring stack at 110 max speed, exit 4 inches early for next motion&#10;chassis.moveToPoint(0.0, 24.0, 2000, {.forwards = true, .maxSpeed = 110, .earlyExitRange = 4.0});">Copy</button>
           </div>
           <pre><code><span class="code-comm">// Move forwards to center ring stack at 110 max speed, exit 4 inches early for next motion</span>
 <span class="code-fn">chassis.moveToPoint</span>(<span class="code-num">0.0</span>, <span class="code-num">24.0</span>, <span class="code-num">2000</span>, {
@@ -1010,17 +968,16 @@
       <!-- 2. LEMLIB CHASSIS API: moveToPose (BOOMERANG) -->
       <section class="doc-section" id="section-api-moveToPose">
         <div class="doc-section-header">
-          <h2><span>🏎️</span> chassis.moveToPose() (Boomerang Controller)</h2>
-          <span class="doc-section-tag">Core Motion</span>
+          <h2>chassis.moveToPose() (Boomerang Controller)</h2>
         </div>
         <p class="doc-p">
-          The flagship motion primitive of LemLib. The <strong>Boomerang Controller</strong> guides the robot along a continuously curving path that guarantees the robot arrives at $(X, Y)$ facing exact heading $\theta$. It constructs an imaginary "carrot" target point along the vector of the desired final heading, pulling the robot into a natural, physics-optimized arc.
+          The <strong>boomerang controller</strong> guides the robot along a continuously curving path that guarantees the robot arrives at (X, Y) facing exact heading θ. It constructs an imaginary "carrot" target point along the vector of the desired final heading, which pulls the robot into an arc.
         </p>
 
         <div class="code-container">
           <div class="code-header">
             <span>Signature (LemLib v0.5+)</span>
-            <button type="button" class="btn-copy-code" data-copy="chassis.moveToPose(float x, float y, float theta, int timeout, MoveToPoseParams params = {});">📋 Copy</button>
+            <button type="button" class="btn-copy-code" data-copy="chassis.moveToPose(float x, float y, float theta, int timeout, MoveToPoseParams params = {});">Copy</button>
           </div>
           <pre><code><span class="code-type">void</span> <span class="code-fn">chassis.moveToPose</span>(<span class="code-type">float</span> x, <span class="code-type">float</span> y, <span class="code-type">float</span> theta, <span class="code-type">int</span> timeout, <span class="code-type">MoveToPoseParams</span> params = {});</code></pre>
         </div>
@@ -1073,7 +1030,7 @@
         <div class="code-container">
           <div class="code-header">
             <span>Example: Reversing to Clamp a Mobile Goal</span>
-            <button type="button" class="btn-copy-code" data-copy="// Reverse into mobile goal at (-24, 36) facing 180 degrees&#10;chassis.moveToPose(-24.0, 36.0, 180.0, 3000, {.forwards = false, .lead = 0.55, .maxSpeed = 95});&#10;chassis.waitUntil(6.0); // 6 inches before target&#10;mogoClamp.set_value(true);&#10;chassis.waitUntilDone();">📋 Copy</button>
+            <button type="button" class="btn-copy-code" data-copy="// Reverse into mobile goal at (-24, 36) facing 180 degrees&#10;chassis.moveToPose(-24.0, 36.0, 180.0, 3000, {.forwards = false, .lead = 0.55, .maxSpeed = 95});&#10;chassis.waitUntil(24.0); // after 24 inches of travel&#10;mogoClamp.set_value(true);&#10;chassis.waitUntilDone();">Copy</button>
           </div>
           <pre><code><span class="code-comm">// Reverse into mobile goal at (-24, 36) facing 180 degrees</span>
 <span class="code-fn">chassis.moveToPose</span>(-<span class="code-num">24.0</span>, <span class="code-num">36.0</span>, <span class="code-num">180.0</span>, <span class="code-num">3000</span>, {
@@ -1082,8 +1039,8 @@
     .<span class="code-type">maxSpeed</span> = <span class="code-num">95</span>
 });
 
-<span class="code-comm">// Fire pneumatic clamp asynchronously when 6 inches away!</span>
-<span class="code-fn">chassis.waitUntil</span>(<span class="code-num">6.0</span>);
+<span class="code-comm">// Clamp once the robot has travelled 24 inches</span>
+<span class="code-fn">chassis.waitUntil</span>(<span class="code-num">24.0</span>);
 mogoClamp.<span class="code-fn">set_value</span>(<span class="code-kw">true</span>);
 
 <span class="code-comm">// Block until chassis finishes settle</span>
@@ -1094,32 +1051,30 @@ mogoClamp.<span class="code-fn">set_value</span>(<span class="code-kw">true</spa
       <!-- 2. LEMLIB CHASSIS API: turnToHeading & turnToPoint -->
       <section class="doc-section" id="section-api-turnTo">
         <div class="doc-section-header">
-          <h2><span>🔄</span> turnToHeading() &amp; turnToPoint()</h2>
-          <span class="doc-section-tag">Angular PID</span>
+          <h2>turnToHeading() &amp; turnToPoint()</h2>
         </div>
         <p class="doc-p">
-          Performs an in-place pivot turn using the robot's angular PID controller. LemLib automatically takes the shortest angular distance across the $0^\circ / 360^\circ$ wrap boundary unless directional locking is specified.
+          Performs an in-place pivot turn using the robot's angular PID controller. LemLib automatically takes the shortest angular distance across the 0° / 360° wrap boundary unless directional locking is specified.
         </p>
 
         <div class="code-container">
           <div class="code-header">
             <span>Signatures</span>
-            <button type="button" class="btn-copy-code" data-copy="chassis.turnToHeading(float theta, int timeout, TurnToHeadingParams params = {});&#10;chassis.turnToPoint(float x, float y, int timeout, TurnToPointParams params = {});">📋 Copy</button>
+            <button type="button" class="btn-copy-code" data-copy="chassis.turnToHeading(float theta, int timeout, TurnToHeadingParams params = {});&#10;chassis.turnToPoint(float x, float y, int timeout, TurnToPointParams params = {});">Copy</button>
           </div>
           <pre><code><span class="code-type">void</span> <span class="code-fn">chassis.turnToHeading</span>(<span class="code-type">float</span> theta, <span class="code-type">int</span> timeout, <span class="code-type">TurnToHeadingParams</span> params = {});
 <span class="code-type">void</span> <span class="code-fn">chassis.turnToPoint</span>(<span class="code-type">float</span> x, <span class="code-type">float</span> y, <span class="code-type">int</span> timeout, <span class="code-type">TurnToPointParams</span> params = {});</code></pre>
         </div>
 
         <div class="doc-callout">
-          💡 <strong>turnToPoint vs turnToHeading:</strong> Use <code>turnToPoint(x, y)</code> whenever aiming a ball launcher, catapult, or intake at a known field target. You don't have to calculate the trigonometry manually—LemLib queries current odometry pose and turns to face $(X, Y)$ precisely.
+          <strong>turnToPoint vs turnToHeading:</strong> Use <code>turnToPoint(x, y)</code> whenever aiming a ball launcher, catapult, or intake at a known field target. You don't have to calculate the trigonometry manually—LemLib queries current odometry pose and turns to face (X, Y) precisely.
         </div>
       </section>
 
       <!-- 2. LEMLIB CHASSIS API: swingToHeading -->
       <section class="doc-section" id="section-api-swing">
         <div class="doc-section-header">
-          <h2><span>🪃</span> chassis.swingToHeading()</h2>
-          <span class="doc-section-tag">Swing Motion</span>
+          <h2>chassis.swingToHeading()</h2>
         </div>
         <p class="doc-p">
           Locks one side of the drivetrain while driving the other, causing the robot to swing in an arc pinned at one track. This is essential for pivoting tightly around perimeter field walls or mobile goals without kicking the opposite wheels into obstacles.
@@ -1128,7 +1083,7 @@ mogoClamp.<span class="code-fn">set_value</span>(<span class="code-kw">true</spa
         <div class="code-container">
           <div class="code-header">
             <span>Example: Locking Left Wheel to Swing Tail Clear of Wall</span>
-            <button type="button" class="btn-copy-code" data-copy="// Swing right side to heading 90 while keeping left side stationary&#10;chassis.swingToHeading(90.0, lemlib::DriveSide::LEFT, 1500, {.maxSpeed = 90});">📋 Copy</button>
+            <button type="button" class="btn-copy-code" data-copy="// Swing right side to heading 90 while keeping left side stationary&#10;chassis.swingToHeading(90.0, lemlib::DriveSide::LEFT, 1500, {.maxSpeed = 90});">Copy</button>
           </div>
           <pre><code><span class="code-comm">// Swing right side to heading 90 while keeping left side stationary</span>
 <span class="code-fn">chassis.swingToHeading</span>(<span class="code-num">90.0</span>, lemlib::<span class="code-type">DriveSide::LEFT</span>, <span class="code-num">1500</span>, {
@@ -1140,8 +1095,7 @@ mogoClamp.<span class="code-fn">set_value</span>(<span class="code-kw">true</spa
       <!-- 2. LEMLIB CHASSIS API: Pure Pursuit -->
       <section class="doc-section" id="section-api-follow">
         <div class="doc-section-header">
-          <h2><span>🗺️</span> chassis.follow() (Pure Pursuit)</h2>
-          <span class="doc-section-tag">Pure Pursuit</span>
+          <h2>chassis.follow() (Pure Pursuit)</h2>
         </div>
         <p class="doc-p">
           Pure Pursuit follows pre-computed path files (e.g. exported from the planner) using a lookahead circle. The algorithm finds the intersection between the circle and the path ahead, steering smoothly toward it.
@@ -1149,7 +1103,7 @@ mogoClamp.<span class="code-fn">set_value</span>(<span class="code-kw">true</spa
         <div class="code-container">
           <div class="code-header">
             <span>Pure Pursuit Path Execution</span>
-            <button type="button" class="btn-copy-code" data-copy="chassis.follow(auton_path_txt, 4000, 15.0, {.forwards = true});">📋 Copy</button>
+            <button type="button" class="btn-copy-code" data-copy="chassis.follow(auton_path_txt, 4000, 15.0, {.forwards = true});">Copy</button>
           </div>
           <pre><code><span class="code-comm">// Follow path asset with 15.0 inch lookahead radius</span>
 <span class="code-fn">chassis.follow</span>(auton_path_txt, <span class="code-num">4000</span>, <span class="code-num">15.0</span>, {.<span class="code-type">forwards</span> = <span class="code-kw">true</span>});</code></pre>
@@ -1159,23 +1113,21 @@ mogoClamp.<span class="code-fn">set_value</span>(<span class="code-kw">true</spa
       <!-- 2. LEMLIB CHASSIS API: waitUntil & Odometry -->
       <section class="doc-section" id="section-api-wait">
         <div class="doc-section-header">
-          <h2><span>⏱️</span> chassis.waitUntil() &amp; Asynchronous Subsystems</h2>
-          <span class="doc-section-tag">Non-Blocking Actions</span>
+          <h2>chassis.waitUntil() &amp; Asynchronous Subsystems</h2>
         </div>
         <p class="doc-p">
-          LemLib executes movement commands in a dedicated FreeRTOS background task. This means your code does not block after calling <code>chassis.moveToPose()</code>! You can run parallel code while the robot is driving:
+          Motions run in the background by default, so the lines after <code>chassis.moveToPose()</code> run while the robot is still driving.
         </p>
-        <ul style="color:var(--text);font-size:0.92rem;line-height:1.7;">
-          <li><code>chassis.waitUntil(float dist)</code>: Pauses the calling task until the robot is within <em>dist</em> inches of its target.</li>
-          <li><code>chassis.waitUntilDone()</code>: Blocks until the movement finishes and settles within tolerance.</li>
-          <li><code>chassis.isInMotion()</code>: Returns <code>true</code> if the chassis is actively tracking a motion profile.</li>
+        <ul>
+          <li><code>chassis.waitUntil(dist)</code> waits until the robot has travelled <em>dist</em> inches since the motion started. It is not the distance left to the target.</li>
+          <li><code>chassis.waitUntilDone()</code> waits for the motion to finish.</li>
+          <li><code>chassis.isInMotion()</code> returns <code>true</code> while a motion is running.</li>
         </ul>
       </section>
 
       <section class="doc-section" id="section-api-odometry">
         <div class="doc-section-header">
-          <h2><span>📍</span> chassis.setPose() &amp; Odometry Calibration</h2>
-          <span class="doc-section-tag">Odometry</span>
+          <h2>chassis.setPose() &amp; Odometry Calibration</h2>
         </div>
         <p class="doc-p">
           Every autonomous routine MUST begin by initializing the starting odometry pose. If you start aligned against the field perimeter wall or tile corner, set the coordinates at the top of <code>autonomous()</code>:
@@ -1183,7 +1135,7 @@ mogoClamp.<span class="code-fn">set_value</span>(<span class="code-kw">true</spa
         <div class="code-container">
           <div class="code-header">
             <span>Odometry Initialization (src/autons.cpp)</span>
-            <button type="button" class="btn-copy-code" data-copy="void autonomous() {&#10;    // Set robot start location: X = -54.0, Y = -36.0, Heading = 90 deg East&#10;    chassis.setPose(-54.0, -36.0, 90.0);&#10;&#10;    // Start motion routine...&#10;}">📋 Copy</button>
+            <button type="button" class="btn-copy-code" data-copy="void autonomous() {&#10;    // Set robot start location: X = -54.0, Y = -36.0, Heading = 90 deg East&#10;    chassis.setPose(-54.0, -36.0, 90.0);&#10;&#10;    // Start motion routine...&#10;}">Copy</button>
           </div>
           <pre><code><span class="code-type">void</span> <span class="code-fn">autonomous</span>() {
     <span class="code-comm">// Set robot start location: X = -54.0, Y = -36.0, Heading = 90 deg East</span>
@@ -1197,11 +1149,10 @@ mogoClamp.<span class="code-fn">set_value</span>(<span class="code-kw">true</spa
       <!-- 2b. EZ-TEMPLATE API -->
       <section class="doc-section" id="section-api-ez">
         <div class="doc-section-header">
-          <h2><span>⚡</span> EZ-Template v3+ API Reference (PROS)</h2>
-          <span class="doc-section-tag">EZ-Template</span>
+          <h2>EZ-Template v3+ API Reference (PROS)</h2>
         </div>
         <p class="doc-p">
-          <strong>EZ-Template</strong> uses an <code>ez::Drive chassis</code> controller with Okapi unit literals (<code>_in</code> for inches, <code>_deg</code> for degrees, <code>_ms</code> for milliseconds). Unlike LemLib's blocking-by-default single calls, every EZ-Template PID setter starts a motion and pairs with an explicit wait call (<code>pid_wait()</code>, <code>pid_wait_quick()</code>, <code>pid_wait_quick_chain()</code>, or <code>pid_wait_until()</code>).
+          <strong>EZ-Template</strong> uses an <code>ez::Drive chassis</code> controller with Okapi unit literals (<code>_in</code> for inches, <code>_deg</code> for degrees, <code>_ms</code> for milliseconds). Every EZ-Template PID setter starts a motion and pairs with an explicit wait call (<code>pid_wait()</code>, <code>pid_wait_quick()</code>, <code>pid_wait_quick_chain()</code>, or <code>pid_wait_until()</code>).
         </p>
 
         <div class="doc-table-wrap">
@@ -1251,7 +1202,7 @@ mogoClamp.<span class="code-fn">set_value</span>(<span class="code-kw">true</spa
         <div class="code-container">
           <div class="code-header">
             <span>Example: EZ-Template Odometry + Motion Chaining</span>
-            <button type="button" class="btn-copy-code" data-copy="void ez_mogo_rush() {&#10;    chassis.odom_xyt_set(-60_in, -24_in, 90_deg);&#10;    intake.move(127);&#10;&#10;    // Move smoothly through intermediate waypoint into target pose&#10;    chassis.pid_odom_set({&#10;        {{-36_in, -24_in}, ez::fwd, 110},&#10;        {{-12_in, -36_in, 135_deg}, ez::fwd, 95}&#10;    });&#10;    chassis.pid_wait_until(18_in);&#10;    clamp.set(true);&#10;    chassis.pid_wait();&#10;&#10;    chassis.pid_turn_set(0_deg, 90);&#10;    chassis.pid_wait_quick_chain();&#10;    chassis.pid_drive_set(24_in, 110);&#10;    chassis.pid_wait();&#10;}">📋 Copy</button>
+            <button type="button" class="btn-copy-code" data-copy="void ez_mogo_rush() {&#10;    chassis.odom_xyt_set(-60_in, -24_in, 90_deg);&#10;    intake.move(127);&#10;&#10;    // Move smoothly through intermediate waypoint into target pose&#10;    chassis.pid_odom_set({&#10;        {{-36_in, -24_in}, ez::fwd, 110},&#10;        {{-12_in, -36_in, 135_deg}, ez::fwd, 95}&#10;    });&#10;    chassis.pid_wait_until(18_in);&#10;    clamp.set(true);&#10;    chassis.pid_wait();&#10;&#10;    chassis.pid_turn_set(0_deg, 90);&#10;    chassis.pid_wait_quick_chain();&#10;    chassis.pid_drive_set(24_in, 110);&#10;    chassis.pid_wait();&#10;}">Copy</button>
           </div>
           <pre><code><span class="code-type">void</span> <span class="code-fn">ez_mogo_rush</span>() {
     <span class="code-fn">chassis.odom_xyt_set</span>(-<span class="code-num">60_in</span>, -<span class="code-num">24_in</span>, <span class="code-num">90_deg</span>);
@@ -1277,8 +1228,7 @@ mogoClamp.<span class="code-fn">set_value</span>(<span class="code-kw">true</spa
       <!-- 2c. RW-TEMPLATE API -->
       <section class="doc-section" id="section-api-rw">
         <div class="doc-section-header">
-          <h2><span>🛠️</span> RW-Template API Reference (VEXcode V5)</h2>
-          <span class="doc-section-tag">RW-Template</span>
+          <h2>RW-Template API Reference (VEXcode V5)</h2>
         </div>
         <p class="doc-p">
           <strong>RW-Template</strong> runs on the VEXcode V5 SDK (<code>vex.h</code>) and exposes clean global motion functions. Speed limits are specified in <strong>Volts (<code>0–12.0 V</code>)</strong>, directions use <code>1</code> (forward / left swing) or <code>-1</code> (reverse / right swing), and every motion accepts an explicit millisecond <code>timeout</code>.
@@ -1331,7 +1281,7 @@ mogoClamp.<span class="code-fn">set_value</span>(<span class="code-kw">true</spa
         <div class="code-container">
           <div class="code-header">
             <span>Example: RW-Template VEXcode Autonomous Routine</span>
-            <button type="button" class="btn-copy-code" data-copy="void rw_auton_left() {&#10;    setOdom(-60, -24, 90);&#10;    intake.spin(vex::fwd, 12, vex::volt);&#10;    moveToPoint(-24, -24, 1, 2000, 0.5, 10.5);&#10;    turnToPoint(-12, -48, -1, 1200);&#10;    moveToPoint(-12, -48, -1, 1800);&#10;    clamp.set(true);&#10;    wait(200, msec);&#10;    swing(0, 1, 1500);&#10;}">📋 Copy</button>
+            <button type="button" class="btn-copy-code" data-copy="void rw_auton_left() {&#10;    setOdom(-60, -24, 90);&#10;    intake.spin(vex::fwd, 12, vex::volt);&#10;    moveToPoint(-24, -24, 1, 2000, 0.5, 10.5);&#10;    turnToPoint(-12, -48, -1, 1200);&#10;    moveToPoint(-12, -48, -1, 1800);&#10;    clamp.set(true);&#10;    wait(200, msec);&#10;    swing(0, 1, 1500);&#10;}">Copy</button>
           </div>
           <pre><code><span class="code-type">void</span> <span class="code-fn">rw_auton_left</span>() {
     <span class="code-fn">setOdom</span>(-<span class="code-num">60</span>, -<span class="code-num">24</span>, <span class="code-num">90</span>);
@@ -1349,8 +1299,7 @@ mogoClamp.<span class="code-fn">set_value</span>(<span class="code-kw">true</spa
       <!-- 2d. JAR-TEMPLATE API -->
       <section class="doc-section" id="section-api-jar">
         <div class="doc-section-header">
-          <h2><span>🏺</span> JAR-Template API Reference (VEXcode V5)</h2>
-          <span class="doc-section-tag">JAR-Template</span>
+          <h2>JAR-Template API Reference (VEXcode V5)</h2>
         </div>
         <p class="doc-p">
           <strong>JAR-Template</strong> provides a lightweight, competitive VEXcode V5 <code>Drive chassis</code> class supporting distance drives, coordinate point drives, Boomerang <code>drive_to_pose</code>, point turns, and left/right swings with voltage caps (<code>0–12 V</code>).
@@ -1403,7 +1352,7 @@ mogoClamp.<span class="code-fn">set_value</span>(<span class="code-kw">true</spa
         <div class="code-container">
           <div class="code-header">
             <span>Example: JAR-Template VEXcode Autonomous Routine</span>
-            <button type="button" class="btn-copy-code" data-copy="void jar_auton_right() {&#10;    chassis.set_coordinates(-60, -60, 0);&#10;    intake.spin(vex::fwd, 12, vex::volt);&#10;    chassis.drive_to_point(-24, -24, 0, 10, 8);&#10;    chassis.drive_to_pose(0, -48, 180, 0.5, 0, 9, 8);&#10;    clamp.set(true);&#10;    wait(250, msec);&#10;    chassis.left_swing_to_angle(90);&#10;}">📋 Copy</button>
+            <button type="button" class="btn-copy-code" data-copy="void jar_auton_right() {&#10;    chassis.set_coordinates(-60, -60, 0);&#10;    intake.spin(vex::fwd, 12, vex::volt);&#10;    chassis.drive_to_point(-24, -24, 0, 10, 8);&#10;    chassis.drive_to_pose(0, -48, 180, 0.5, 0, 9, 8);&#10;    clamp.set(true);&#10;    wait(250, msec);&#10;    chassis.left_swing_to_angle(90);&#10;}">Copy</button>
           </div>
           <pre><code><span class="code-type">void</span> <span class="code-fn">jar_auton_right</span>() {
     <span class="code-fn">chassis.set_coordinates</span>(-<span class="code-num">60</span>, -<span class="code-num">60</span>, <span class="code-num">0</span>);
@@ -1419,43 +1368,27 @@ mogoClamp.<span class="code-fn">set_value</span>(<span class="code-kw">true</spa
 
       <!-- 3. PROS C++ IDE & BUILD -->
       <section class="doc-section" id="section-ide-sync">
-        <div class="doc-section-header">
-          <h2><span>💻</span> PROS C++ IDE &amp; 2-Way Code Synchronization</h2>
-          <span class="doc-section-tag">IDE Studio</span>
-        </div>
-        <p class="doc-p">
-          The embedded <strong>PROS C++ Multi-File Coding Studio</strong> allows seamless editing between graphical visual blocks and native C++ code:
-        </p>
-        <ul style="color:var(--text);font-size:0.92rem;line-height:1.7;">
-          <li><strong>Two-Way Synchronization:</strong> Edits made in the visual flowchart update <code>src/autons.cpp</code>. Conversely, typing C++ in the IDE parses functions directly back into flowchart waypoints.</li>
-          <li><strong>Raw C++ Preservation:</strong> Complex logic like while-loops, custom sensor readings, or custom function calls inside <code>autonomous()</code> are preserved intact without being stripped.</li>
-          <li><strong>Cross-File Device Indexing:</strong> The IDE indexes motor definitions and pneumatics declared in <code>include/robot-config.h</code> and offers autocomplete inside the visual flowchart action picker.</li>
+        <div class="doc-section-header"><h2>Blocks and C++</h2></div>
+        <ul>
+          <li>Changes to blocks update <code>src/autons.cpp</code>. If you edited that file by hand, the planner shows both versions and asks which to keep.</li>
+          <li>Code the planner doesn't recognise, such as custom loops and sensor checks, is kept as a custom C++ block.</li>
+          <li>Motors, pistons and sensors declared in <code>include/robot-config.h</code> appear in autocomplete and in the planner's command list.</li>
         </ul>
       </section>
 
       <section class="doc-section" id="section-ide-compilation">
-        <div class="doc-section-header">
-          <h2><span>⚡</span> Compiling with pros make</h2>
-          <span class="doc-section-tag">Toolchain</span>
-        </div>
-        <p class="doc-p">
-          Clicking <strong>⚡ Compile</strong> triggers an in-browser GCC ARM Cortex diagnostic pass. It checks for:
-        </p>
-        <ul style="color:var(--text);font-size:0.92rem;line-height:1.7;">
-          <li>Missing semicolons, typos, and undeclared identifiers.</li>
-          <li>Invalid LemLib parameter configurations.</li>
-          <li>Missing header includes (e.g. <code>#include "lemlib/api.hpp"</code>).</li>
-        </ul>
+        <div class="doc-section-header"><h2>Checking and building</h2></div>
+        <p class="doc-p"><strong>Check</strong> looks for missing semicolons, unbalanced brackets, unknown names and missing includes. It is not a compiler and does not produce a program.</p>
+        <p class="doc-p">To build, export the project and run <code>pros make</code> on your computer. Then use <code>pros upload</code>, or choose the <code>.bin</code> file under Upload.</p>
       </section>
 
       <!-- 4. HARDWARE & V5 BRAIN -->
       <section class="doc-section" id="section-hardware-serial">
         <div class="doc-section-header">
-          <h2><span>🔌</span> Web Serial CDC USB Flasher &amp; Diagnostics</h2>
-          <span class="doc-section-tag">Hardware</span>
+          <h2>Web Serial CDC USB Flasher &amp; Diagnostics</h2>
         </div>
         <p class="doc-p">
-          Using standard Web Serial API (available in Google Chrome, Microsoft Edge, and Opera), you can connect your laptop directly to the VEX V5 Brain or V5 Controller via a micro-USB cable.
+          Use Chrome, Edge or Opera, and connect the V5 Brain or Controller by USB.
         </p>
         <div class="doc-table-wrap">
           <table class="doc-table">
@@ -1470,17 +1403,17 @@ mogoClamp.<span class="code-fn">set_value</span>(<span class="code-kw">true</spa
               <tr>
                 <td><strong>Baud Rate</strong></td>
                 <td>115200 CDC</td>
-                <td>Automatic USB handshake for standard VEX V5 user CDC channels.</td>
+                <td>Used for program output.</td>
               </tr>
               <tr>
-                <td><strong>Slot Flashing</strong></td>
+                <td><strong>Program slots</strong></td>
                 <td>Slots 1 through 8</td>
-                <td>Flash distinct routines into separate slots (e.g. Slot 1 = Autonomous Win Point, Slot 2 = Solo Autonomous, Slot 3 = 60s Skills).</td>
+                <td>Upload a compiled <code>.bin</code> to the slot you choose. It replaces the program in that slot.</td>
               </tr>
               <tr>
                 <td><strong>Live Telemetry</strong></td>
-                <td>Battery % &amp; Motor Temps</td>
-                <td>Monitors battery health and flags motors approaching thermal throttling (&gt; 55°C).</td>
+                <td>Battery and ports</td>
+                <td>Motors above 55 °C are flagged.</td>
               </tr>
             </tbody>
           </table>
@@ -1490,8 +1423,7 @@ mogoClamp.<span class="code-fn">set_value</span>(<span class="code-kw">true</spa
       <!-- 5. MOTION PROFILING & PID -->
       <section class="doc-section" id="section-pid-tuning">
         <div class="doc-section-header">
-          <h2><span>🎛️</span> PID Tuning Guidelines (kP, kI, kD)</h2>
-          <span class="doc-section-tag">PID Tuning</span>
+          <h2>PID Tuning Guidelines (kP, kI, kD)</h2>
         </div>
         <p class="doc-p">
           LemLib utilizes two primary PID controllers: <strong>Lateral PID</strong> (distance error along the path) and <strong>Angular PID</strong> (heading error). Proper tuning ensures rapid settling without oscillations:
@@ -1529,25 +1461,22 @@ mogoClamp.<span class="code-fn">set_value</span>(<span class="code-kw">true</spa
       <!-- 6. TEAM COLLABORATION & SECURITY -->
       <section class="doc-section" id="section-collab-realtime">
         <div class="doc-section-header">
-          <h2><span>👥</span> Real-Time Team Collaboration &amp; Security</h2>
-          <span class="doc-section-tag">Collaboration</span>
+          <h2>Real-Time Team Collaboration &amp; Security</h2>
         </div>
         <p class="doc-p">
-          Teams can edit autonomous paths concurrently during pit meetings. Up to 10 teammates can open the same workspace with live collaborator cursors, pinned match comments, and instant cloud sync.
+          Up to 10 people can edit a team's routines at once. Everyone sees the others' cursors and changes.
         </p>
-        <div class="doc-subhead">Security Architecture: 5-Minute Rolling OTP &amp; 6-Digit Hex Challenge</div>
-        <ul style="color:var(--text);font-size:0.92rem;line-height:1.7;">
-          <li><strong>5-Minute Rolling OTP:</strong> When joining a team workspace via team code, teammates must enter the live 6-digit rolling OTP displayed on the team owner's dashboard. The OTP changes every 5 minutes to prevent unauthorized spectator access.</li>
-          <li><strong>6-Digit Hex Verification Challenge:</strong> Administrators can invite teammates by Gmail address. When the invited user signs in, a full-screen challenge presents 3 hexadecimal codes. Selecting the correct code immediately enrolls the member with designated permissions.</li>
-          <li><strong>Admin vs Member Roles:</strong> Only workspace owners and admins can modify motor configurations, alter permissions, or deploy routines to the connected Brain. Regular members can edit in "Suggestion Mode".</li>
+        <ul>
+          <li><strong>Joining with a code:</strong> you need the team code and the six-digit join code from a teammate's Team page. The join code changes every 5 minutes.</li>
+          <li><strong>Joining by invite:</strong> an admin enters your email and sends you a code. When you open the Team page with that email, you pick the code from three.</li>
+          <li><strong>Roles:</strong> owners and admins choose who is an admin and who can edit code. Everyone else can suggest changes.</li>
         </ul>
       </section>
 
       <!-- 7. MATCH REPLAY & LOGS -->
       <section class="doc-section" id="section-replay-logs">
         <div class="doc-section-header">
-          <h2><span>📊</span> Autonomous Match Replay &amp; Log Analysis</h2>
-          <span class="doc-section-tag">Diagnostics</span>
+          <h2>Autonomous Match Replay &amp; Log Analysis</h2>
         </div>
         <p class="doc-p">
           Have an autonomous run fail on the field? Log odometry values to an SD card on the V5 Brain during matches:
@@ -1555,7 +1484,7 @@ mogoClamp.<span class="code-fn">set_value</span>(<span class="code-kw">true</spa
         <div class="code-container">
           <div class="code-header">
             <span>SD Card Logging Loop Example (PROS C++)</span>
-            <button type="button" class="btn-copy-code" data-copy="FILE* logFile = fopen(&quot;/usd/auton_telemetry.csv&quot;, &quot;w&quot;);&#10;fprintf(logFile, &quot;time,x,y,theta\n&quot;);&#10;while (true) {&#10;    lemlib::Pose pose = chassis.getPose();&#10;    fprintf(logFile, &quot;%d,%.2f,%.2f,%.2f\n&quot;, pros::millis(), pose.x, pose.y, pose.theta);&#10;    pros::delay(20);&#10;}">📋 Copy</button>
+            <button type="button" class="btn-copy-code" data-copy="FILE* logFile = fopen(&quot;/usd/auton_telemetry.csv&quot;, &quot;w&quot;);&#10;fprintf(logFile, &quot;time,x,y,theta\n&quot;);&#10;while (true) {&#10;    lemlib::Pose pose = chassis.getPose();&#10;    fprintf(logFile, &quot;%d,%.2f,%.2f,%.2f\n&quot;, pros::millis(), pose.x, pose.y, pose.theta);&#10;    pros::delay(20);&#10;}">Copy</button>
           </div>
           <pre><code>FILE* logFile = <span class="code-fn">fopen</span>(<span class="code-str">"/usd/auton_telemetry.csv"</span>, <span class="code-str">"w"</span>);
 <span class="code-fn">fprintf</span>(logFile, <span class="code-str">"time,x,y,theta\n"</span>);
@@ -1566,15 +1495,14 @@ mogoClamp.<span class="code-fn">set_value</span>(<span class="code-kw">true</spa
 }</code></pre>
         </div>
         <p class="doc-p">
-          Drag the resulting CSV file into <strong>📊 Match Replay</strong> in the studio. The tool overlays the actual recorded trajectory onto your planned visual path, generating a deviation heatmap that highlights where the robot slipped or lost odometry tracking!
+          Open the CSV in <strong>Match replay</strong>. The logged path is drawn over the planned one, with the largest gaps marked.
         </p>
       </section>
 
       <!-- 8. CHEAT SHEET & SHORTCUTS -->
       <section class="doc-section" id="section-cheat-sheet">
         <div class="doc-section-header">
-          <h2><span>⚡</span> LemLib Motion Cheat Sheet</h2>
-          <span class="doc-section-tag">Quick Reference</span>
+          <h2>LemLib Motion Cheat Sheet</h2>
         </div>
         <div class="doc-table-wrap">
           <table class="doc-table">
@@ -1636,8 +1564,7 @@ mogoClamp.<span class="code-fn">set_value</span>(<span class="code-kw">true</spa
 
       <section class="doc-section" id="section-shortcuts">
         <div class="doc-section-header">
-          <h2><span>⌨️</span> Studio Keyboard Shortcuts</h2>
-          <span class="doc-section-tag">Shortcuts</span>
+          <h2><span>⌨</span> Studio Keyboard Shortcuts</h2>
         </div>
         <div class="doc-table-wrap">
           <table class="doc-table">
@@ -1692,18 +1619,17 @@ mogoClamp.<span class="code-fn">set_value</span>(<span class="code-kw">true</spa
       <!-- 8. FREQUENTLY ASKED QUESTIONS -->
       <section class="doc-section" id="section-faqs">
         <div class="doc-section-header">
-          <h2><span>❓</span> Frequently Asked Questions &amp; Troubleshooting</h2>
-          <span class="doc-section-tag">FAQ</span>
+          <h2>Frequently Asked Questions &amp; Troubleshooting</h2>
         </div>
 
         <div class="doc-subhead">Q: Why is my robot taking a huge loop instead of a tight curve with moveToPose?</div>
         <p class="doc-p">
-          <strong>A:</strong> This happens when the <code>lead</code> parameter is too high or the target heading $\theta$ requires a sharp turnaround that exceeds the robot's turning radius. Try lowering <code>lead</code> from <code>0.6</code> to <code>0.3</code> or inserting an intermediate <code>moveToPoint</code> waypoint.
+          <strong>A:</strong> This happens when the <code>lead</code> parameter is too high or the target heading θ requires a sharp turnaround that exceeds the robot's turning radius. Try lowering <code>lead</code> from <code>0.6</code> to <code>0.3</code> or inserting an intermediate <code>moveToPoint</code> waypoint.
         </p>
 
         <div class="doc-subhead">Q: Why does my robot spin in the wrong direction during turnToHeading?</div>
         <p class="doc-p">
-          <strong>A:</strong> Check your inertial sensor calibration in <code>robot-config.h</code> and make sure the IMU is mounted securely with low vibration. Remember that angles increase <strong>clockwise</strong> ($0^\circ$ North, $90^\circ$ East). If your IMU is mounted upside down, invert the rotation in your odometry configuration.
+          <strong>A:</strong> Check your inertial sensor calibration in <code>robot-config.h</code> and make sure the IMU is mounted securely with low vibration. Remember that angles increase <strong>clockwise</strong> (0° North, 90° East). If your IMU is mounted upside down, invert the rotation in your odometry configuration.
         </p>
 
         <div class="doc-subhead">Q: How do I connect the V5 Brain over USB on Linux or Chromebook?</div>
@@ -1713,7 +1639,7 @@ mogoClamp.<span class="code-fn">set_value</span>(<span class="code-kw">true</spa
 
         <div class="doc-subhead">Q: Can I mirror a Red Alliance routine to Blue Alliance automatically?</div>
         <p class="doc-p">
-          <strong>A:</strong> Yes! Open <em>Workspace Tools ➔ Alliance Routine Mirror</em>. You can choose horizontal reflection ($X \to -X$), vertical reflection ($Y \to -Y$), or rotational inversion ($180^\circ$ point symmetry).
+          <strong>A:</strong> Yes! Open <em>Menu → Mirror routine</em>. You can choose horizontal reflection (X → -X), vertical reflection (Y → -Y), or rotational inversion (180° point symmetry).
         </p>
       </section>
 
@@ -1729,18 +1655,18 @@ mogoClamp.<span class="code-fn">set_value</span>(<span class="code-kw">true</spa
       <strong>VEX V5 LemLib Suite</strong> · Engineering &amp; Autonomous Documentation Portal
     </div>
     <div>
-      Hosted at <a href="https://yl-loaf.github.io/vex-path-planner/" style="color:#38bdf8;text-decoration:none;">yl-loaf.github.io/vex-path-planner/</a>
+      Hosted at <a href="https://yl-loaf.github.io/vex-path-planner/" style="color:var(--accent-text);text-decoration:none;">yl-loaf.github.io/vex-path-planner/</a>
     </div>
   </footer>
 
   <!-- Scripts -->
-  <script src="version.js?v=20261113.k1"></script>
+  <script src="version.js?v=20261222.k1"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <script src="firebase-config.js"></script>
   <script src="analytics-tracker.js"></script>
-  <script src="theme.js?v=20261113.k1"></script>
+  <script src="theme.js?v=20261222.k1"></script>
   <script>
     document.addEventListener("DOMContentLoaded", () => {
       // 1. Display Current App Build Version
@@ -1824,7 +1750,7 @@ mogoClamp.<span class="code-fn">set_value</span>(<span class="code-kw">true</spa
           codeStr = `chassis.pid_odom_set({{${x2.toFixed(1)}_in, ${y2.toFixed(1)}_in, ${degRound}_deg}, ez::fwd, 110});\nchassis.pid_wait();`;
         } else if (lib === "rw_template") {
           hdr = "Generated RW-Template Call";
-          codeStr = `moveToPoint(${x2.toFixed(1)}, ${y2.toFixed(1)}, 1, 2000, 0.5, 10.4);\nturnToAngle(${degRound}, 1000);`;
+          codeStr = `moveToPoint(${x2.toFixed(1)}, {y2.toFixed(1)}, 1, 2000, 0.5, 10.4);\nturnToAngle({degRound}, 1000);`;
         } else if (lib === "jar_template") {
           hdr = "Generated JAR-Template Call";
           codeStr = `chassis.drive_to_pose(${x2.toFixed(1)}, ${y2.toFixed(1)}, ${degRound}, 0.5, 0, 10.4, 8);`;

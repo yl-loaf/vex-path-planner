@@ -12,221 +12,93 @@
 
   const TUTORIAL_STEPS = [
     {
-      title: "Welcome to LemLib Autonomous Studio",
-      badge: "Step 1 of 8 · Overview",
-      icon: "🤖",
-      targetSelector: ".neat-planner-header",
+      title: "Plan a routine",
+      badge: "1 of 8",
+      targetSelector: ".suite-header",
       content: `
-        <p>You are in the complete autonomous engineering suite for VEX V5 robotics teams using <strong>LemLib</strong> on the <strong>Override 2026-27</strong> field.</p>
-        <div class="tutorial-highlights">
-          <div class="tut-hl-item">
-            <span class="tut-hl-icon">🗺️</span>
-            <div><strong>Visual Path Planner:</strong> Design multi-waypoint trajectories with Boomerang curves, Bezier splines &amp; wait triggers.</div>
-          </div>
-          <div class="tut-hl-item">
-            <span class="tut-hl-icon">🏎️</span>
-            <div><strong>2D Physics Simulator:</strong> Test match timing, wheel slip, and odometry kinematics in real-time.</div>
-          </div>
-          <div class="tut-hl-item">
-            <span class="tut-hl-icon">💻</span>
-            <div><strong>PROS C++ IDE:</strong> Full multi-file coding studio with cross-file variable indexing and compiler diagnostics.</div>
-          </div>
-          <div class="tut-hl-item">
-            <span class="tut-hl-icon">🔌</span>
-            <div><strong>V5 Brain Flasher:</strong> Direct USB Web Serial connection, port telemetry, and 8-slot program flasher.</div>
-          </div>
-        </div>
-        <p class="tut-note"><strong>Coordinate System:</strong> The field is 144&quot;&times;144&quot; with (0,0) at the center. Heading 0° points North (Up), 90° East (Right), 180° South (Down), and 270° West (Left).</p>
+        <p>This is the path planner. You build a routine from blocks on the left, see it on the field, and export it as C++.</p>
+        <p>The field is 144″ square with (0, 0) at the centre. Heading 0° points up and increases clockwise.</p>
       `
     },
     {
-      title: "Designing Autonomous Action Flow",
-      badge: "Step 2 of 8 · Path Planning",
-      icon: "🎯",
+      title: "Blocks and start pose",
+      badge: "2 of 8",
       targetSelector: ".flowchart-panel",
       content: `
-        <p>Autonomous routines in LemLib are sequential series of kinematic motions and subsystem actions.</p>
-        <div class="tutorial-highlights">
-          <div class="tut-hl-item">
-            <span class="tut-hl-icon">📍</span>
-            <div><strong>Start Pose:</strong> Drag the start robot icon on the field or click an alliance preset (<code>Red L</code>, <code>Blue R</code>, etc.) touching the field perimeter.</div>
-          </div>
-          <div class="tut-hl-item">
-            <span class="tut-hl-icon">🚀</span>
-            <div><strong>Movement Types:</strong>
-              <ul style="margin:4px 0 0 16px;padding:0;font-size:0.8rem;line-height:1.4;">
-                <li><code>moveToPoint(x, y)</code>: Direct linear drive to coordinates.</li>
-                <li><code>moveToPose(x, y, theta)</code>: LemLib Boomerang pure pursuit curve matching target heading.</li>
-                <li><code>turnToHeading(theta)</code>: In-place pivot turn using angular PID.</li>
-                <li><code>swingToPoint / swingToHeading</code>: Single-side drivetrain arc turn.</li>
-                <li><code>Wait / Subsystem Action</code>: Pneumatic clamp, intake spin, or async event triggers.</li>
-              </ul>
-            </div>
-          </div>
-          <div class="tut-hl-item">
-            <span class="tut-hl-icon">🖱️</span>
-            <div><strong>Interactive Waypoints:</strong> Click &amp; drag any waypoint dot directly on the field canvas to adjust coordinates interactively.</div>
-          </div>
-        </div>
+        <ul>
+          <li>Drag the robot on the field, or pick a corner preset, to set the start pose.</li>
+          <li>Click a command in the palette to add it, or drag it to a position in the sequence.</li>
+          <li>Drag a waypoint on the field to change its coordinates.</li>
+        </ul>
       `
     },
     {
-      title: "High-Speed Bezier Spline Curves & Tangent Control (B)",
-      badge: "Step 3 of 8 · Bezier Curves (B)",
-      icon: "🌊",
+      title: "Bezier curves",
+      badge: "3 of 8",
       targetSelector: "#btnToolBezier",
       content: `
-        <p>Master fluid continuous-curvature paths using LemLib's cubic Bezier splines to bypass slow stop-and-turn motions.</p>
-        <div class="tutorial-highlights">
-          <div class="tut-hl-item">
-            <span class="tut-hl-icon">⌨️</span>
-            <div><strong>Activating the Tool (Hotkey: <kbd>B</kbd>):</strong> Click the <strong>🌊 Bezier Tool</strong> button in the Simulation HUD or press <kbd>B</kbd> on your keyboard. The cursor turns into a precision crosshair.</div>
-          </div>
-          <div class="tut-hl-item">
-            <span class="tut-hl-icon">🖱️</span>
-            <div><strong>1-Click Field Insertion:</strong> Click anywhere on empty field space while in Bezier mode to immediately append a cubic Bezier spline with custom control handles.</div>
-          </div>
-          <div class="tut-hl-item">
-            <span class="tut-hl-icon">🎛️</span>
-            <div><strong>Manipulating Control Points (CP1 &amp; CP2):</strong>
-              <ul style="margin:4px 0 0 16px;padding:0;font-size:0.8rem;line-height:1.4;">
-                <li><strong>Tangent Handles:</strong> Click and drag the cyan control handles (<strong>CP1</strong> and <strong>CP2</strong>) extending from the start and end waypoints to sculpt the entry curve, apex, and exit arc.</li>
-                <li><strong>Lead Factor Distance:</strong> Pull handles further outward to increase curvature lead (<code>lead1</code> / <code>lead2</code>), creating wider high-speed sweeps around mobile goals and field ladders.</li>
-                <li><strong>Curvature Continuity:</strong> Match incoming and outgoing tangent vectors between consecutive Bezier curves to maintain maximum chassis speed without decelerating to 0 in/s.</li>
-              </ul>
-            </div>
-          </div>
-          <div class="tut-hl-item">
-            <span class="tut-hl-icon">⚡</span>
-            <div><strong>Sharp Turn Optimizer:</strong> If two movements form a sharp angle (&ge;35°), the planner flags a braking bottleneck. Click <strong>✨ Convert to Bezier</strong> in the Bottleneck Analyzer to automatically insert smooth spline transitions and save up to <strong>1.5s–2.5s</strong> per match!</div>
-          </div>
-        </div>
+        <ul>
+          <li>Press <kbd>B</kbd> or click Bezier, then click the field to add a curve.</li>
+          <li>Drag CP1 and CP2 to shape it. Longer handles make a wider curve.</li>
+          <li>Hold <kbd>Shift</kbd> while dragging to ignore angle snapping.</li>
+        </ul>
       `
     },
     {
-      title: "Realistic 2D Kinematics & Match Simulator",
-      badge: "Step 4 of 8 · Simulation",
-      icon: "🏎️",
+      title: "Simulate",
+      badge: "4 of 8",
       targetSelector: ".sim-hud-card",
       content: `
-        <p>Verify your autonomous timing and trajectory before putting your robot on the physical field.</p>
-        <div class="tutorial-highlights">
-          <div class="tut-hl-item">
-            <span class="tut-hl-icon">▶</span>
-            <div><strong>Simulation Controls:</strong> Click <strong>Simulate</strong> to run your routine with true LemLib acceleration profiles, deceleration damping, and tire traction slip.</div>
-          </div>
-          <div class="tut-hl-item">
-            <span class="tut-hl-icon">⏱️</span>
-            <div><strong>Match Clock Telemetry:</strong> Track elapsed seconds against the <strong>15.0s</strong> autonomous match limit or <strong>60.0s</strong> Robot Skills challenge.</div>
-          </div>
-          <div class="tut-hl-item">
-            <span class="tut-hl-icon">💨</span>
-            <div><strong>Variable Speed:</strong> Use the speed slider to slow down simulation to 0.25&times; for frame-by-frame waypoint inspection or speed up to 3&times;.</div>
-          </div>
-        </div>
+        <ul>
+          <li>Press <kbd>Space</kbd> or click Simulate to run the routine.</li>
+          <li>The clock counts against the 15 s match or 60 s skills limit.</li>
+          <li>The Collisions button lists anything the robot hits.</li>
+        </ul>
       `
     },
     {
-      title: "Robot Hardware & LemLib PID Tuning",
-      badge: "Step 5 of 8 · Hardware Setup",
-      icon: "🤖",
+      title: "Match your robot",
+      badge: "5 of 8",
       targetSelector: "#tabBtnBot",
       content: `
-        <p>Customize robot dimensions and PID constants to match your physical VEX machine with mathematical precision.</p>
-        <div class="tutorial-highlights">
-          <div class="tut-hl-item">
-            <span class="tut-hl-icon">📐</span>
-            <div><strong>Drivetrain Dimensions:</strong> Enter actual track width, wheel diameter (3.25&quot;, 2.75&quot;, etc.), and motor RPM (600, 450, 200).</div>
-          </div>
-          <div class="tut-hl-item">
-            <span class="tut-hl-icon">🎛️</span>
-            <div><strong>Direct PID Tuning:</strong> Tune <code>lateral_controller</code> (linear distance) and <code>angular_controller</code> (heading error) gains (<code>kP</code>, <code>kI</code>, <code>kD</code>, slew rate) right in the UI.</div>
-          </div>
-          <div class="tut-hl-item">
-            <span class="tut-hl-icon">📷</span>
-            <div><strong>Top-Down Robot Graphic:</strong> Upload a transparent photo or CAD render of your robot; it automatically scales to true field dimensions!</div>
-          </div>
-        </div>
+        <ul>
+          <li>Set track width, wheel size, rpm and robot size under Bot &amp; PID. The simulation uses them.</li>
+          <li>Copy your lateral and angular gains here so the timing is realistic.</li>
+          <li>You can add a top-down photo of your robot. It is scaled to the size you entered.</li>
+        </ul>
       `
     },
     {
-      title: "PROS C++ Multi-File Studio & Smart Sync",
-      badge: "Step 6 of 8 · Coding & Compiler",
-      icon: "💻",
-      targetSelector: ".header-center-modes",
+      title: "Edit the project",
+      badge: "6 of 8",
+      targetSelector: ".suite-nav",
       content: `
-        <p>Visual planning and real C++ code work in perfect harmony with zero vendor lock-in.</p>
-        <div class="tutorial-highlights">
-          <div class="tut-hl-item">
-            <span class="tut-hl-icon">🔄</span>
-            <div><strong>Two-Way Safe Sync:</strong> Your visual paths generate clean, standard LemLib C++ in <code>src/autons.cpp</code>. Any manual edits made in the C++ IDE are safely preserved.</div>
-          </div>
-          <div class="tut-hl-item">
-            <span class="tut-hl-icon">🔍</span>
-            <div><strong>Cross-File Indexing:</strong> Motors, pistons, sensors, and chassis declared in <code>include/robot-config.h</code> are automatically indexed with autocomplete.</div>
-          </div>
-          <div class="tut-hl-item">
-            <span class="tut-hl-icon">⚡</span>
-            <div><strong>Project Compiler (pros make):</strong> Click <strong>Compile Project</strong> to run syntax analysis and generate ARM Cortex binaries.</div>
-          </div>
-          <div class="tut-hl-item">
-            <span class="tut-hl-icon">📜</span>
-            <div><strong>Version Snapshots:</strong> Automatic snapshots and backups let you revert to any prior iteration with 1 click.</div>
-          </div>
-        </div>
+        <ul>
+          <li>The planner writes routines to <code>src/autons.cpp</code>. The IDE edits every file in the project.</li>
+          <li>Motors, pistons and sensors declared in <code>include/robot-config.h</code> appear in autocomplete.</li>
+          <li>Check looks for syntax mistakes. Build with <code>pros make</code> on your computer.</li>
+        </ul>
       `
     },
     {
-      title: "VEX V5 Brain USB Flashing & Diagnostics",
-      badge: "Step 7 of 8 · Hardware Integration",
-      icon: "🔌",
+      title: "Connect a V5 Brain",
+      badge: "7 of 8",
       targetSelector: "#bannerBrainStatus",
       content: `
-        <p>Direct communication with physical VEX V5 hardware right through the browser using Web Serial USB.</p>
-        <div class="tutorial-highlights">
-          <div class="tut-hl-item">
-            <span class="tut-hl-icon">🔌</span>
-            <div><strong>Web Serial CDC:</strong> Plug in your V5 Brain via USB cable. Click <strong>Connect Brain</strong> (or the Brain pill) and select the VEX User CDC port.</div>
-          </div>
-          <div class="tut-hl-item">
-            <span class="tut-hl-icon">📊</span>
-            <div><strong>Live Telemetry:</strong> View battery voltage, brain core temperature, and the status of all 21 Smart Ports.</div>
-          </div>
-          <div class="tut-hl-item">
-            <span class="tut-hl-icon">⚡</span>
-            <div><strong>1-Click Flashing:</strong> Flash your compiled autonomous routines directly into V5 Brain slots 1 through 8!</div>
-          </div>
-        </div>
+        <ul>
+          <li>Use Chrome or Edge and plug in by USB, then click Connect.</li>
+          <li>You can read battery, ports and program slots.</li>
+          <li>To upload, choose the <code>.bin</code> that <code>pros make</code> built.</li>
+        </ul>
       `
     },
     {
-      title: "Visual Blocks & C++ Auton Translator FAQ",
-      badge: "Step 8 of 8 · Blocks FAQ & Help",
-      icon: "❓",
-      targetSelector: ".neat-planner-header",
+      title: "Bring in existing code",
+      badge: "8 of 8",
+      targetSelector: ".suite-nav",
       content: `
-        <p>Comprehensive guide and answers for parsing raw C++ code into visual blocks, managing LemLib v0.5+ parameters, and robot sync.</p>
-        <div class="tutorial-highlights">
-          <div class="tut-hl-item">
-            <span class="tut-hl-icon">📥</span>
-            <div><strong>C++ to Blocks Parsing:</strong> Paste any LemLib C++ routine into the <a href="translator.html" target="_blank" style="color:#38bdf8;">C++ Translator</a> to instantly parse coordinates, Boomerang parameters, and subsystem calls into visual blocks.</div>
-          </div>
-          <div class="tut-hl-item">
-            <span class="tut-hl-icon">⚡</span>
-            <div><strong>Async Tasks &amp; Concurrency:</strong> Concurrency is automatically detected via <code>pros::Task</code> or <code>.async = true</code> designator structs, keeping intake and drive motors synchronized.</div>
-          </div>
-          <div class="tut-hl-item">
-            <span class="tut-hl-icon">💾</span>
-            <div><strong>Slot Synchronization:</strong> Translated routines can be saved to any of the 8 autonomous slots and sync securely with your Google Cloud profile across devices.</div>
-          </div>
-          <div class="tut-hl-item">
-            <span class="tut-hl-icon">🔧</span>
-            <div><strong>Troubleshooting:</strong> If a C++ line fails to parse, ensure it matches standard LemLib v0.5+ syntax (e.g. <code>chassis.moveToPoint(x, y, timeout, opts)</code>). Check inline comments for notes.</div>
-          </div>
-        </div>
-        <div style="background:rgba(16,185,129,0.15);border:1px solid rgba(16,185,129,0.3);border-radius:8px;padding:10px;margin-top:10px;font-size:0.82rem;color:#6ee7b7;">
-          🎉 <strong>You're all set!</strong> Start designing paths, converting C++ code, or testing simulation physics.
-        </div>
+        <p>Paste a routine into the <a href="translator.html" target="_blank">Translator</a> to turn it into blocks. Commands it doesn't recognise are kept as custom code.</p>
+        <p>You can reopen this tour from the menu.</p>
       `
     }
   ];
@@ -294,14 +166,13 @@
         toast.className = "tut-welcome-banner";
         toast.innerHTML = `
           <div class="tut-welcome-content">
-            <span class="tut-welcome-icon">🎓</span>
             <div class="tut-welcome-text">
-              <strong>New to VEX V5 LemLib Suite?</strong>
-              <span>Take a quick 2-minute interactive tour to master path planning, PID tuning, and V5 Brain flashing.</span>
+              <strong>New here?</strong>
+              <span>The tour covers blocks, simulation and export.</span>
             </div>
           </div>
           <div class="tut-welcome-actions">
-            <button type="button" id="btnStartWelcomeTour" class="btn-tut-primary">Start Tour 🚀</button>
+            <button type="button" id="btnStartWelcomeTour" class="btn-tut-primary">Start tour</button>
             <button type="button" id="btnDismissWelcomeTour" class="btn-tut-dismiss">Later</button>
           </div>
         `;
@@ -341,10 +212,9 @@
         <div class="tut-dialog-card">
           <div class="tut-header">
             <div class="tut-header-badge">
-              <span class="tut-badge-icon">${stepData.icon}</span>
               <span class="tut-badge-text">${stepData.badge}</span>
             </div>
-            <button type="button" class="tut-close-btn" id="btnTutClose" title="Close tutorial">✕</button>
+            <button type="button" class="tut-close-btn" id="btnTutClose" title="Close tutorial">&times;</button>
           </div>
 
           <h3 class="tut-title">${stepData.title}</h3>
@@ -358,13 +228,13 @@
               <div class="tut-dots">${dotsHtml}</div>
               <label class="tut-dont-show">
                 <input type="checkbox" id="chkDontShowAgain" />
-                <span>Don't show again on startup</span>
+                <span>Don't show again</span>
               </label>
             </div>
 
             <div class="tut-buttons">
-              ${!isFirst ? `<button type="button" id="btnTutPrev" class="btn-tut-secondary">← Back</button>` : `<button type="button" id="btnTutSkip" class="btn-tut-secondary">Skip Tour</button>`}
-              ${!isLast ? `<button type="button" id="btnTutNext" class="btn-tut-primary">Next Step →</button>` : `<button type="button" id="btnTutFinish" class="btn-tut-primary" style="background:#10b981;border-color:#10b981;">Finish &amp; Start Building 🚀</button>`}
+              ${!isFirst ? `<button type="button" id="btnTutPrev" class="btn-tut-secondary">Back</button>` : `<button type="button" id="btnTutSkip" class="btn-tut-secondary">Skip</button>`}
+              ${!isLast ? `<button type="button" id="btnTutNext" class="btn-tut-primary">Next</button>` : `<button type="button" id="btnTutFinish" class="btn-tut-primary" style="background:var(--green);border-color:var(--green);">Done</button>`}
             </div>
           </div>
         </div>
@@ -464,7 +334,7 @@
       this.markCompleted();
       this.close();
       if (typeof window.showToast === "function") {
-        window.showToast("🎉 Tutorial completed! You can re-open it anytime from Help or Tools menu.");
+        window.showToast("Tutorial completed! You can re-open it anytime from Help or Tools menu.");
       }
     }
 
@@ -523,87 +393,86 @@
       guideModal.id = "overrideCommentGuideModal";
       guideModal.className = "modal tutorial-guide-modal";
       guideModal.innerHTML = `
-        <div class="modal-card" style="max-width:680px;background:#0f172a;border:1px solid rgba(250,204,21,0.3);border-radius:12px;box-shadow:0 25px 50px -12px rgba(0,0,0,0.85);color:#f8fafc;padding:0;overflow:hidden;">
-          <div style="background:linear-gradient(135deg, rgba(234,179,8,0.2), rgba(15,23,42,0.95));padding:16px 20px;border-bottom:1px solid rgba(250,204,21,0.25);display:flex;align-items:center;justify-content:space-between;">
+        <div class="modal-card" style="max-width:680px;background:var(--panel);border:1px solid var(--amber-line);border-radius:var(--radius);box-shadow:var(--shadow-pop);color:var(--text-heading);padding:0;overflow:hidden;">
+          <div style="background:var(--amber-soft);padding:16px 20px;border-bottom:1px solid var(--amber-line);display:flex;align-items:center;justify-content:space-between;">
             <div style="display:flex;align-items:center;gap:10px;">
-              <span style="font-size:1.6rem;background:rgba(234,179,8,0.2);padding:6px;border-radius:8px;border:1px solid rgba(250,204,21,0.4);">🎯</span>
               <div>
-                <h3 style="margin:0;font-size:1.15rem;color:#facc15;font-weight:800;">VRC Override Autonomous Comment Guide</h3>
-                <span style="font-size:0.75rem;color:#cbd5e1;">How to use action comments to trigger pin collection, goal deposition, and wall toggles</span>
+                <h3 style="margin:0;font-size:1.15rem;color:var(--amber-text);font-weight:700;">VRC Override Autonomous Comment Guide</h3>
+                <span style="font-size:0.75rem;color:var(--text);">How to use action comments to trigger pin collection, goal deposition, and wall toggles</span>
               </div>
             </div>
-            <button type="button" class="modal-close-btn" id="btnCloseCommentGuide" style="background:transparent;border:none;color:#94a3b8;font-size:1.2rem;cursor:pointer;">✕</button>
+            <button type="button" class="modal-close-btn" id="btnCloseCommentGuide" style="background:transparent;border:none;color:var(--muted);font-size:1.2rem;cursor:pointer;">&times;</button>
           </div>
 
           <div style="padding:20px;max-height:65vh;overflow-y:auto;display:flex;flex-direction:column;gap:16px;font-size:0.85rem;line-height:1.5;">
-            
-            <div style="background:rgba(30,41,59,0.7);border-radius:8px;padding:12px 16px;border-left:4px solid #38bdf8;">
-              <strong style="color:#38bdf8;font-size:0.9rem;">💡 What are Comment Triggers?</strong>
-              <p style="margin:4px 0 0;color:#cbd5e1;">In the path planner, you can write natural C++ comments (in any action's <strong>Comment</strong>, <strong>Label</strong>, or <strong>Custom Code</strong> field). During simulation playback, the engine reads these comments and automatically updates the robot and field!</p>
+
+            <div style="background:var(--panel);border-radius:var(--radius);padding:12px 16px;border-left:4px solid var(--accent);">
+              <strong style="color:var(--accent-text);font-size:0.9rem;">What are Comment Triggers?</strong>
+              <p style="margin:4px 0 0;color:var(--text);">In the path planner, you can write natural C++ comments (in any action's <strong>Comment</strong>, <strong>Label</strong>, or <strong>Custom Code</strong> field). During simulation playback, the engine reads these comments and automatically updates the robot and field!</p>
             </div>
 
             <div style="display:grid;grid-template-columns:1fr;gap:12px;">
-              
+
               <!-- Trigger 1 -->
-              <div style="background:#1e293b;border-radius:8px;padding:12px;border:1px solid #334155;">
+              <div style="background:var(--card);border-radius:var(--radius);padding:12px;border:1px solid var(--border);">
                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
-                  <span style="font-weight:700;color:#f87171;font-size:0.88rem;">📌 1. Collecting a Pin</span>
-                  <code style="background:#0f172a;color:#facc15;padding:2px 8px;border-radius:4px;border:1px solid rgba(250,204,21,0.3);font-family:monospace;">// pin collected</code>
+                  <span style="font-weight:700;color:var(--red-text);font-size:0.88rem;">1. Collecting a Pin</span>
+                  <code style="background:var(--panel);color:var(--amber-text);padding:2px 8px;border-radius:var(--radius);border:1px solid var(--amber-line);font-family:var(--font-mono);">// pin collected</code>
                 </div>
-                <p style="margin:0 0 8px;color:#94a3b8;font-size:0.8rem;">
+                <p style="margin:0 0 8px;color:var(--muted);font-size:0.8rem;">
                   When the robot reaches this waypoint, it grabs the nearest pin from the foam tile or from a match loader chute. The pin attaches to the robot and moves with it.
                 </p>
-                <div style="display:flex;align-items:center;justify-content:space-between;background:#0f172a;padding:6px 10px;border-radius:6px;">
-                  <span style="color:#64748b;font-size:0.75rem;">Rule: Robot carries max 1 pin at a time. Match loaders always keep a pin ready.</span>
-                  <button type="button" class="btn-xs-clean" onclick="navigator.clipboard.writeText('// pin collected'); if(window.showToast) window.showToast('✓ Copied // pin collected');" style="color:#38bdf8;cursor:pointer;">📋 Copy</button>
+                <div style="display:flex;align-items:center;justify-content:space-between;background:var(--panel);padding:6px 10px;border-radius:var(--radius);">
+                  <span style="color:var(--muted);font-size:0.75rem;">Rule: Robot carries max 1 pin at a time. Match loaders always keep a pin ready.</span>
+                  <button type="button" class="btn-xs-clean" onclick="navigator.clipboard.writeText('// pin collected'); if(window.showToast) window.showToast('✓ Copied // pin collected');" style="color:var(--accent-text);cursor:pointer;">Copy</button>
                 </div>
               </div>
 
               <!-- Trigger 2 -->
-              <div style="background:#1e293b;border-radius:8px;padding:12px;border:1px solid #334155;">
+              <div style="background:var(--card);border-radius:var(--radius);padding:12px;border:1px solid var(--border);">
                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
-                  <span style="font-weight:700;color:#60a5fa;font-size:0.88rem;">🥅 2. Depositing &amp; Stacking on a Goal</span>
-                  <code style="background:#0f172a;color:#facc15;padding:2px 8px;border-radius:4px;border:1px solid rgba(250,204,21,0.3);font-family:monospace;">// pin deposited</code>
+                  <span style="font-weight:700;color:var(--accent-text);font-size:0.88rem;">2. Depositing &amp; Stacking on a Goal</span>
+                  <code style="background:var(--panel);color:var(--amber-text);padding:2px 8px;border-radius:var(--radius);border:1px solid var(--amber-line);font-family:var(--font-mono);">// pin deposited</code>
                 </div>
-                <p style="margin:0 0 8px;color:#94a3b8;font-size:0.8rem;">
-                  When the robot reaches this waypoint, it drops the carried pin into the nearest goal. The goal stacks the pin and displays the live stack count (e.g. <code>🔴 2 🟡 1</code>).
+                <p style="margin:0 0 8px;color:var(--muted);font-size:0.8rem;">
+                  When the robot reaches this waypoint, it drops the carried pin into the nearest goal. The goal stacks the pin and displays the live stack count (e.g. <code>2 1</code>).
                 </p>
-                <div style="display:flex;align-items:center;justify-content:space-between;background:#0f172a;padding:6px 10px;border-radius:6px;">
-                  <span style="color:#64748b;font-size:0.75rem;">Scoring: +5 pts for alliance pin · +10 pts for yellow pin if toggle owned.</span>
-                  <button type="button" class="btn-xs-clean" onclick="navigator.clipboard.writeText('// pin deposited'); if(window.showToast) window.showToast('✓ Copied // pin deposited');" style="color:#38bdf8;cursor:pointer;">📋 Copy</button>
+                <div style="display:flex;align-items:center;justify-content:space-between;background:var(--panel);padding:6px 10px;border-radius:var(--radius);">
+                  <span style="color:var(--muted);font-size:0.75rem;">Scoring: +5 pts for alliance pin · +10 pts for yellow pin if toggle owned.</span>
+                  <button type="button" class="btn-xs-clean" onclick="navigator.clipboard.writeText('// pin deposited'); if(window.showToast) window.showToast('✓ Copied // pin deposited');" style="color:var(--accent-text);cursor:pointer;">Copy</button>
                 </div>
               </div>
 
               <!-- Trigger 3 -->
-              <div style="background:#1e293b;border-radius:8px;padding:12px;border:1px solid #334155;">
+              <div style="background:var(--card);border-radius:var(--radius);padding:12px;border:1px solid var(--border);">
                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
-                  <span style="font-weight:700;color:#4ade80;font-size:0.88rem;">🔄 3. Turning Wall Toggles</span>
+                  <span style="font-weight:700;color:var(--green-text);font-size:0.88rem;">3. Turning Wall Toggles</span>
                   <div style="display:flex;gap:6px;">
-                    <code style="background:#0f172a;color:#f87171;padding:2px 6px;border-radius:4px;font-family:monospace;">// turn toggle CW</code>
-                    <code style="background:#0f172a;color:#60a5fa;padding:2px 6px;border-radius:4px;font-family:monospace;">// turn toggle CCW</code>
+                    <code style="background:var(--panel);color:var(--red-text);padding:2px 6px;border-radius:var(--radius);font-family:var(--font-mono);">// turn toggle CW</code>
+                    <code style="background:var(--panel);color:var(--accent-text);padding:2px 6px;border-radius:var(--radius);font-family:var(--font-mono);">// turn toggle CCW</code>
                   </div>
                 </div>
-                <p style="margin:0 0 8px;color:#94a3b8;font-size:0.8rem;">
+                <p style="margin:0 0 8px;color:var(--muted);font-size:0.8rem;">
                   When near any of the 4 perimeter wall toggles (West, East, North, South), this comment rotates the toggle: <strong>CW</strong> sets it to Red Alliance, and <strong>CCW</strong> sets it to Blue Alliance.
                 </p>
-                <div style="display:flex;align-items:center;justify-content:space-between;background:#0f172a;padding:6px 10px;border-radius:6px;">
-                  <span style="color:#64748b;font-size:0.75rem;">Scoring: +10 pts per controlled toggle · Doubles quadrant yellow pin score!</span>
-                  <button type="button" class="btn-xs-clean" onclick="navigator.clipboard.writeText('// turn toggle CW'); if(window.showToast) window.showToast('✓ Copied // turn toggle CW');" style="color:#38bdf8;cursor:pointer;">📋 Copy CW</button>
+                <div style="display:flex;align-items:center;justify-content:space-between;background:var(--panel);padding:6px 10px;border-radius:var(--radius);">
+                  <span style="color:var(--muted);font-size:0.75rem;">Scoring: +10 pts per controlled toggle · Doubles quadrant yellow pin score!</span>
+                  <button type="button" class="btn-xs-clean" onclick="navigator.clipboard.writeText('// turn toggle CW'); if(window.showToast) window.showToast('✓ Copied // turn toggle CW');" style="color:var(--accent-text);cursor:pointer;">Copy CW</button>
                 </div>
               </div>
 
             </div>
 
-            <div style="background:rgba(234,179,8,0.1);border:1px solid rgba(250,204,21,0.3);border-radius:8px;padding:10px 14px;">
-              <strong style="color:#facc15;">⚡ Quick 1-Click Insert:</strong>
-              <p style="margin:2px 0 0;color:#e2e8f0;font-size:0.78rem;">You don't need to type these out manually! Inside any action block in the sidebar, click the quick snippet chips like <strong>[📌 // pin collected]</strong> to insert them instantly into your routine.</p>
+            <div style="background:var(--amber-soft);border:1px solid var(--amber-line);border-radius:var(--radius);padding:10px 14px;">
+              <strong style="color:var(--amber-text);">Quick 1-Click Insert:</strong>
+              <p style="margin:2px 0 0;color:var(--text);font-size:0.78rem;">You don't need to type these out manually! Inside any action block in the sidebar, click the quick snippet chips like <strong>[// pin collected]</strong> to insert them instantly into your routine.</p>
             </div>
 
           </div>
 
-          <div style="background:#1e293b;padding:12px 20px;border-top:1px solid #334155;display:flex;align-items:center;justify-content:space-between;">
-            <span style="font-size:0.75rem;color:#94a3b8;">VRC Override 2026-27 Autonomous Rules</span>
-            <button type="button" class="primary" id="btnDoneCommentGuide" style="background:#eab308;color:#0f172a;font-weight:700;border:none;padding:6px 16px;border-radius:6px;cursor:pointer;">Got it!</button>
+          <div style="background:var(--card);padding:12px 20px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+            <span style="font-size:0.75rem;color:var(--muted);">VRC Override 2026-27 Autonomous Rules</span>
+            <button type="button" class="primary" id="btnDoneCommentGuide" style="background:var(--amber);color:#fff;font-weight:700;border:none;padding:6px 16px;border-radius:var(--radius);cursor:pointer;">Got it!</button>
           </div>
         </div>
       `;

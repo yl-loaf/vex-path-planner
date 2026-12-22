@@ -1198,7 +1198,7 @@ int main() {
     async exportProjectZip() {
       if (!this.project) return;
       const projName = this.project.name || "Override_LemLib_Bot";
-      
+
       if (typeof JSZip !== "undefined") {
         try {
           const zip = new JSZip();
@@ -1271,7 +1271,7 @@ int main() {
       const safeTotal = Math.max(savedBytes, totalBytes);
       let curMB = (savedBytes / (1024 * 1024)).toFixed(2);
       let totMB = (safeTotal / (1024 * 1024)).toFixed(2);
-      
+
       // Ensure that small files/edits under 10KB don't display 0.00MB/0.00MB
       if (totMB === "0.00") {
         totMB = "0.01";
@@ -2077,7 +2077,7 @@ int main() {
       if (!this.project.files) this.project.files = {};
       this.project.isDefault = false;
       this.project.updatedAt = Date.now();
-      
+
       const clean = filename ? filename.replace(/\\/g, "/").replace(/^(\.\/|\/)+/, "").trim() : filename;
       const baseline = this.lastSavedFileHashes.get(clean) ?? this.lastSavedFileHashes.get(filename);
       this.project.files[clean] = content;
@@ -2362,8 +2362,7 @@ int main() {
 
       if (list.length === 0) {
         container.innerHTML = `
-          <div style="padding:28px 16px;text-align:center;color:#64748b;font-size:0.85rem;">
-            <div style="font-size:1.8rem;margin-bottom:8px;">📜</div>
+          <div style="padding:28px 16px;text-align:center;color:var(--muted);font-size:0.85rem;">
             No versions saved for this file yet.<br/>
             Click <strong>+ Save Version</strong> to create your first checkpoint.
           </div>
@@ -2381,40 +2380,32 @@ int main() {
         const isCurrent = v.content === currentCode;
 
         let sourceClass = "source-ide";
-        let sourceIcon = "💻";
         let sourceName = "IDE C++";
 
         if (v.source === "before_blocks_sync") {
           sourceClass = "source-sync";
-          sourceIcon = "🛡️";
           sourceName = "Pre-Sync Backup";
         } else if (v.source === "blocks_merge") {
           sourceClass = "source-merge";
-          sourceIcon = "🔀";
           sourceName = "Blocks Overwrite";
         } else if (v.source === "blocks_append") {
           sourceClass = "source-merge";
-          sourceIcon = "➕";
           sourceName = "Blocks Append";
         } else if (v.source === "restore") {
           sourceClass = "source-restore";
-          sourceIcon = "⏮️";
           sourceName = "Restored Backup";
         } else if (v.source === "manual") {
           sourceClass = "source-manual";
-          sourceIcon = "💾";
           sourceName = "Checkpoint";
         } else if (v.source === "initial") {
           sourceClass = "source-initial";
-          sourceIcon = "🏁";
           sourceName = "Baseline";
         }
 
         const authorLine = (v.authorName || v.authorEmail)
-          ? `<div style="font-size:0.7rem;color:#38bdf8;margin:3px 0;display:flex;align-items:center;gap:4px;">
-               <span>👤</span>
+          ? `<div style="font-size:0.75rem;color:var(--accent-text);margin:3px 0;display:flex;align-items:center;gap:4px;">
                <span style="font-weight:600;">${String(v.authorName || v.authorEmail).replace(/</g, '&lt;')}</span>
-               <span style="background:rgba(56,189,248,0.18);color:#7dd3fc;padding:1px 5px;border-radius:4px;font-size:0.62rem;font-weight:700;">${String(v.authorRole || 'Member').replace(/</g, '&lt;')}</span>
+               <span style="background:var(--accent-soft);color:var(--accent-text);padding:1px 5px;border-radius:var(--radius);font-size:0.75rem;font-weight:700;">${String(v.authorRole || 'Member').replace(/</g, '&lt;')}</span>
              </div>`
           : '';
 
@@ -2422,7 +2413,7 @@ int main() {
         card.className = `version-item-card ${isSelected ? 'selected' : ''} ${isCurrent ? 'current-active' : ''}`;
         card.innerHTML = `
           <div class="version-item-top">
-            <span class="version-source-pill ${sourceClass}">${sourceIcon} ${sourceName}</span>
+            <span class="version-source-pill ${sourceClass}">${sourceName}</span>
             <span class="version-date">${v.dateStr}</span>
           </div>
           <div class="version-item-label">${v.label || 'Saved Version'}</div>
@@ -2478,7 +2469,7 @@ int main() {
       }
 
       if (btnDiff) {
-        btnDiff.textContent = this._versionDiffActive ? "📄 Show Raw Code" : "🔍 Compare Diff";
+        btnDiff.textContent = this._versionDiffActive ? "Show Raw Code" : "Compare Diff";
       }
 
       if (!codeView) return;
@@ -2489,18 +2480,18 @@ int main() {
         diff.forEach(item => {
           const esc = (item.text || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
           if (item.type === "added_in_snapshot") {
-            html += `<div class="diff-line diff-added" style="background:rgba(16,185,129,0.18);color:#6ee7b7;"><span class="diff-prefix">+</span> ${esc}</div>`;
+            html += `<div class="diff-line diff-added" style="background:var(--green-soft);color:var(--green-text);"><span class="diff-prefix">+</span> ${esc}</div>`;
           } else if (item.type === "removed_in_snapshot") {
-            html += `<div class="diff-line diff-removed" style="background:rgba(239,68,68,0.18);color:#fca5a5;"><span class="diff-prefix">-</span> ${esc}</div>`;
+            html += `<div class="diff-line diff-removed" style="background:var(--red-soft);color:var(--red-text);"><span class="diff-prefix">-</span> ${esc}</div>`;
           } else if (item.type === "changed_in_snapshot") {
             const origEsc = (item.origText || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-            html += `<div class="diff-line diff-removed" style="background:rgba(239,68,68,0.18);color:#fca5a5;"><span class="diff-prefix">-</span> ${origEsc}</div>`;
-            html += `<div class="diff-line diff-added" style="background:rgba(16,185,129,0.18);color:#6ee7b7;"><span class="diff-prefix">+</span> ${esc}</div>`;
+            html += `<div class="diff-line diff-removed" style="background:var(--red-soft);color:var(--red-text);"><span class="diff-prefix">-</span> ${origEsc}</div>`;
+            html += `<div class="diff-line diff-added" style="background:var(--green-soft);color:var(--green-text);"><span class="diff-prefix">+</span> ${esc}</div>`;
           } else {
-            html += `<div class="diff-line" style="color:#94a3b8;"><span class="diff-prefix" style="color:#475569;"> </span> ${esc}</div>`;
+            html += `<div class="diff-line" style="color:var(--muted);"><span class="diff-prefix" style="color:var(--muted);"> </span> ${esc}</div>`;
           }
         });
-        codeView.innerHTML = html || `<div style="color:#64748b;">No code differences.</div>`;
+        codeView.innerHTML = html || `<div style="color:var(--muted);">No code differences.</div>`;
       } else {
         codeView.textContent = version.content;
       }
@@ -2546,7 +2537,7 @@ int main() {
             this._selectedVersionId = snap.id;
             this.renderVersionHistoryList(target);
             if (typeof showToast === "function") {
-              showToast(`✅ Created version checkpoint: "${snap.label}"`);
+              showToast(`Created version checkpoint: "${snap.label}"`);
             }
           }
         };
@@ -2568,7 +2559,7 @@ int main() {
           const selected = list.find(v => v.id === this._selectedVersionId);
           if (selected && selected.content) {
             navigator.clipboard.writeText(selected.content).then(() => {
-              if (typeof showToast === "function") showToast("📋 Code copied to clipboard!");
+              if (typeof showToast === "function") showToast("Code copied to clipboard!");
             });
           }
         };
@@ -2611,7 +2602,7 @@ int main() {
 
           if (confirm(`Restore version "${selected.label}" (${selected.dateStr})?\n\nYour current code will be automatically backed up first.`)) {
             const restored = this.restoreVersion(selected.id, this._activeVersionFile || "src/autons.cpp");
-            
+
             // If IDE editor active, update its textarea/editor
             if (typeof window.refreshIdeEditorIfActive === "function") {
               window.refreshIdeEditorIfActive(this._activeVersionFile || "src/autons.cpp");
@@ -2627,7 +2618,7 @@ int main() {
 
             this.closeVersionHistoryModal();
             if (typeof showToast === "function") {
-              showToast(`✅ Restored version: "${restored.label}" (Previous code backed up)`);
+              showToast(`Restored version: "${restored.label}" (Previous code backed up)`);
             }
           }
         };
@@ -3245,7 +3236,7 @@ lemlib::Chassis chassis(drivetrain, lateral_controller, angular_controller, sens
         const paramsRaw = (match[2] || "").trim();
         const hasParams = paramsRaw.length > 0 && paramsRaw !== "void";
         const startBodyIdx = fnHeaderRegex.lastIndex;
-        
+
         let depth = 1;
         let endBodyIdx = startBodyIdx;
         let inString = false;
@@ -3608,7 +3599,7 @@ lemlib::Chassis chassis(drivetrain, lateral_controller, angular_controller, sens
     hasCodeDifference(plannerPaths, indent = "    ") {
       const currentCode = this.getFile("src/autons.cpp") || "";
       const generatedCode = this.generateAutonCppCode(plannerPaths, indent);
-      
+
       const normalize = (s) => s.replace(/\s+/g, " ").trim();
       return normalize(currentCode) !== normalize(generatedCode);
     }
@@ -3716,7 +3707,7 @@ lemlib::Chassis chassis(drivetrain, lateral_controller, angular_controller, sens
 
         // Safeguard: do not silently overwrite raw C++ if last editor was the IDE and not forced
         if (!options.force && (this.project?.lastAutonEditor === "ide" || this.project?.rawCppPreserved)) {
-          console.log("🛡️ Preserving raw C++ code from IDE; version snapshotted. Not overwriting automatically.");
+          console.log("Preserving raw C++ code from IDE; version snapshotted. Not overwriting automatically.");
           if (this.project) this.project.rawCppPreserved = true;
           return existing;
         }
@@ -4668,7 +4659,7 @@ lemlib::Chassis chassis(drivetrain, lateral_controller, angular_controller, sens
                 fsData.files = decompressed;
               }
             }
-            
+
             const fsTime = Number(fsData.updatedAt) || 0;
             const candTime = candidateData ? (Number(candidateData.updatedAt) || 0) : 0;
             const isFsDefault = checkCandidateDefault(fsData);
@@ -4903,7 +4894,6 @@ lemlib::Chassis chassis(drivetrain, lateral_controller, angular_controller, sens
           <div class="import-loading-header">
             <div class="import-spinner-wrap">
               <div class="import-spinner-ring"></div>
-              <div class="import-spinner-core">⚡</div>
             </div>
             <div class="import-header-text">
               <h3 id="importModalTitle" class="import-modal-title">Synchronizing Project Workspace</h3>
@@ -4914,7 +4904,7 @@ lemlib::Chassis chassis(drivetrain, lateral_controller, angular_controller, sens
           <div class="import-sync-metric-panel">
             <div class="import-metric-header" style="display:flex;align-items:center;">
               <span class="import-metric-label">DATA SYNCHRONIZED</span>
-              <span id="importEtaBadge" class="import-eta-badge" style="margin-left:auto;color:#38bdf8;font-size:0.8rem;font-weight:600;">Calculating ETA...</span>
+              <span id="importEtaBadge" class="import-eta-badge" style="margin-left:auto;color:var(--accent-text);font-size:0.8rem;font-weight:600;">Calculating ETA...</span>
               <span id="importPercentBadge" class="import-pct-badge" style="margin-left:8px;">0%</span>
             </div>
             <div class="import-metric-values">
@@ -4933,19 +4923,19 @@ lemlib::Chassis chassis(drivetrain, lateral_controller, angular_controller, sens
 
           <div class="import-pipeline-steps">
             <div id="importStep1" class="import-step-item active">
-              <span class="step-icon">⏳</span>
+              <span class="step-icon">…</span>
               <span class="step-text">Extracting & validating source files</span>
             </div>
             <div id="importStep2" class="import-step-item">
-              <span class="step-icon">⚪</span>
+              <span class="step-icon">○</span>
               <span class="step-text">Indexing C++ motor/sensor devices & LemLib symbols</span>
             </div>
             <div id="importStep3" class="import-step-item">
-              <span class="step-icon">⚪</span>
+              <span class="step-icon">○</span>
               <span class="step-text">Committing files to persistent IndexedDB</span>
             </div>
             <div id="importStep4" class="import-step-item">
-              <span class="step-icon">⚪</span>
+              <span class="step-icon">○</span>
               <span class="step-text">Finalizing workspace & autonomous routines</span>
             </div>
           </div>
@@ -4977,8 +4967,8 @@ lemlib::Chassis chassis(drivetrain, lateral_controller, angular_controller, sens
       const statusAction = document.getElementById("importStatusAction");
       const fileCounter = document.getElementById("importFileCounter");
 
-      const formatFn = (global.ProjectManager && global.ProjectManager.formatBytes) ? 
-        (b) => global.ProjectManager.formatBytes(b) : 
+      const formatFn = (global.ProjectManager && global.ProjectManager.formatBytes) ?
+        (b) => global.ProjectManager.formatBytes(b) :
         (b) => `${(b / 1024).toFixed(1)} KB`;
 
       this._startTime = Date.now();
@@ -5009,8 +4999,8 @@ lemlib::Chassis chassis(drivetrain, lateral_controller, angular_controller, sens
       const icon = el.querySelector(".step-icon");
       if (icon) {
         if (state === "done") icon.textContent = "✓";
-        else if (state === "active") icon.textContent = "⏳";
-        else icon.textContent = "⚪";
+        else if (state === "active") icon.textContent = "…";
+        else icon.textContent = "○";
       }
     },
 
@@ -5041,16 +5031,16 @@ lemlib::Chassis chassis(drivetrain, lateral_controller, angular_controller, sens
         const totalEstSec = elapsedSec / (clampedPct / 100);
         const remainingSec = Math.max(1, Math.round(totalEstSec - elapsedSec));
         if (remainingSec < 60) {
-          etaBadge.textContent = `⏱️ ~${remainingSec}s remaining`;
+          etaBadge.textContent = `~${remainingSec}s remaining`;
         } else {
-          etaBadge.textContent = `⏱️ ~${Math.ceil(remainingSec / 60)}m remaining`;
+          etaBadge.textContent = `~${Math.ceil(remainingSec / 60)}m remaining`;
         }
       } else if (etaBadge && clampedPct >= 100) {
-        etaBadge.textContent = "⚡ Done!";
+        etaBadge.textContent = "Done!";
       }
 
-      const formatFn = (global.ProjectManager && global.ProjectManager.formatBytes) ? 
-        (b) => global.ProjectManager.formatBytes(b) : 
+      const formatFn = (global.ProjectManager && global.ProjectManager.formatBytes) ?
+        (b) => global.ProjectManager.formatBytes(b) :
         (b) => `${(b / 1024).toFixed(1)} KB`;
 
       if (bytesSyncedEl) bytesSyncedEl.textContent = formatFn(currentBytes);
@@ -5126,7 +5116,7 @@ lemlib::Chassis chassis(drivetrain, lateral_controller, angular_controller, sens
   global.promptWipeChallenge = function(targetName, onConfirmed) {
     const modal = document.getElementById("wipeChallengeModal");
     if (!modal) {
-      if (confirm(`⚠️ Warning: Importing will wipe your current project workspace. Proceed?`)) {
+      if (confirm(`Warning: Importing will wipe your current project workspace. Proceed?`)) {
         onConfirmed();
       }
       return;
@@ -5156,7 +5146,7 @@ lemlib::Chassis chassis(drivetrain, lateral_controller, angular_controller, sens
 
     if (inputEl) {
       inputEl.value = "";
-      inputEl.style.borderColor = "#475569";
+      inputEl.style.borderColor = "var(--border)";
     }
     if (errorEl) errorEl.style.display = "none";
     if (btnConfirm) {
@@ -5197,14 +5187,14 @@ lemlib::Chassis chassis(drivetrain, lateral_controller, angular_controller, sens
             btnConfirm.style.cursor = "pointer";
           }
           if (errorEl) errorEl.style.display = "none";
-          inputEl.style.borderColor = "#22c55e";
+          inputEl.style.borderColor = "var(--green)";
         } else {
           if (btnConfirm) {
             btnConfirm.disabled = true;
             btnConfirm.style.opacity = "0.5";
             btnConfirm.style.cursor = "not-allowed";
           }
-          inputEl.style.borderColor = "#475569";
+          inputEl.style.borderColor = "var(--border)";
         }
       };
     }

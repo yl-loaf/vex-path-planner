@@ -45,8 +45,8 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..800;1,9..144,300..700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261113.k1" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=20261222.k1" />
   <script>
     (function () {
       try {
@@ -62,318 +62,68 @@
        Stark Utilitarian / Neo-Brutalist Editorial Master Layout
        ================================================================= -->
   <div id="homepageView" class="homepage-container" style="display:none;">
-    <header class="home-top-nav">
-      <div class="home-nav-brand">
-        <a href="#homepageView" class="home-brand-title">VEX LemLib Studio</a>
-      </div>
-      <nav class="home-nav-links">
-        <a href="ide.html" class="home-nav-link">C++ IDE</a>
-        <a href="tm.html" class="home-nav-link">Comp TM</a>
-        <a href="tools.html" class="home-nav-link">Tools</a>
-        <a href="documentation.html" class="home-nav-link">Docs</a>
-        <a href="#homeAbout" class="home-nav-link">About Us</a>
-        <a href="#homePrivacy" class="home-nav-link">Privacy &amp; Tracking</a>
-        <a href="#homeContact" class="home-nav-link">Contact</a>
-        <a href="stats.html" class="home-nav-link">Analytics <span id="globalVisitorBadge" class="nav-visitor-badge">...</span></a>
+    <header class="suite-header">
+      <a href="index.html#home" class="suite-brand" aria-current="page">VEX LemLib</a>
+      <nav class="suite-nav" aria-label="Main">
+        <a href="index.html" id="btnLaunchPlannerDirect" class="suite-nav-link">Planner</a>
+        <a href="ide.html" class="suite-nav-link">IDE</a>
+        <a href="translator.html" class="suite-nav-link">Translator</a>
+        <a href="tools.html" class="suite-nav-link">Tools</a>
+        <a href="tm.html" class="suite-nav-link">Competition</a>
+        <a href="team.html" class="suite-nav-link">Team</a>
+        <a href="documentation.html" class="suite-nav-link">Docs</a>
       </nav>
-      <div class="home-nav-actions">
-        <button type="button" id="btnHomeThemeToggle" class="btn-theme-toggle" aria-label="Toggle theme" title="Toggle Light/Dark Theme">
+      <div class="suite-header-right">
+        <button type="button" id="btnHomeThemeToggle" class="btn-theme-toggle" aria-label="Toggle theme">
           <span class="theme-toggle-icon"></span>
           <span class="theme-toggle-text">Theme</span>
         </button>
         <div id="homeAuthArea" class="auth-area">
-          <button id="btnHomeGoogleSignIn" type="button" class="btn-utilitarian" title="Sign in with Google">Sign In</button>
           <span id="homeAuthUser" class="auth-user" hidden></span>
-          <button id="btnHomeSignOut" type="button" class="btn-utilitarian" hidden title="Sign out">Sign Out</button>
+          <button id="btnHomeGoogleSignIn" type="button" title="Sign in with Google">Sign in</button>
+          <button id="btnHomeSignOut" type="button" hidden title="Sign out">Sign out</button>
         </div>
-        <div id="homeBrainPill" class="utilitarian-status-flag" title="VEX V5 Brain USB telemetry">
-          <span class="brain-status-dot disconnected" id="homeBrainDot"></span>
-          <span class="brain-status-text" id="homeBrainText">Brain: Disconnected</span>
-          <span class="brain-battery-pill disconnected font-mono tabular-nums" id="homeBrainBatt">--%</span>
-        </div>
-        <button type="button" id="btnLaunchPlannerDirect" class="btn-utilitarian-primary">
-          Launch Planner
-        </button>
       </div>
     </header>
 
     <main class="home-main-content">
-      <!-- Editorial Masthead: Asymmetrical Grid & Raw Whitespace -->
-      <section class="editorial-masthead">
-        <div class="masthead-grid">
-          <div class="masthead-lead">
-            <h1 class="editorial-hero-headline">Build and test VEX V5 autonomous paths before you touch the field.</h1>
-            <p class="editorial-hero-desc">
-              Built for teams running LemLib and PROS C++. Map out your 15-second match and 60-second skills routines on an exact 144" field, tune PID gains against real drivetrain physics, and flash directly to your V5 Brain over USB.
-            </p>
-            <div class="masthead-actions">
-              <button type="button" id="btnHeroOpenPlanner" class="btn-utilitarian-primary">
-                Launch Path Planner
-              </button>
-              <a href="ide.html" class="btn-utilitarian-secondary">
-                Open C++ IDE
-              </a>
-              <a href="tm.html" class="btn-utilitarian-secondary">
-                Competition Manager
-              </a>
-              <button type="button" id="btnHeroConnectBrain" class="btn-utilitarian-secondary">
-                Connect V5 Brain
-              </button>
-            </div>
-          </div>
-
-          <aside class="masthead-specs">
-            <div class="specs-header">
-              <span class="specs-title">System Architecture</span>
-              <span class="specs-kicker">OVERRIDE 2026-27</span>
-            </div>
-            <dl class="specs-ledger">
-              <div class="spec-row">
-                <dt>Field Geometry</dt>
-                <dd class="font-mono tabular-nums">144.0" × 144.0" Field Canvas</dd>
-              </div>
-              <div class="spec-row">
-                <dt>Runtime Target</dt>
-                <dd class="font-mono">LemLib v0.5.4 · PROS 4.1.0</dd>
-              </div>
-              <div class="spec-row">
-                <dt>Active Workspace</dt>
-                <dd><span id="homeStatProjects" class="font-mono tabular-nums">1</span> project loaded</dd>
-              </div>
-              <div class="spec-row">
-                <dt>Configured Routines</dt>
-                <dd><span id="homeStatAutons" class="font-mono tabular-nums">4</span> paths</dd>
-              </div>
-              <div class="spec-row">
-                <dt>Hardware Bus</dt>
-                <dd><span id="homeStatDevices" class="font-mono tabular-nums">12</span> smart ports indexed</dd>
-              </div>
-              <div class="spec-row">
-                <dt>Serial Interface</dt>
-                <dd class="font-mono">CDC 115200 Baud / Web Serial</dd>
-              </div>
-            </dl>
-          </aside>
+      <section class="home-intro">
+        <h1>Plan VEX V5 autonomous routines on the field, then export the C++.</h1>
+        <p>For teams using LemLib, EZ-Template, RW-Template or JAR-Template. Lay out a routine, simulate it against your robot's real size and speed, and copy the code into your project.</p>
+        <div class="home-actions">
+          <button type="button" id="btnHeroOpenPlanner" class="btn-utilitarian-primary">Open planner</button>
+          <a href="ide.html" class="btn-utilitarian-secondary">Open IDE</a>
+          <button type="button" id="btnHeroConnectBrain" class="btn-utilitarian-secondary">Connect V5 Brain</button>
         </div>
+        <p class="home-project">Open project: <span id="homeStatAutons">0 routines</span>, <span id="homeStatDevices">0 devices</span>.</p>
       </section>
 
-      <!-- Autonomous Systems Workbench: Asymmetrical Split Layout -->
-      <section class="editorial-workbench-section">
-        <div class="section-editorial-header">
-          <h2 class="editorial-section-title">Autonomous Systems Workbench</h2>
-          <p class="section-meta-text">Integrated toolchain spanning kinematic spline generation to on-robot execution.</p>
-        </div>
-
-        <div class="workbench-asym-grid">
-          <!-- Featured Workbench Panel: Visual Flowchart & Odometry Canvas -->
-          <div class="workbench-featured-panel" id="cardModulePlanner">
-            <div class="featured-panel-header">
-              <div>
-                <h3 class="panel-headline">Visual Flowchart &amp; Odometry Planner</h3>
-                <div class="panel-meta-row">
-                  <span>Field Coordinates</span>
-                  <span aria-hidden="true">·</span>
-                  <span>Pure Pursuit</span>
-                  <span aria-hidden="true">·</span>
-                  <span>Boomerang Controller</span>
-                  <span aria-hidden="true">·</span>
-                  <span>Subsystem Actions</span>
-                </div>
-              </div>
-              <button type="button" class="btn-utilitarian-primary" id="btnCardLaunchPlanner">Launch Planner →</button>
-            </div>
-
-            <!-- Concrete UI Coordinate Ledger (No abstract illustrations) -->
-            <div class="concrete-trajectory-ledger">
-              <div class="ledger-header">SAMPLE KINEMATIC SEQUENCE · OVERRIDE MATCH</div>
-              <table class="ledger-table">
-                <thead>
-                  <tr>
-                    <th>Step</th>
-                    <th>Motion Primitive</th>
-                    <th>Pose Target (X, Y, θ)</th>
-                    <th>Velocity / Settle</th>
-                    <th>Subsystem Action</th>
-                  </tr>
-                </thead>
-                <tbody class="font-mono tabular-nums">
-                  <tr>
-                    <td>01</td>
-                    <td>setPose</td>
-                    <td>-60.0", -60.0", 0.0°</td>
-                    <td>Start Position</td>
-                    <td>Initialize Odometry</td>
-                  </tr>
-                  <tr>
-                    <td>02</td>
-                    <td>moveToPoint</td>
-                    <td>-24.0", -24.0"</td>
-                    <td>Max: 127 · Min: 0</td>
-                    <td>Rush Center Goal</td>
-                  </tr>
-                  <tr>
-                    <td>03</td>
-                    <td>clampPiston</td>
-                    <td>Current Pose</td>
-                    <td>Delay: 100ms</td>
-                    <td>Clamp Alliance Mobile Goal</td>
-                  </tr>
-                  <tr>
-                    <td>04</td>
-                    <td>intakeMotor</td>
-                    <td>Current Pose</td>
-                    <td>Speed: 127</td>
-                    <td>Intake 3 Rings</td>
-                  </tr>
-                  <tr>
-                    <td>05</td>
-                    <td>moveToPose</td>
-                    <td>-50.0", -50.0", 225.0°</td>
-                    <td>Max: 100 · Settle: 2.5s</td>
-                    <td>Score In Corner Zone</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- Utilitarian Systems Manifest (Stark directory instead of cloned cards) -->
-          <div class="workbench-systems-manifest">
-            <div class="manifest-header">
-              <span>MODULE REGISTRY</span>
-              <span class="manifest-count">7 SUBSYSTEMS</span>
-            </div>
-
-            <div class="manifest-rows">
-              <!-- Item 1: PROS C++ IDE -->
-              <div class="manifest-row" id="cardModuleIde">
-                <div class="manifest-row-main">
-                  <h4 class="manifest-title">PROS C++ Coding Studio</h4>
-                  <p class="manifest-desc">Multi-file variable indexing across robot-config.h, syntax diagnostics, and pros make compilation.</p>
-                </div>
-                <a href="ide.html" class="manifest-action-link">Open IDE →</a>
-              </div>
-
-              <!-- Item 2: V5 Brain Hardware Manager -->
-              <div class="manifest-row" id="cardModuleBrain">
-                <div class="manifest-row-main">
-                  <h4 class="manifest-title">VEX V5 Brain Hardware Manager</h4>
-                  <p class="manifest-desc">Web Serial USB CDC link, 21-port device diagnostics, motor temperature telemetry, and slot flasher.</p>
-                </div>
-                <button type="button" class="manifest-action-link" id="btnCardOpenBrain">Inspect Hardware →</button>
-              </div>
-
-              <!-- Item 3: AST Code Translator -->
-              <div class="manifest-row" id="cardModuleTranslator">
-                <div class="manifest-row-main">
-                  <h4 class="manifest-title">AST C++ Code Translator</h4>
-                  <p class="manifest-desc">Converts raw LemLib moveToPose and waitUntil code into draggable visual action blocks.</p>
-                </div>
-                <a href="translator.html" class="manifest-action-link">Open Translator →</a>
-              </div>
-
-              <!-- Item 4: PID Motion Tuner -->
-              <div class="manifest-row" id="cardModulePid">
-                <div class="manifest-row-main">
-                  <h4 class="manifest-title">Kinematic PID &amp; Settle Tuner</h4>
-                  <p class="manifest-desc">Step-response curve analysis, overshoot calculation, and real-time kP, kI, kD gain tuning.</p>
-                </div>
-                <button type="button" class="manifest-action-link" id="btnCardOpenPid">Tune Gains →</button>
-              </div>
-
-              <!-- Item 5: Video Exporter & Simulator -->
-              <div class="manifest-row" id="cardModuleVideo">
-                <div class="manifest-row-main">
-                  <h4 class="manifest-title">Match Simulator &amp; Exporter</h4>
-                  <p class="manifest-desc">Deterministic 15s match simulation with 60fps MP4 export for alliance scouting.</p>
-                </div>
-                <button type="button" class="manifest-action-link" id="btnCardExportVideo">Export Video →</button>
-              </div>
-
-              <!-- Item 6: Match Replay & Log Analysis -->
-              <div class="manifest-row" id="cardModuleReplay">
-                <div class="manifest-row-main">
-                  <h4 class="manifest-title">Odometry Match Replay &amp; Logs</h4>
-                  <p class="manifest-desc">Overlay recorded V5 Brain odometry against planned paths with deviation heatmaps and slip diagnostics.</p>
-                </div>
-                <button type="button" class="manifest-action-link" id="btnCardLaunchReplay">Launch Replay →</button>
-              </div>
-
-              <!-- Item 7: VEX Competition & Tournament Manager -->
-              <div class="manifest-row" id="cardModuleTm">
-                <div class="manifest-row-main">
-                  <h4 class="manifest-title">VEX Competition &amp; Tournament Manager</h4>
-                  <p class="manifest-desc">Field timer, V5 Controller CDC match switch, queuing, Override 2026-27 scoring, WP/AP/SP rankings, Skills, and Alliance brackets.</p>
-                </div>
-                <a href="tm.html" class="manifest-action-link">Open TM →</a>
-              </div>
-            </div>
-          </div>
-        </div>
+      <section class="home-section">
+        <h2>What's here</h2>
+        <ul class="home-list">
+          <li><button type="button" id="btnCardLaunchPlanner">Path planner</button><span>Drag waypoints on a 144″ field and simulate the drive.</span></li>
+          <li><a href="ide.html">IDE</a><span>Edit the whole project, with autocomplete from your own config files.</span></li>
+          <li><a href="translator.html">Translator</a><span>Turn an existing C++ routine into planner blocks.</span></li>
+          <li><button type="button" id="btnCardOpenPid">PID tuner</button><span>See how gains change overshoot and settling before you try them.</span></li>
+          <li><button type="button" id="btnCardLaunchReplay">Match replay</button><span>Compare logged odometry with the planned path.</span></li>
+          <li><button type="button" id="btnCardExportVideo">Video export</button><span>Save a simulation for scouting or your notebook.</span></li>
+          <li><button type="button" id="btnCardOpenBrain">V5 Brain</button><span>Check ports and battery, and upload a compiled program over USB.</span></li>
+          <li><a href="tm.html">Competition manager</a><span>Match timer, queue, scoring, rankings and brackets.</span></li>
+          <li><a href="team.html">Team</a><span>Edit the same routines with teammates.</span></li>
+        </ul>
       </section>
 
-      <!-- Pre-Engineered Autonomous Routines: Utilitarian Table Layout -->
-      <section class="editorial-routines-section">
-        <div class="section-editorial-header">
-          <h2 class="editorial-section-title">Pre-Engineered Autonomous Routines</h2>
-          <p class="section-meta-text">Calibrated reference trajectories for the Override 2026-27 field coordinate system.</p>
-        </div>
-
-        <div class="utilitarian-table-container">
-          <table class="utilitarian-routines-table">
-            <thead>
-              <tr>
-                <th>Routine Identifier</th>
-                <th>Discipline</th>
-                <th>Target Runtime</th>
-                <th>Kinematic Sequence Summary</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>
-                  <strong>Override Match Routine</strong>
-                  <span class="table-sub-detail">Center goal control &amp; alliance mobile goal</span>
-                </td>
-                <td>15s Autonomous Match</td>
-                <td class="font-mono tabular-nums">14.2s</td>
-                <td>Rush center goal → clamp alliance mobile goal → intake 3 rings → corner deposit.</td>
-                <td>
-                  <button type="button" class="btn-utilitarian-sm" id="btnTplOverride">Load Routine</button>
-                </td>
-              </tr>
-              <tr>
-                <td>
-                  <strong>Full Field Programming Skills</strong>
-                  <span class="table-sub-detail">60-second autonomous skill run</span>
-                </td>
-                <td>60s Robot Skills</td>
-                <td class="font-mono tabular-nums">58.4s</td>
-                <td>Quad-quadrant traversal → mobile goal clearing sequence → tier-1 hang sequence.</td>
-                <td>
-                  <button type="button" class="btn-utilitarian-sm" id="btnTplSkills">Load Routine</button>
-                </td>
-              </tr>
-              <tr>
-                <td>
-                  <strong>Autonomous Win Point (Solo AWP)</strong>
-                  <span class="table-sub-detail">Alliance line clearance &amp; ladder touch</span>
-                </td>
-                <td>Solo AWP</td>
-                <td class="font-mono tabular-nums">13.8s</td>
-                <td>Cross alliance line → intake preload ring → turn to heading 180° → touch ladder.</td>
-                <td>
-                  <button type="button" class="btn-utilitarian-sm" id="btnTplSoloAwp">Load Routine</button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+      <section class="home-section">
+        <h2>Example routines</h2>
+        <ul class="home-list">
+          <li><button type="button" id="btnTplOverride">Override match</button><span>15 s. Centre goal, then the alliance goal.</span></li>
+          <li><button type="button" id="btnTplSkills">Programming skills</button><span>60 s. A lap of all four quadrants.</span></li>
+          <li><button type="button" id="btnTplSoloAwp">Solo win point</button><span>15 s. Clear the line and finish at the ladder.</span></li>
+        </ul>
       </section>
 
       <!-- About Us & Engineering Background Section -->
-      <section class="editorial-workbench-section" id="homeAbout" style="margin-top: 48px;">
+      <section class="home-section" id="homeAbout">
         <div class="section-editorial-header">
           <h2 class="editorial-section-title">Built by VEX Programmers</h2>
           <p class="section-meta-text">Why we made this tool and how it fits into a real competition workflow.</p>
@@ -402,7 +152,7 @@
       </section>
 
       <!-- Explicit Privacy Policy & Ad Tracking Disclosures -->
-      <section class="editorial-workbench-section" id="homePrivacy" style="margin-top: 48px;">
+      <section class="home-section" id="homePrivacy">
         <div class="section-editorial-header">
           <h2 class="editorial-section-title">Privacy &amp; Data Handling</h2>
           <p class="section-meta-text">Plain-English summary of where your code lives and how site data works.</p>
@@ -430,14 +180,14 @@
           <div class="editorial-ledger-item">
             <div class="ledger-item-label">Advertising &amp; Cookies</div>
             <div class="ledger-item-body">
-              Third-party ad partners (such as Google AdSense) may use cookies to display ads based on prior visits. You can opt out of personalized advertising at any time through <a href="https://adssettings.google.com/" target="_blank" rel="noopener" style="color:#38bdf8;">Google Ads Settings</a> or the <a href="https://optout.networkadvertising.org/" target="_blank" rel="noopener" style="color:#38bdf8;">Network Advertising Initiative</a>.
+              Third-party ad partners (such as Google AdSense) may use cookies to display ads based on prior visits. You can opt out of personalized advertising at any time through <a href="https://adssettings.google.com/" target="_blank" rel="noopener" style="color:var(--accent-text);">Google Ads Settings</a> or the <a href="https://optout.networkadvertising.org/" target="_blank" rel="noopener" style="color:var(--accent-text);">Network Advertising Initiative</a>.
             </div>
           </div>
         </div>
       </section>
 
       <!-- Contact Us Section -->
-      <section class="editorial-workbench-section" id="homeContact" style="margin-top: 48px; margin-bottom: 40px;">
+      <section class="home-section" id="homeContact">
         <div class="section-editorial-header">
           <h2 class="editorial-section-title">Contact &amp; Bug Reports</h2>
           <p class="section-meta-text">Found a parser bug or need help with a LemLib configuration? Email us directly.</p>
@@ -460,20 +210,13 @@
         </div>
       </section>
 
-      <!-- Homepage Footer -->
-      <footer style="margin-top:36px; padding:24px 0; border-top:1px solid var(--border); text-align:center; color:var(--muted); font-size:0.8rem; font-family:var(--font-mono);">
-        <div style="display:flex; justify-content:center; gap:20px; margin-bottom:12px; flex-wrap:wrap; font-family:var(--font-sans);">
-          <a href="#homeAbout" style="color:var(--text-muted); text-decoration:none;">About Us</a>
-          <span>·</span>
-          <a href="#homePrivacy" style="color:var(--text-muted); text-decoration:none;">Privacy Policy &amp; Ad Tracking</a>
-          <span>·</span>
-          <a href="#homeContact" style="color:var(--text-muted); text-decoration:none;">Contact Us</a>
-          <span>·</span>
-          <a href="documentation.html" style="color:var(--text-muted); text-decoration:none;">Documentation</a>
-          <span>·</span>
-          <a href="stats.html" style="color:var(--text-muted); text-decoration:none;">Analytics</a>
-        </div>
-        <div>© 2026 VEX V5 LemLib Suite · Autonomous Robotics Studio · Contact: <a href="mailto:smashyblocks7@gmail.com" style="color:#38bdf8; text-decoration:none;">smashyblocks7@gmail.com</a></div>
+      <footer class="home-footer">
+        <a href="#homeAbout">About</a>
+        <a href="#homePrivacy">Privacy and ads</a>
+        <a href="#homeContact">Contact</a>
+        <a href="documentation.html">Docs</a>
+        <a href="stats.html">Site statistics</a>
+        <span>© 2026 VEX LemLib</span>
       </footer>
     </main>
   </div>
@@ -482,90 +225,92 @@
   <!-- =================================================================
        MAIN VISUAL PATH PLANNER APP INTERFACE
        ================================================================= -->
-  <div id="app" style="display:flex; flex-direction:column; gap:12px;">
-    <header class="neat-planner-header">
-      <!-- Left: Home Hub Button & App Title -->
-      <div class="header-left">
-        <button type="button" id="btnReturnHomeHub" class="btn-nav-home" title="View Competition Dashboard Hub">
-          Hub
+  <div id="app">
+    <header class="suite-header">
+      <a href="index.html#home" id="btnReturnHomeHub" class="suite-brand" title="Home">VEX LemLib</a>
+      <nav class="suite-nav" aria-label="Main">
+        <a href="index.html" class="suite-nav-link active" aria-current="page">Planner</a>
+        <a href="ide.html" class="suite-nav-link">IDE</a>
+        <a href="translator.html" class="suite-nav-link">Translator</a>
+        <a href="tools.html" class="suite-nav-link">Tools</a>
+        <a href="tm.html" class="suite-nav-link">Competition</a>
+        <a href="team.html" class="suite-nav-link">Team</a>
+        <a href="documentation.html" class="suite-nav-link">Docs</a>
+      </nav>
+      <div class="suite-header-right">
+        <button type="button" id="btnPlannerThemeToggle" class="btn-theme-toggle" aria-label="Toggle theme">
+          <span class="theme-toggle-icon"></span>
+          <span class="theme-toggle-text">Theme</span>
         </button>
-        <div class="header-titles">
-          <h1>VEX V5 LemLib Planner</h1>
-          <button type="button" class="header-project-pill" id="headerProjectBadge" title="Click to manage project workspace">Override_LemLib_Bot</button>
+        <div id="authArea" class="auth-area">
+          <span id="cloudStatus" class="cloud-status" title="Cloud sync status"></span>
+          <span id="authUser" class="auth-user" hidden></span>
+          <button id="btnGoogleSignIn" type="button" title="Sign in with Google">Sign in</button>
+          <button id="btnSwitchAccount" type="button" class="switch-account-btn" hidden title="Switch Google account">Switch</button>
+          <button id="btnSignOut" type="button" hidden title="Sign out of Google account">Sign out</button>
         </div>
       </div>
+    </header>
 
-      <!-- Center: Navigation Modes -->
-      <div class="header-center-modes">
-        <nav class="header-mode-nav">
-          <button type="button" class="mode-nav-btn active" id="navModePlanner" title="2D Simulation &amp; Visual Path Planner">Planner</button>
-          <a href="ide.html" class="mode-nav-btn" title="Full PROS C++ IDE with Syntax Highlighting">IDE</a>
-          <a href="tm.html" class="mode-nav-btn" title="VEX Competition &amp; Tournament Manager">Comp TM</a>
-          <a href="tools.html" class="mode-nav-btn" id="navModeTools" title="Open Full 20-Tool Engineering Suite">Tools</a>
-          <button type="button" class="mode-nav-btn" id="navModeMatchReplay" title="Autonomous Match Replay &amp; Log Analysis">Replay</button>
-          <button type="button" class="mode-nav-btn" id="navModeBrain" title="VEX V5 Brain USB &amp; Telemetry">Brain</button>
-          <a href="team.html" class="mode-nav-btn" title="Team Collaboration Workspace &amp; Teammate Roster">Team</a>
-          <a href="documentation.html" class="mode-nav-btn" id="navModeDocs" title="VEX V5 &amp; LemLib Documentation, Guides &amp; API Reference">Docs</a>
-          <!-- Secondary modes kept accessible in Tools menu -->
-          <button type="button" id="navModePidTuner" hidden></button>
-        </nav>
+    <!-- Streamlined Project Status Ribbon -->
+    <div class="page-toolbar" id="projectBanner">
+      <div class="page-toolbar-left">
+        <h1 class="page-title">Path planner</h1>
+        <button type="button" class="toolbar-project" id="headerProjectBadge" title="Open the project manager"><span id="bannerProjectName">Override_LemLib_Bot</span></button>
+        <label class="toolbar-field" for="bannerLibrarySelect">Library <select id="bannerLibrarySelect" title="Switch active VEX C++ autonomous library">
+            <option value="lemlib">LemLib (PROS)</option>
+            <option value="ez_template">EZ-Template (PROS)</option>
+            <option value="rw_template">RW-Template (VEXcode)</option>
+            <option value="jar_template">JAR-Template (VEXcode)</option>
+          </select></label>
+        <span class="toolbar-meta" id="bannerVariableCount" title="Variables and devices found in robot-config.h and other project files">0 devices indexed</span>
+        <span class="toolbar-meta" id="bannerRawBadge" style="display:none;" title="Hand-written C++ from the IDE is preserved. Click to view versions.">Raw C++ preserved</span>
       </div>
-
-      <!-- Right: Actions & Tools -->
-      <div class="header-actions">
-        <!-- Hardware Brain Link & Quick Connect -->
+      <div class="page-toolbar-right">
         <div id="bannerBrainStatus" class="banner-brain-pill" title="Click to view VEX V5 Brain telemetry or connect via USB">
           <span class="brain-status-dot disconnected" id="bannerBrainDot"></span>
           <span class="brain-status-text" id="bannerBrainText">Brain: Disconnected</span>
           <span class="brain-battery-pill disconnected" id="bannerBrainBatt">--%</span>
           <button id="btnConnectBrain" type="button" class="btn-xs-connect" title="Connect to VEX V5 Brain via USB Web Serial CDC">Connect</button>
-          <button id="btnUploadAndRun" type="button" class="btn-xs-upload-run" title="Unified 1-Click: Compiles, Flashes Current Auton, and Runs on Connected Brain" style="display:none;">Upload &amp; Run</button>
+          <button id="btnUploadAndRun" style="display:none;" type="button" class="btn-xs-upload-run" title="Upload a compiled .bin and run it">Upload &amp; Run</button>
         </div>
-
-        <!-- Consolidated Tools & Project Menu -->
+        <button type="button" class="toolbar-btn" id="navModeMatchReplay">Match replay</button>
         <div class="tools-dropdown-wrap">
           <button type="button" id="btnToolsDropdown" class="btn-nav-tools" title="Project, Engineering Tools &amp; Guides">
-            Workspace ▾
+            Menu ▾
           </button>
           <div class="tools-dropdown-menu" id="toolsDropdownMenu" hidden>
-            <a href="tools.html" class="tools-suite-cta-link">
-              <span>Engineering Tools Suite</span>
-              <span class="tools-suite-cta-count">20 Tools →</span>
-            </a>
+
 
             <div class="tools-menu-header">Project &amp; Workspace</div>
             <button type="button" id="btnLoadProject" class="tools-menu-item">Project Manager</button>
-            <a href="tm.html" class="tools-menu-item">Competition Manager (TM)</a>
-            <button type="button" id="btnSyncProjectToCloud" class="tools-menu-item">Sync Cloud Workspace</button>
+            <button type="button" id="btnSyncProjectToCloud" class="tools-menu-item">Save to account</button>
             <button type="button" id="btnVersionHistoryBanner" class="tools-menu-item">Version History (<span id="bannerVersionCount">0</span>)</button>
             <button type="button" id="btnCompileProjectBanner" class="tools-menu-item">Check Project Code</button>
             <button type="button" id="btnOpenCommandPalette" class="tools-menu-item">Command Palette (<span class="cmd-kbd">Ctrl+K</span>)</button>
             <button type="button" id="btnStartQuickTour" class="tools-menu-item">Quick Tour</button>
 
             <div class="tools-menu-divider"></div>
-            <div class="tools-menu-header">Analysis &amp; Tuning (<a href="tools.html" style="color:var(--accent);text-decoration:none;">All 20</a>)</div>
-            <button type="button" id="btnToolsSuiteDropdown" class="tools-menu-item">All Tools Suite (Fullscreen)</button>
-            <button type="button" id="btnOpenMatchReplay" class="tools-menu-item">Match Replay &amp; Log Analysis</button>
-            <button type="button" id="btnToggleDebug" class="tools-menu-item">Telemetry &amp; Step Inspector</button>
-            <button type="button" id="btnToolsAllianceMirror" class="tools-menu-item">Alliance Routine Mirror</button>
-            <button type="button" id="btnToolsDrivePhysics" class="tools-menu-item">Drive Dyno &amp; Physics</button>
-            <button type="button" id="btnToolsSharpTurns" class="tools-menu-item">Sharp Turn Velocity Analyzer</button>
-            <button type="button" id="btnPidTuner" class="tools-menu-item">PID Gain Tuner</button>
-            <button type="button" id="btnExportVideo" class="tools-menu-item">Export .mp4 Video</button>
+            <div class="tools-menu-header">Analysis &amp; tuning</div>
+            <a href="tools.html" class="tools-menu-item">All engineering tools</a>
+            <button type="button" id="btnOpenMatchReplay" class="tools-menu-item">Match replay</button>
+            <button type="button" id="btnToggleDebug" class="tools-menu-item">Inspector</button>
+            <button type="button" id="btnToolsAllianceMirror" class="tools-menu-item">Mirror routine</button>
+            <button type="button" id="btnToolsDrivePhysics" class="tools-menu-item">Drive physics</button>
+            <button type="button" id="btnToolsSharpTurns" class="tools-menu-item">Sharp turns</button>
+            <button type="button" id="btnPidTuner" class="tools-menu-item">PID tuner</button>
+            <button type="button" id="btnExportVideo" class="tools-menu-item">Export video</button>
 
             <div class="tools-menu-divider"></div>
             <div class="tools-menu-header">Import / Export</div>
             <button type="button" id="btnImport" class="tools-menu-item">Import .vpath</button>
             <button type="button" id="btnExport" class="tools-menu-item">Export .vpath</button>
-            <a href="translator.html" class="tools-menu-item">C++ Code Translator</a>
             <button type="button" id="btnClear" class="tools-menu-item danger-item">Clear Current Routine</button>
 
             <div class="tools-menu-divider"></div>
             <div class="tools-menu-header">Reference &amp; Info</div>
-            <a href="documentation.html" class="tools-menu-item">Documentation &amp; API Reference</a>
-            <a href="team.html" class="tools-menu-item">Team Collaboration</a>
             <a href="admin.html" class="tools-menu-item">Team Admin &amp; Permissions</a>
-            <button type="button" id="btnOpenTutorial" class="tools-menu-item">Interactive LemLib Tutorial</button>
+            <button type="button" id="btnOpenTutorial" class="tools-menu-item">Tutorial</button>
             <a href="stats.html" class="tools-menu-item">Visitor Stats</a>
             <button type="button" id="btnMenuAboutUs" class="tools-menu-item">About Us</button>
             <button type="button" id="btnMenuPrivacyPolicy" class="tools-menu-item">Privacy &amp; Data Policy</button>
@@ -573,48 +318,6 @@
             <button type="button" id="btnHelp" class="tools-menu-item">Help &amp; Shortcuts</button>
           </div>
         </div>
-
-        <!-- Theme Switcher -->
-        <button type="button" id="btnPlannerThemeToggle" class="btn-theme-toggle" aria-label="Toggle theme" title="Toggle Light/Dark Theme">
-          <span class="theme-toggle-icon"></span>
-          <span class="theme-toggle-text">Theme</span>
-        </button>
-
-        <!-- Google Auth & Cloud Area -->
-        <div id="authArea" class="auth-area">
-          <button id="btnGoogleSignIn" type="button" class="primary" title="Sign in with Google (saved across sessions)">Sign in</button>
-          <span id="authUser" class="auth-user" hidden></span>
-          <button id="btnSwitchAccount" type="button" class="switch-account-btn" hidden title="Switch Google account">Switch</button>
-          <button id="btnSignOut" type="button" hidden title="Sign out of Google account">Sign out</button>
-          <span id="cloudStatus" class="cloud-status" title="Cloud sync status"></span>
-          <a id="btnNewTab" href="#" target="_blank" class="new-tab-link" title="Open in new window" style="display:none;">↗</a>
-        </div>
-      </div>
-    </header>
-
-    <!-- Streamlined Project Status Ribbon -->
-    <div class="project-banner" id="projectBanner">
-      <div class="project-banner-left">
-        <strong class="project-name-label font-mono" id="bannerProjectName">Override_LemLib_Bot</strong>
-        <span class="banner-sep" aria-hidden="true">·</span>
-        <label class="banner-lib-wrap font-mono" for="bannerLibrarySelect" style="display:inline-flex;align-items:center;gap:5px;font-size:0.74rem;color:var(--text-muted);">
-          <span>Lib:</span>
-          <select id="bannerLibrarySelect" title="Switch active VEX C++ autonomous library" style="font-family:var(--font-mono);font-size:0.73rem;padding:2px 6px;border-radius:4px;border:1px solid var(--border);background:var(--bg);color:var(--text);cursor:pointer;">
-            <option value="lemlib">LemLib (PROS)</option>
-            <option value="ez_template">EZ-Template (PROS)</option>
-            <option value="rw_template">RW-Template (VEXcode)</option>
-            <option value="jar_template">JAR-Template (VEXcode)</option>
-          </select>
-        </label>
-        <span class="banner-sep" aria-hidden="true">·</span>
-        <span class="project-file-label">Target: <code>src/autons.cpp</code></span>
-        <span class="banner-sep" aria-hidden="true">·</span>
-        <span class="project-variable-pill font-mono tabular-nums" id="bannerVariableCount" title="Variables and devices indexed across robot-config.h and other project files">0 devices indexed</span>
-        <span class="project-raw-badge font-mono" id="bannerRawBadge" style="display:none;" title="Raw C++ code preserved from IDE. Click to view versions.">Raw C++ Preserved</span>
-      </div>
-      <div class="project-banner-right" style="display:none;">
-        <button type="button" id="btnProjectActionsDropdown" hidden></button>
-        <div id="projectActionsMenu" hidden></div>
       </div>
     </div>
 
@@ -640,7 +343,7 @@
         <!-- TAB PANE 1: Flowchart & Actions -->
         <div class="planner-tab-pane active" id="paneTabFlowchart">
           <div class="panel-header" style="margin-top:6px;">
-            <h2>Autonomous Sequence</h2>
+            <h2>Routine</h2>
             <div style="display:flex;align-items:center;gap:6px;">
               <button type="button" id="btnOpenRoutineFlowchart" class="btn-flowchart-routine" title="View parallel task diagram for this routine">Task Graph</button>
               <span id="saveStatus" class="save-status">Saved</span>
@@ -671,7 +374,7 @@
             <div class="palette-header">
               <div class="palette-title-group">
                 <span class="palette-title">Command Palette</span>
-                <span class="palette-drag-hint" title="Drag any block directly into the action flow below, or click to append">Drag into sequence or click to append</span>
+                <span class="palette-drag-hint" title="Click a command to add it, or drag it into the routine">Click to add, or drag</span>
               </div>
               <div class="category-chips">
                 <button type="button" class="cat-chip cat-all active" data-cat="all">All</button>
@@ -683,8 +386,8 @@
               </div>
             </div>
             <div class="palette-search-container">
-              <input type="text" id="paletteSearchInput" placeholder="Filter commands (moveTo, clamp, intake, turn, loop)..." autocomplete="off" />
-              <button type="button" id="paletteSearchClear" title="Clear search" style="display: none;">✕</button>
+              <input type="text" id="paletteSearchInput" placeholder="Search commands" autocomplete="off" />
+              <button type="button" id="paletteSearchClear" title="Clear search" style="display: none;">&times;</button>
             </div>
             <div class="palette-block-list">
               <button type="button" class="palette-block-btn btn-motion" draggable="true" data-act-type="moveToPoint" data-category="motion" data-keywords="movetopoint moveToPoint x y motion drive point" title="Drag into action flow or click to add">moveToPoint(x, y)</button>
@@ -752,7 +455,7 @@
         <div class="planner-tab-pane" id="paneTabConditions" style="display:none;">
           <section class="conditions-section" style="margin-top:4px;">
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;flex-wrap:wrap;gap:4px;">
-              <h2 style="margin-bottom:0;">Boolean Flags &amp; Conditions</h2>
+              <h2 style="margin-bottom:0;">Conditions</h2>
               <div style="display:flex;gap:4px;">
                 <button type="button" id="btnCondAddPresetPack" class="btn-xs-clean" title="Load standard VEX sensor condition flags">Load Presets</button>
                 <button type="button" id="btnCondResetDefaults" class="btn-xs-clean" title="Reset to default condition variables">Reset</button>
@@ -765,7 +468,7 @@
             <div class="cond-create-card">
               <div class="cond-create-header">
                 <span style="font-weight:700;font-size:0.78rem;color:var(--text);">New Boolean Flag</span>
-                <span style="font-size:0.68rem;color:var(--text-muted);" class="font-mono">bool</span>
+                <span style="font-size:0.75rem;color:var(--text-muted);" class="font-mono">bool</span>
               </div>
               <div class="row" style="margin-bottom:6px;">
                 <label style="flex:1.4;">Variable Name
@@ -783,10 +486,10 @@
                   <input type="text" id="newCondDesc" placeholder="e.g. Clamp switch triggered" />
                 </label>
               </div>
-              
+
               <!-- Quick Preset Chips -->
               <div class="cond-quick-presets">
-                <span style="font-size:0.68rem;color:var(--text-muted);font-weight:600;">Templates:</span>
+                <span style="font-size:0.75rem;color:var(--text-muted);font-weight:600;">Templates:</span>
                 <button type="button" class="cond-quick-chip" data-name="isGoalLoaded" data-val="true" data-desc="Mobile goal clamp locked">isGoalLoaded</button>
                 <button type="button" class="cond-quick-chip" data-name="ringDetected" data-val="false" data-desc="Optical sensor sees ring">ringDetected</button>
                 <button type="button" class="cond-quick-chip" data-name="isRedAlliance" data-val="true" data-desc="Red alliance match side">isRedAlliance</button>
@@ -802,7 +505,7 @@
             <!-- Search & Active Count -->
             <div class="cond-search-bar" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;margin-bottom:6px;">
               <div style="display:flex;align-items:center;gap:6px;flex:1;">
-                <input type="text" id="condSearchInput" placeholder="Filter variables..." style="font-size:0.75rem;padding:4px 8px;border-radius: 4px;background:var(--bg);border:1px solid var(--border);color:var(--text);width:100%;" />
+                <input type="text" id="condSearchInput" placeholder="Filter variables..." style="font-size:0.75rem;padding:4px 8px;border-radius: var(--radius);background:var(--bg);border:1px solid var(--border);color:var(--text);width:100%;" />
               </div>
               <span id="condActiveCountBadge" class="font-mono tabular-nums" style="font-size:0.72rem;color:var(--text-muted);white-space:nowrap;">5 Variables</span>
             </div>
@@ -816,7 +519,7 @@
             <div class="cond-usage-box" id="condUsageBox" style="margin-top:10px;border-top:1px solid var(--border);padding-top:10px;">
               <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
                 <span style="font-size:0.74rem;font-weight:700;color:var(--text);">Used in Active Routine</span>
-                <span id="condIfElseCountBadge" class="font-mono tabular-nums" style="font-size:0.68rem;color:var(--text-muted);">0 blocks</span>
+                <span id="condIfElseCountBadge" class="font-mono tabular-nums" style="font-size:0.75rem;color:var(--text-muted);">0 blocks</span>
               </div>
               <div id="condIfElseUsageList" style="font-size:0.72rem;color:var(--text-muted);display:flex;flex-direction:column;gap:4px;">
                 <!-- Populated dynamically -->
@@ -827,9 +530,9 @@
             <div class="cond-cpp-preview-box" style="margin-top:10px;border-top:1px solid var(--border);padding-top:10px;">
               <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
                 <span style="font-size:0.72rem;font-weight:700;color:var(--text-muted);">C++ Declarations</span>
-                <button type="button" id="btnCopyCondCpp" class="btn-xs-clean" style="font-size:0.65rem;">Copy C++</button>
+                <button type="button" id="btnCopyCondCpp" class="btn-xs-clean" style="font-size:0.75rem;">Copy C++</button>
               </div>
-              <pre id="condCppPreview" style="margin:0;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius: 4px;font-family:var(--font-mono);font-size:0.7rem;color:#38bdf8;overflow-x:auto;max-height:100px;"></pre>
+              <pre id="condCppPreview" style="margin:0;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius: var(--radius);font-family:var(--font-mono);font-size:0.75rem;color:var(--accent-text);overflow-x:auto;max-height:100px;"></pre>
             </div>
           </section>
         </div>
@@ -838,18 +541,18 @@
         <div class="planner-tab-pane" id="paneTabBot" style="display:none;">
           <section class="bot-settings" id="botSettings" style="margin-top:4px;">
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;flex-wrap:wrap;gap:4px;">
-              <h2 style="margin-bottom:0;">Chassis &amp; PID Configuration</h2>
+              <h2 style="margin-bottom:0;">Robot and PID</h2>
               <div style="display:flex;gap:4px;flex-wrap:wrap;">
                 <button type="button" id="btnSyncBotFromCpp" class="btn-xs-clean" title="Read settings from src/robot-config.cpp">Read C++</button>
-                <button type="button" id="btnSaveBotToCpp" class="btn-xs-clean" style="color:#38bdf8;border-color:rgba(56,189,248,0.4);" title="Write settings to src/robot-config.cpp">Write C++</button>
+                <button type="button" id="btnSaveBotToCpp" class="btn-xs-clean" style="color:var(--accent-text);border-color:var(--accent-line);" title="Write settings to src/robot-config.cpp">Write C++</button>
                 <button type="button" id="btnOpenPidFromBot" class="btn-sm-pid-shortcut" title="Open Step-Response PID Visualizer">PID Graph</button>
-                <a href="tools.html#pid" class="btn-xs-clean" style="color:#38bdf8;border-color:rgba(56,189,248,0.4);text-decoration:none;" title="Open Tools Suite">Tools ↗</a>
+                <a href="tools.html#pid" class="btn-xs-clean" style="color:var(--accent-text);border-color:var(--accent-line);text-decoration:none;" title="Open Tools Suite">Tools ↗</a>
               </div>
             </div>
-            
-            <div id="botSyncStatusBadge" class="bot-sync-badge synced" style="margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);padding:4px 0;font-size:0.72rem;color:#34d399;">
+
+            <div id="botSyncStatusBadge" class="bot-sync-badge synced" style="margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);padding:4px 0;font-size:0.72rem;color:var(--green-text);">
               <span>Synced with <code>src/robot-config.cpp</code></span>
-              <span id="botSyncDetail" class="font-mono tabular-nums" style="color:var(--text-muted);font-size:0.68rem;">600 RPM · 3.25" Wheels</span>
+              <span id="botSyncDetail" class="font-mono tabular-nums" style="color:var(--text-muted);font-size:0.75rem;">600 RPM · 3.25" Wheels</span>
             </div>
 
             <div class="row" style="margin-bottom:8px;">
@@ -864,7 +567,7 @@
             </div>
 
             <p class="hint" style="margin-bottom:8px">Physical measurements in inches scale the robot footprint on the 144" field and drive the 10ms kinematics loop.</p>
-            
+
             <!-- Drivetrain & Dimensions -->
             <div class="row">
               <label>Track width (in)
@@ -881,7 +584,7 @@
               <label>Wheel diam (in)
                 <div style="display:flex;gap:4px;">
                   <input type="number" id="wheelDiam" step="0.05" value="3.25" min="0.5" style="width:65px;"/>
-                  <select id="wheelDiamPreset" style="font-size:0.72rem;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius: 4px;flex:1;">
+                  <select id="wheelDiamPreset" style="font-size:0.72rem;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius: var(--radius);flex:1;">
                     <option value="3.25">3.25" (NEW_325)</option>
                     <option value="2.75">2.75" (NEW_275)</option>
                     <option value="2.0">2.00" (NEW_2)</option>
@@ -892,7 +595,7 @@
               <label>Drivetrain RPM
                 <div style="display:flex;gap:4px;">
                   <input type="number" id="driveRpm" step="1" value="600" min="1" style="width:65px;"/>
-                  <select id="driveRpmPreset" style="font-size:0.72rem;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius: 4px;flex:1;">
+                  <select id="driveRpmPreset" style="font-size:0.72rem;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius: var(--radius);flex:1;">
                     <option value="600">600 RPM (Blue 1:1)</option>
                     <option value="450">450 RPM (Blue 36:48)</option>
                     <option value="360">360 RPM (Green 36:60)</option>
@@ -914,7 +617,7 @@
             <!-- Real-Time Drive Physics & Dyno Configuration -->
             <div class="bot-physics-section" style="margin-top:12px;border-top:1px solid var(--border);padding-top:10px;">
               <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;gap:6px;flex-wrap:wrap;">
-                <span style="font-size:0.75rem;font-weight:700;color:var(--text);">Drivetrain Mass &amp; Traction</span>
+                <span style="font-size:0.75rem;font-weight:700;color:var(--text);">Weight and grip</span>
                 <div style="display:flex;gap:4px;">
                   <button type="button" id="btnOpenPhysicsFromBot" class="btn-xs-clean" title="Open Drive Dyno &amp; Telemetry Curve">Open Dyno</button>
                   <a href="tools.html#dyno" class="btn-xs-clean" style="text-decoration:none;" title="Open Dedicated Drive Dyno on Tools Page">Full Dyno ↗</a>
@@ -922,7 +625,7 @@
               </div>
               <div class="row" style="margin-bottom:4px;">
                 <label title="Number of drivetrain drive motors">Motors
-                  <select id="botMotorCount" style="font-size:0.72rem;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius: 4px;">
+                  <select id="botMotorCount" style="font-size:0.72rem;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius: var(--radius);">
                     <option value="6" selected>6-Motor (3L/3R)</option>
                     <option value="4">4-Motor (2L/2R)</option>
                     <option value="8">8-Motor (4L/4R)</option>
@@ -934,14 +637,14 @@
               </div>
               <div class="row">
                 <label title="Friction coefficient between drive wheels and foam field tiles">Traction (µ)
-                  <select id="botWheelTraction" style="font-size:0.72rem;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius: 4px;">
+                  <select id="botWheelTraction" style="font-size:0.72rem;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius: var(--radius);">
                     <option value="0.85" selected>0.85 µ (Omni on Foam)</option>
                     <option value="1.10">1.10 µ (Traction Wheels)</option>
                     <option value="0.65">0.65 µ (Worn Rollers)</option>
                   </select>
                 </label>
                 <label title="Battery state of charge / initial voltage">Battery (V)
-                  <select id="botBatteryVolts" style="font-size:0.72rem;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius: 4px;">
+                  <select id="botBatteryVolts" style="font-size:0.72rem;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius: var(--radius);">
                     <option value="12.8" selected>12.8V (100% Fresh)</option>
                     <option value="12.2">12.2V (60% Typical)</option>
                     <option value="11.5">11.5V (Low Sag)</option>
@@ -954,15 +657,15 @@
             <div class="lemlib-pid-section" style="margin-top:12px;border-top:1px solid var(--border);padding-top:10px;">
               <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
                 <span style="font-size:0.75rem;font-weight:700;color:var(--text);">LemLib PID Gains</span>
-                <div class="pid-ui-tab-toggle" style="display:flex;gap:2px;background:var(--bg);border:1px solid var(--border);padding:2px;border-radius: 4px;">
-                  <button type="button" id="btnBotPidTabLat" class="btn-xs-tab active" style="padding:2px 8px;font-size:0.68rem;background:#0284c7;color:#fff;border:none;border-radius: 3px;cursor:pointer;">Lateral</button>
-                  <button type="button" id="btnBotPidTabAng" class="btn-xs-tab" style="padding:2px 8px;font-size:0.68rem;background:transparent;color:var(--text-muted);border:none;border-radius: 3px;cursor:pointer;">Angular</button>
+                <div class="pid-ui-tab-toggle" style="display:flex;gap:2px;background:var(--bg);border:1px solid var(--border);padding:2px;border-radius: var(--radius);">
+                  <button type="button" id="btnBotPidTabLat" class="btn-xs-tab active" style="padding:2px 8px;font-size:0.75rem;background:var(--accent);color:#fff;border:none;border-radius: var(--radius);cursor:pointer;">Lateral</button>
+                  <button type="button" id="btnBotPidTabAng" class="btn-xs-tab" style="padding:2px 8px;font-size:0.75rem;background:transparent;color:var(--text-muted);border:none;border-radius: var(--radius);cursor:pointer;">Angular</button>
                 </div>
               </div>
 
               <!-- Lateral PID Sub-card -->
               <div id="botPidLatCard">
-                <div style="font-size:0.68rem;color:var(--text-muted);margin-bottom:4px;"><code>lemlib::ControllerSettings lateral_controller</code></div>
+                <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:4px;"><code>lemlib::ControllerSettings lateral_controller</code></div>
                 <div class="row" style="margin-bottom:4px;">
                   <label title="Proportional gain for distance error">kP (Linear)
                     <input type="number" id="botLateralKp" step="0.1" value="8.0" min="0"/>
@@ -1000,7 +703,7 @@
 
               <!-- Angular PID Sub-card -->
               <div id="botPidAngCard" style="display:none;">
-                <div style="font-size:0.68rem;color:var(--text-muted);margin-bottom:4px;"><code>lemlib::ControllerSettings angular_controller</code></div>
+                <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:4px;"><code>lemlib::ControllerSettings angular_controller</code></div>
                 <div class="row" style="margin-bottom:4px;">
                   <label title="Proportional gain for heading error">kP (Angular)
                     <input type="number" id="botAngularKp" step="0.1" value="2.0" min="0"/>
@@ -1041,7 +744,7 @@
             <div class="tracking-sensors-section" style="margin-top:12px;border-top:1px solid var(--border);padding-top:10px;">
               <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
                 <span style="font-size:0.75rem;font-weight:700;color:var(--text);">Odometry Tracking Wheels &amp; IMU</span>
-                <span style="font-size:0.68rem;color:var(--text-muted);" class="font-mono">lemlib::OdomSensors</span>
+                <span style="font-size:0.75rem;color:var(--text-muted);" class="font-mono">lemlib::OdomSensors</span>
               </div>
               <div class="row">
                 <label title="Horizontal tracking wheel offset from center of rotation in inches (negative = behind/left)">Horiz Offset (in)
@@ -1060,7 +763,7 @@
             <div class="drift-scalers-box" id="driftScalersBox" style="margin-top:12px;border-top:1px solid var(--border);padding-top:10px;">
               <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
                 <span style="font-size:0.75rem;font-weight:700;color:var(--text);">Pursuit &amp; Drift Scaling</span>
-                <span style="font-size:0.68rem;color:var(--text-muted);" class="font-mono">moveToPose</span>
+                <span style="font-size:0.75rem;color:var(--text-muted);" class="font-mono">moveToPose</span>
               </div>
               <div class="row">
                 <label title="Simulates tile traction and lateral drift/slip (0.5 = high traction/crisp, 1.5 = high drift)">Lateral Drift
@@ -1079,7 +782,7 @@
             <div class="bot-visual-card" id="botVisualCard" style="margin-top:12px;border-top:1px solid var(--border);padding-top:10px;">
               <div class="bot-visual-header">
                 <div class="bot-visual-title-wrap">
-                  <h3 class="bot-visual-title" style="font-size:0.78rem;margin:0;">Top-Down Robot Sprite</h3>
+                  <h3 class="bot-visual-title" style="font-size:0.78rem;margin:0;">Robot image</h3>
                 </div>
                 <button type="button" class="btn-bot-img-toggle active" id="btnToggleBotImg" title="Toggle robot picture visibility on field">
                   Sprite: ON
@@ -1092,7 +795,7 @@
 
               <div class="bot-img-drop-zone" id="botImgDropZone" title="Click or drag an image here to load your top-down bot">
                 <input type="file" id="botImgFileInput" accept="image/*" style="display:none;" />
-                
+
                 <div class="bot-img-preview-wrap" id="botImgPreviewWrap" style="display:none;">
                   <div class="bot-img-thumb-frame">
                     <img id="botImgThumb" alt="Top-down Bot Preview" />
@@ -1158,7 +861,7 @@
               </div>
             </div>
 
-            <!-- Keyboard Shortcuts & Hotkeys Settings Card -->
+            <!-- Keyboard shortcuts Settings Card -->
             <div class="bot-shortcuts-card" style="margin-top:12px;border-top:1px solid var(--border);padding-top:10px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
               <div>
                 <strong style="font-size:0.78rem;color:var(--text);display:block;">Keyboard Shortcuts</strong>
@@ -1228,7 +931,7 @@
             <div class="sim-hud-left">
               <span class="hud-drag-handle" id="hudDragHandle" title="Drag to reposition simulation controls">⋮⋮</span>
               <button type="button" id="btnSimField" class="btn-hud-play" title="Run 2D Autonomous Simulation (Kinematics & LemLib Profile)">
-                <span class="hud-btn-icon">▶</span> <span class="hud-btn-text">Simulate</span>
+ <span class="hud-btn-text">Simulate</span>
               </button>
               <button type="button" id="btnStopField" class="btn-hud-stop" title="Reset Simulation Robot Pose">
                 Reset
@@ -1336,6 +1039,7 @@
         </div>
 
         <canvas id="field" width="900" height="900"></canvas>
+        <div class="field-footer">
         <div id="coords" class="precise-coords-overlay" title="Live Pointer Coordinates &amp; Resolution Picker">
           <span class="coord-axis-val" id="coordXVal">X: -60.0"</span>
           <span class="coord-axis-val" id="coordYVal">Y: -60.0"</span>
@@ -1360,17 +1064,18 @@
             </div>
           </div>
         </div>
-        <div id="timeEst" hidden style="display:none !important;">Est. time: —</div>
         <div id="legend">
           <span><span class="leg start"></span>Start</span>
           <span><span class="leg path"></span>Path</span>
-          <span><span class="leg" style="background:#06b6d4;"></span>Bezier</span>
-          <span><span class="leg" style="background:#f59e0b;"></span>CP</span>
+          <span><span class="leg" style="background:var(--accent);"></span>Bezier</span>
+          <span><span class="leg" style="background:var(--amber);"></span>CP</span>
           <span><span class="leg multitask"></span>Async</span>
           <span><span class="leg collision"></span>Hit</span>
           <span><span class="leg end"></span>End</span>
           <span><span class="leg selected"></span>Selected</span>
         </div>
+        </div>
+        <div id="timeEst" hidden style="display:none !important;">Est. time: —</div>
         <div id="helpTip" hidden style="display:none !important;">
           Drag start robot or waypoints on field · Use + Add to create moves · <button type="button" id="linkHelpDocs" class="linkish">View Help &amp; Docs</button>
         </div>
@@ -1380,10 +1085,10 @@
       <aside class="panel debug-panel" id="debugSidePanel" hidden>
         <div class="panel-header debug-panel-header">
           <div class="debug-title-wrap">
-            <span class="debug-badge">DEBUGGER</span>
-            <h2>Telemetry &amp; Inspector</h2>
+            <span class="debug-badge" hidden>Debugger</span>
+            <h2>Inspector</h2>
           </div>
-          <button type="button" id="btnDebugClose" class="debug-close-btn" title="Close Debug Panel">✕</button>
+          <button type="button" id="btnDebugClose" class="debug-close-btn" title="Close Debug Panel">&times;</button>
         </div>
 
         <nav class="debug-tabs">
@@ -1438,32 +1143,32 @@
             <!-- Program Control & Flash actions -->
             <div class="debug-brain-actions">
               <div class="debug-slot-picker-row">
-                <label for="debugSlotSelect" style="font-size:0.75rem;color:#94a3b8;">Target Slot:</label>
+                <label for="debugSlotSelect" style="font-size:0.75rem;color:var(--muted);">Target Slot:</label>
                 <select id="debugSlotSelect" class="debug-slot-select">
-                  <option value="1">Slot 1 (Override_Auton)</option>
-                  <option value="2">Slot 2 (Skills_60s)</option>
-                  <option value="3">Slot 3 (Solo_AWP)</option>
-                  <option value="4">Slot 4 (Empty)</option>
-                  <option value="5">Slot 5 (Empty)</option>
-                  <option value="6">Slot 6 (Empty)</option>
-                  <option value="7">Slot 7 (Empty)</option>
-                  <option value="8">Slot 8 (Empty)</option>
+                  <option value="1">Slot 1</option>
+                  <option value="2">Slot 2</option>
+                  <option value="3">Slot 3</option>
+                  <option value="4">Slot 4</option>
+                  <option value="5">Slot 5</option>
+                  <option value="6">Slot 6</option>
+                  <option value="7">Slot 7</option>
+                  <option value="8">Slot 8</option>
                 </select>
               </div>
               <div style="display:flex;gap:6px;margin-top:8px;">
-                <button type="button" id="btnDebugUploadAuton" class="primary" style="flex:1;padding:6px;font-size:0.75rem;">Flash Auton to Brain</button>
-                <button type="button" id="btnDebugRunProgram" style="background:#16a34a;color:#fff;border:none;padding:6px 10px;border-radius: 4px;font-size:0.75rem;cursor:pointer;" title="Launch slot &amp; trigger Autonomous">▶ Run</button>
-                <button type="button" id="btnDebugStopProgram" style="background:#dc2626;color:#fff;border:none;padding:6px 10px;border-radius: 4px;font-size:0.75rem;cursor:pointer;" title="Stop program &amp; disable motors">⏹ Stop</button>
+                <button type="button" id="btnDebugUploadAuton" class="primary" style="flex:1;padding:6px;font-size:0.75rem;">Upload to Brain</button>
+                <button type="button" id="btnDebugRunProgram" style="background:var(--green);color:#fff;border:none;padding:6px 10px;border-radius: var(--radius);font-size:0.75rem;cursor:pointer;" title="Launch slot &amp; trigger Autonomous">Run</button>
+                <button type="button" id="btnDebugStopProgram" style="background:var(--red);color:#fff;border:none;padding:6px 10px;border-radius: var(--radius);font-size:0.75rem;cursor:pointer;" title="Stop program &amp; disable motors">Stop</button>
               </div>
               <div style="display:flex;gap:6px;margin-top:6px;">
-                <button type="button" id="btnDebugCompAuton" style="flex:1;background:#0284c7;color:#fff;border:none;padding:5px 8px;border-radius:4px;font-size:0.70rem;font-weight:600;cursor:pointer;" title="Trigger 15s Autonomous mode via Controller CDC2 (0xC1)">Trigger Auton (15s)</button>
-                <button type="button" id="btnDebugCompDriver" style="flex:1;background:#4f46e5;color:#fff;border:none;padding:5px 8px;border-radius:4px;font-size:0.70rem;font-weight:600;cursor:pointer;" title="Trigger 105s Driver Control mode via Controller CDC2 (0xC1)">Driver Mode</button>
+                <button type="button" id="btnDebugCompAuton" style="flex:1;background:var(--accent);color:#fff;border:none;padding:5px 8px;border-radius:var(--radius);font-size:0.75rem;font-weight:600;cursor:pointer;" title="Trigger 15s Autonomous mode via Controller CDC2 (0xC1)">Trigger Auton (15s)</button>
+                <button type="button" id="btnDebugCompDriver" style="flex:1;background:var(--accent);color:#fff;border:none;padding:5px 8px;border-radius:var(--radius);font-size:0.75rem;font-weight:600;cursor:pointer;" title="Trigger 105s Driver Control mode via Controller CDC2 (0xC1)">Driver Mode</button>
               </div>
             </div>
 
             <!-- Smart Port Monitor List -->
             <div style="margin-top:12px;">
-              <div style="font-size:0.72rem;font-weight:700;color:#cbd5e1;margin-bottom:6px;">Smart Port Device Live Status:</div>
+              <div style="font-size:0.72rem;font-weight:700;color:var(--text);margin-bottom:6px;">Smart Port Device Live Status:</div>
               <div class="debug-smartports-list" id="debugSmartportsList">
                 <!-- Dynamically populated from V5BrainSerial -->
               </div>
@@ -1485,8 +1190,8 @@
           <div class="debug-pane" id="debugPaneStep">
             <div class="debug-step-controls">
               <button type="button" id="btnDebugStepReset" title="Reset to Start">↺ Reset</button>
-              <button type="button" id="btnDebugStepPrev" title="Previous Action">◀ Step Back</button>
-              <button type="button" id="btnDebugStepNext" class="primary" title="Execute Next Action">Step Next ▶</button>
+              <button type="button" id="btnDebugStepPrev" title="Previous Action">Step Back</button>
+              <button type="button" id="btnDebugStepNext" class="primary" title="Execute Next Action">Step Next </button>
             </div>
             <div class="debug-step-readout">
               <div class="debug-step-row"><span>Active Step:</span><strong id="debugActiveStepLabel">Step 0 (Start)</strong></div>
@@ -1494,19 +1199,17 @@
               <div class="debug-step-row"><span>Elapsed Sim Time:</span><strong id="debugStepTime">0.00 s</strong></div>
             </div>
             <div class="debug-step-log" id="debugStepLog">
-              <div class="step-log-entry info">[START] Autonomous routine initialized at origin tile.</div>
+              <div class="step-log-entry info">Not started</div>
             </div>
           </div>
 
           <!-- Terminal Output Tab -->
           <div class="debug-pane" id="debugPaneTerminal">
             <div class="debug-term-header">
-              <span>VEX V5 Live CDC Stream (115200 baud)</span>
+              <span>Brain output</span>
               <button type="button" id="btnClearDebugTerminal" class="btn-xs-clean">Clear</button>
             </div>
-            <pre class="debug-terminal-console" id="debugTerminalConsole">[PROS Kernel 4.1.0 Initialized]
-[LemLib 0.5.4] Chassis calibrated. Inertial IMU zeroed.
-[AUTON] Starting 'red_rush_auton' routine...</pre>
+            <pre class="debug-terminal-console" id="debugTerminalConsole">No output yet. Connect a Brain to see it here.</pre>
           </div>
 
           <!-- PID Tuning Graph Tab -->
@@ -1517,8 +1220,8 @@
                 <div class="bottleneck-title-row">
                   <span class="bottleneck-icon">Δ</span>
                   <div>
-                    <h3 class="bottleneck-title">Velocity vs. Target (15s+ Bottlenecks)</h3>
-                    <p class="bottleneck-desc">Real-time velocity tracking vs target profile during 15s+ simulation to pinpoint acceleration bottlenecks &amp; slew limits.</p>
+                    <h3 class="bottleneck-title">Velocity against target</h3>
+                    <p class="bottleneck-desc">Where the robot falls behind the requested speed.</p>
                   </div>
                 </div>
 
@@ -1526,10 +1229,10 @@
                 <div class="bottleneck-controls-bar">
                   <div class="bottleneck-btn-group">
                     <button type="button" id="btnRun15sBenchmark" class="btn-benchmark-run" title="Run 15s Autonomous Simulation Benchmark">
-                      <span>▶</span> Run 15s Run
+ Run 15s Run
                     </button>
                     <button type="button" id="btnStop15sBenchmark" class="btn-benchmark-reset" title="Reset Simulation Timeline">
-                      <span>⏹</span> Reset
+ Reset
                     </button>
                   </div>
                   <div class="bottleneck-window-picker">
@@ -1553,7 +1256,7 @@
                     <input type="checkbox" id="chkShowAccelCurve" />
                     <span>Accel (in/s²)</span>
                   </label>
-                  <button type="button" id="btnClearBottleneckCanvas" class="btn-xs-clean" title="Clear and redraw chart" style="margin-left:auto; font-size:0.65rem; padding:2px 6px;">Redraw</button>
+                  <button type="button" id="btnClearBottleneckCanvas" class="btn-xs-clean" title="Clear and redraw chart" style="margin-left:auto; font-size:0.75rem; padding:2px 6px;">Redraw</button>
                 </div>
               </div>
 
@@ -1624,9 +1327,9 @@
               </div>
               <div class="tuning-step-footer">
                 <span>Time: <span id="pidTuningTimeVal">0.0s</span></span>
-                <span>Target: <span id="pidTuningTargetVal" style="color:#60a5fa; font-weight:bold;">0.0 in/s</span></span>
-                <span>Actual: <span id="pidTuningActualVal" style="color:#4ade80; font-weight:bold;">0.0 in/s</span></span>
-                <button type="button" id="btnClearPidTuning" class="btn-xs-clean" style="font-size:0.62rem; padding:1px 5px;">Clear</button>
+                <span>Target: <span id="pidTuningTargetVal" style="color:var(--accent-text); font-weight:bold;">0.0 in/s</span></span>
+                <span>Actual: <span id="pidTuningActualVal" style="color:var(--green-text); font-weight:bold;">0.0 in/s</span></span>
+                <button type="button" id="btnClearPidTuning" class="btn-xs-clean" style="font-size:0.75rem; padding:1px 5px;">Clear</button>
               </div>
             </div>
           </div>
@@ -1662,10 +1365,10 @@
     <div class="modal-card flowchart-modal-card">
       <div class="flowchart-modal-header">
         <div class="flowchart-modal-title-wrap">
-          <span class="flowchart-badge">LemLib &amp; PROS Concurrency</span>
-          <h3 id="flowchartModalTitle">Multitask Flowchart</h3>
+          <span class="flowchart-badge">Routine</span>
+          <h3 id="flowchartModalTitle">Task graph</h3>
         </div>
-        <button type="button" id="flowchartModalClose" class="modal-close-btn" title="Close (Esc)">✕</button>
+        <button type="button" id="flowchartModalClose" class="modal-close-btn" title="Close (Esc)">&times;</button>
       </div>
       <div class="flowchart-modal-body" id="flowchartModalBody">
         <!-- Enlarged SVG Flowchart inserted here -->
@@ -1684,10 +1387,10 @@
     <div class="modal-card cpp-translate-card">
       <div class="cpp-translate-header">
         <div class="cpp-translate-title-wrap">
-          <span class="cpp-translate-badge">Multi-Library · Two-Way C++ Parser Engine</span>
-          <h2>C++ Auton Code to Blocks Translator</h2>
+          <span class="cpp-translate-badge">Import</span>
+          <h2>C++ to blocks</h2>
         </div>
-        <button type="button" id="cppTranslateClose" class="modal-close-btn" title="Close (Esc)">✕</button>
+        <button type="button" id="cppTranslateClose" class="modal-close-btn" title="Close (Esc)">&times;</button>
       </div>
 
       <div class="cpp-translate-body">
@@ -1697,7 +1400,7 @@
 
         <div class="cpp-presets-bar">
           <span class="cpp-presets-label">Library:</span>
-          <select id="cppTranslateLibrarySelect" title="Select parser dialect or Auto-Detect" style="font-family:var(--font-mono);font-size:0.74rem;padding:4px 8px;border-radius:4px;border:1px solid var(--border);background:var(--bg);color:var(--text);">
+          <select id="cppTranslateLibrarySelect" title="Select parser dialect or Auto-Detect" style="font-family:var(--font-mono);font-size:0.74rem;padding:4px 8px;border-radius:var(--radius);border:1px solid var(--border);background:var(--bg);color:var(--text);">
             <option value="auto">Auto-Detect</option>
             <option value="lemlib">LemLib (PROS)</option>
             <option value="ez_template">EZ-Template (PROS)</option>
@@ -1713,8 +1416,8 @@
 
         <div class="cpp-input-wrapper">
           <label for="cppCodeInput" class="cpp-input-label">
-            <span>Raw C++ Autonomous Code:</span>
-            <span class="cpp-input-hint">Supports LemLib, EZ-Template, RW-Template, JAR-Template, pros::Task &amp; subsystems</span>
+            <span>C++ code</span>
+            <span class="cpp-input-hint"></span>
           </label>
           <textarea id="cppCodeInput" class="cpp-code-textarea" spellcheck="false" placeholder="// Paste your VEX V5 LemLib autonomous C++ code here...
 void autonomous() {
@@ -1731,7 +1434,7 @@ void autonomous() {
         <div id="cppAnalysisCard" class="cpp-analysis-card">
           <div class="cpp-analysis-header">
             <span id="cppAnalysisStatus" class="cpp-analysis-status">Ready to parse</span>
-            <span id="cppAnalysisCount" class="cpp-analysis-count">0 items detected</span>
+            <span id="cppAnalysisCount" class="cpp-analysis-count">0 items</span>
           </div>
           <div class="cpp-analysis-grid">
             <div class="cpp-stat-box">
@@ -1748,7 +1451,7 @@ void autonomous() {
             </div>
             <div class="cpp-stat-box">
               <div class="cpp-stat-val" id="cppStatAsync">0</div>
-              <div class="cpp-stat-lbl">Inferred Multitask (Async)</div>
+              <div class="cpp-stat-lbl">Async</div>
             </div>
             <div class="cpp-stat-box">
               <div class="cpp-stat-val" id="cppStatComments">0</div>
@@ -1779,7 +1482,7 @@ void autonomous() {
         <div id="cppErrorMsg" class="cpp-error-msg" hidden></div>
         <div class="cpp-footer-actions">
           <button type="button" id="cppTranslateCancelBtn">Cancel</button>
-          <button type="button" id="cppTranslateApplyBtn" class="primary">Translate &amp; Apply to Visual Editor</button>
+          <button type="button" id="cppTranslateApplyBtn" class="primary">Import blocks</button>
         </div>
       </div>
     </div>
@@ -1790,10 +1493,9 @@ void autonomous() {
     <div class="modal-card pid-modal-card">
       <div class="pid-modal-header">
         <div class="pid-modal-title-wrap">
-          <span class="pid-badge">LemLib Controller Kinematics</span>
-          <h2>LemLib PID Tuning Visualizer &amp; Step Response</h2>
+          <h2>PID tuner</h2>
         </div>
-        <button type="button" id="pidModalClose" class="modal-close-btn" title="Close (Esc)">✕</button>
+        <button type="button" id="pidModalClose" class="modal-close-btn" title="Close (Esc)">&times;</button>
       </div>
 
       <div class="pid-modal-body">
@@ -1842,8 +1544,8 @@ void autonomous() {
                 <span class="pid-kpi-label">Steady Error</span>
               </div>
               <div class="pid-kpi-card full-width">
-                <span class="pid-kpi-label">Behavior Diagnosis:</span>
-                <span id="pidDampingBadge" class="pid-diagnosis-badge optimal">Optimal / Critically Damped</span>
+                <span class="pid-kpi-label">Result</span>
+                <span id="pidDampingBadge" class="pid-diagnosis-badge optimal">Critically damped</span>
               </div>
             </div>
           </div>
@@ -1939,7 +1641,7 @@ void autonomous() {
 
       <div class="pid-modal-footer">
         <button type="button" id="pidModalCloseBtn">Close</button>
-        <button type="button" id="btnApplyPidToSim" class="primary">Apply Tuning to Robot &amp; Path Simulator</button>
+        <button type="button" id="btnApplyPidToSim" class="primary">Apply to robot</button>
       </div>
     </div>
   </div>
@@ -1949,10 +1651,10 @@ void autonomous() {
     <div class="modal-card video-export-card">
       <div class="video-modal-header">
         <div class="video-title-wrap">
-          <span class="video-badge">Engineering Notebook &amp; Drive Team</span>
-          <h2>Export Autonomous Routine Video (.mp4)</h2>
+          <span class="video-badge">Export</span>
+          <h2>Export video</h2>
         </div>
-        <button type="button" id="videoModalClose" class="modal-close-btn" title="Close (Esc)">✕</button>
+        <button type="button" id="videoModalClose" class="modal-close-btn" title="Close (Esc)">&times;</button>
       </div>
 
       <div class="video-modal-body">
@@ -1965,19 +1667,19 @@ void autonomous() {
             <h4>Video Overlays &amp; HUD</h4>
             <label class="checkbox-label">
               <input type="checkbox" id="videoOptTimer" checked />
-              <span>Official 15s Autonomous Match Timer HUD</span>
+              <span>Match timer</span>
             </label>
             <label class="checkbox-label">
               <input type="checkbox" id="videoOptGauges" checked />
-              <span>Live Speedometer &amp; Turn Rate Gauges (in/s &amp; °/s)</span>
+              <span>Speed and turn rate</span>
             </label>
             <label class="checkbox-label">
               <input type="checkbox" id="videoOptBadges" checked />
-              <span>Active Action Name &amp; Event Trigger Badges</span>
+              <span>Current action</span>
             </label>
             <label class="checkbox-label">
               <input type="checkbox" id="videoOptWatermark" checked />
-              <span>Routine Title &amp; Team Watermark</span>
+              <span>Routine name</span>
             </label>
           </div>
 
@@ -1986,7 +1688,7 @@ void autonomous() {
             <div class="row">
               <label>Frame Rate
                 <select id="videoOptFps">
-                  <option value="60" selected>60 FPS (Ultra Smooth)</option>
+                  <option value="60" selected>60 fps</option>
                   <option value="30">30 FPS (Standard)</option>
                 </select>
               </label>
@@ -1998,8 +1700,8 @@ void autonomous() {
                 </select>
               </label>
             </div>
-            <div class="video-meta-summary" id="videoMetaSummary" style="margin-top:10px;font-size:0.8rem;color:#94a3b8;">
-              <span>Estimated Duration: <strong id="videoEstDur">~0.0s</strong></span> · 
+            <div class="video-meta-summary" id="videoMetaSummary" style="margin-top:10px;font-size:0.8rem;color:var(--muted);">
+              <span>Estimated Duration: <strong id="videoEstDur">~0.0s</strong></span> ·
               <span>Estimated Frames: <strong id="videoEstFrames">0</strong></span>
             </div>
           </div>
@@ -2020,7 +1722,7 @@ void autonomous() {
 
       <div class="video-modal-footer">
         <button type="button" id="videoModalCancelBtn">Cancel</button>
-        <button type="button" id="btnStartVideoExport" class="primary">Record &amp; Download .mp4 Video</button>
+        <button type="button" id="btnStartVideoExport" class="primary">Record video</button>
       </div>
     </div>
   </div>
@@ -2030,10 +1732,10 @@ void autonomous() {
     <div class="modal-card alliance-mirror-card">
       <div class="alliance-modal-header">
         <div class="alliance-title-wrap">
-          <span class="alliance-badge">COMPETITION SYMMETRY</span>
-          <h2>Alliance Mirroring &amp; Routine Inversion</h2>
+          <span class="alliance-badge">Routine</span>
+          <h2>Mirror routine</h2>
         </div>
-        <button type="button" id="allianceMirrorClose" class="modal-close-btn" title="Close (Esc)">✕</button>
+        <button type="button" id="allianceMirrorClose" class="modal-close-btn" title="Close (Esc)">&times;</button>
       </div>
 
       <div class="alliance-modal-body">
@@ -2047,7 +1749,7 @@ void autonomous() {
             <input type="radio" name="mirrorModeSelect" value="x" checked />
             <div class="mirror-card-icon">⇄</div>
             <div class="mirror-card-info">
-              <h4>Horizontal Flip (Flip X)</h4>
+              <h4>Left ↔ right</h4>
               <p>Red Left ⇄ Red Right (or Blue Left ⇄ Blue Right). Flips X coordinates and headings across field midline.</p>
               <div class="mirror-card-math">x' = -x, y' = y, θ' = -θ, lockedSide inverted</div>
             </div>
@@ -2057,7 +1759,7 @@ void autonomous() {
             <input type="radio" name="mirrorModeSelect" value="rot180" />
             <div class="mirror-card-icon">↻</div>
             <div class="mirror-card-info">
-              <h4>Opposing Alliance Inversion (180° Field Rotation)</h4>
+              <h4>Red ↔ blue</h4>
               <p>Red Alliance ⇄ Blue Alliance. Full rotational symmetry across the field center origin (0, 0).</p>
               <div class="mirror-card-math">x' = -x, y' = -y, θ' = θ + 180°</div>
             </div>
@@ -2067,7 +1769,7 @@ void autonomous() {
             <input type="radio" name="mirrorModeSelect" value="y" />
             <div class="mirror-card-icon">⇅</div>
             <div class="mirror-card-info">
-              <h4>Vertical Flip (Flip Y)</h4>
+              <h4>Top ↔ bottom</h4>
               <p>Top ⇄ Bottom quadrant symmetry across the autonomous barrier centerline.</p>
               <div class="mirror-card-math">x' = x, y' = -y, θ' = 180° - θ</div>
             </div>
@@ -2116,7 +1818,7 @@ void autonomous() {
 
           <!-- Live Interactive Preview Panel -->
           <div class="mirror-preview-box">
-            <h4>Live Symmetry Preview</h4>
+            <h4>Preview</h4>
             <div class="mirror-preview-canvas-wrap">
               <canvas id="mirrorPreviewCanvas" width="340" height="340"></canvas>
               <div class="mirror-canvas-legend">
@@ -2144,7 +1846,7 @@ void autonomous() {
 
       <div class="alliance-modal-footer">
         <button type="button" id="allianceMirrorCancelBtn">Cancel</button>
-        <button type="button" id="btnExecuteMirror" class="primary">Apply Alliance Mirroring</button>
+        <button type="button" id="btnExecuteMirror" class="primary">Mirror routine</button>
       </div>
     </div>
   </div>
@@ -2154,10 +1856,10 @@ void autonomous() {
     <div class="modal-card drive-physics-card">
       <div class="physics-modal-header">
         <div class="physics-title-wrap">
-          <span class="physics-badge">VEX V5 DYNO &amp; CHASSIS KINEMATICS</span>
-          <h2>Real-Time Drive Physics &amp; 15-Second Auton Clock</h2>
+          <span class="physics-badge">Robot</span>
+          <h2>Drive physics</h2>
         </div>
-        <button type="button" id="drivePhysicsClose" class="modal-close-btn" title="Close (Esc)">✕</button>
+        <button type="button" id="drivePhysicsClose" class="modal-close-btn" title="Close (Esc)">&times;</button>
       </div>
 
       <div class="physics-modal-body">
@@ -2181,8 +1883,8 @@ void autonomous() {
         <div class="physics-layout-grid">
           <!-- Physics Configuration Column -->
           <div class="physics-config-column">
-            <h4>Robot Mass &amp; Drivetrain Dynamics</h4>
-            
+            <h4>Weight and motors</h4>
+
             <div class="physics-form-row">
               <label>Drive Motor Count
                 <select id="physMotorCount">
@@ -2204,7 +1906,7 @@ void autonomous() {
             </div>
 
             <div class="physics-form-row">
-              <label>Wheel Traction &amp; Foam Grip
+              <label>Tile grip
                 <select id="physTractionSelect">
                   <option value="0.85" selected>0.85 µ — Standard VEX Omni Wheels on Foam</option>
                   <option value="1.10">1.10 µ — High Traction / Rubber Wheels</option>
@@ -2296,7 +1998,7 @@ void autonomous() {
 
       <div class="physics-modal-footer">
         <button type="button" id="drivePhysicsCloseBtn">Close</button>
-        <button type="button" id="btnApplyPhysicsToBot" class="primary">Save Physics Settings to Robot</button>
+        <button type="button" id="btnApplyPhysicsToBot" class="primary">Save to robot</button>
       </div>
     </div>
   </div>
@@ -2317,7 +2019,7 @@ void autonomous() {
       <a href="stats.html" style="color: var(--text-muted); text-decoration: none;">Analytics</a>
     </div>
     <div style="font-family: var(--font-mono); font-size: 0.75rem;">
-      Inquiries: <a href="mailto:smashyblocks7@gmail.com" style="color: #38bdf8; text-decoration: none;">smashyblocks7@gmail.com</a>
+      Inquiries: <a href="mailto:smashyblocks7@gmail.com" style="color: var(--accent-text); text-decoration: none;">smashyblocks7@gmail.com</a>
     </div>
   </footer>
 
@@ -2327,7 +2029,7 @@ void autonomous() {
       <div class="command-palette-header">
         <span class="cmd-icon">/</span>
         <input type="text" id="cmdPaletteInput" placeholder="Type a command, block, tab, or action (e.g. 'moveToPose', 'code', 'simulate', 'mirror')..." autocomplete="off" />
-        <button type="button" id="cmdPaletteClose" class="modal-close-btn" title="Close (Esc)">✕</button>
+        <button type="button" id="cmdPaletteClose" class="modal-close-btn" title="Close (Esc)">&times;</button>
       </div>
       <div class="command-palette-body">
         <div id="cmdPaletteResults" class="cmd-palette-results">
@@ -2347,9 +2049,9 @@ void autonomous() {
       <div class="help-modal-header">
         <div class="help-title-wrap">
           <span class="help-badge">LemLib v0.5+ · Override 2026-27</span>
-          <h2>Path Planner Help & Documentation</h2>
+          <h2>Help</h2>
         </div>
-        <button type="button" id="helpModalClose" class="modal-close-btn" title="Close (Esc)">✕</button>
+        <button type="button" id="helpModalClose" class="modal-close-btn" title="Close (Esc)">&times;</button>
       </div>
 
       <nav class="help-tabs">
@@ -2367,9 +2069,9 @@ void autonomous() {
       <div class="help-content-scroll">
         <!-- Overview Pane -->
         <div class="help-pane active" data-pane="overview">
-          <h3>Welcome to the VEX V5 LemLib Path Planner</h3>
+          <h3>Getting started</h3>
           <p>
-            An interactive path planning tool and discrete kinematics simulator designed for competitive VEX V5 robotics teams running <strong>LemLib</strong> on the <strong>Override 2026-27</strong> field.
+            Plan a routine on the Override 2026-27 field, simulate it, and export the code.
           </p>
 
           <div class="help-grid-2">
@@ -2383,17 +2085,17 @@ void autonomous() {
               </ul>
             </div>
             <div class="help-card">
-              <h4>3-Step Quick Start</h4>
+              <h4>Quick start</h4>
               <ol>
                 <li><strong>Position Start:</strong> Drag the green <span class="badge start">START</span> robot along the perimeter wall to match your legal starting tile.</li>
                 <li><strong>Add Moves:</strong> Use the <code>+ Add</code> dropdown to add actions like <code>moveToPose</code> or <code>swingToPoint</code>.</li>
-                <li><strong>Simulate & Export:</strong> Press <strong>▶ Simulate</strong> to preview authentic differential-drive execution, then copy the auto-generated C++ code.</li>
+                <li><strong>Simulate & Export:</strong> Press <strong>Simulate</strong> to preview the run, then copy the C++ code.</li>
               </ol>
             </div>
           </div>
 
           <div class="help-callout">
-            <strong>Tip:</strong> Cloud synchronization is enabled with Google Sign-In! You can plan routines on your laptop, save them to the cloud, and open them directly in the pit area.
+            Sign in with Google to open the same project on another computer.
           </div>
         </div>
 
@@ -2464,10 +2166,10 @@ void autonomous() {
         <!-- Canvas Pane -->
         <div class="help-pane" data-pane="canvas">
           <h3>Interactive Canvas & Gestures</h3>
-          
+
           <div class="help-grid-2">
             <div class="help-card">
-              <h4>🖐️ Mouse & Touch Dragging</h4>
+              <h4>Mouse & Touch Dragging</h4>
               <ul>
                 <li><strong>Start Robot:</strong> Click and drag the green robot icon. It automatically snaps to the perimeter wall per VRC rules.</li>
                 <li><strong>Waypoints:</strong> Click and drag any numbered waypoint on the field to reposition it.</li>
@@ -2477,7 +2179,7 @@ void autonomous() {
             </div>
 
             <div class="help-card">
-              <h4>🎯 Swing Radius Dragging & 22.5° Snapping</h4>
+              <h4>Swing Radius Dragging & 22.5° Snapping</h4>
               <ul>
                 <li><strong>Rotation Radius Axis:</strong> When dragging a <code>swingToPoint</code> target reticle, movement is projected along the forward radial ray from the chassis.</li>
                 <li><strong>22.5° Angle Snapping:</strong> The swing angle automatically snaps to standard 22.5° increments (0°, 22.5°, 45°, 67.5°, 90°, etc.).</li>
@@ -2488,13 +2190,13 @@ void autonomous() {
           </div>
 
           <div class="help-card" style="margin-top:12px;">
-            <h4>🎨 Canvas Legend & Visual Indicators</h4>
+            <h4>Canvas Legend & Visual Indicators</h4>
             <div class="help-legend-demo">
               <p><span class="leg start"></span> <strong>Green:</strong> Starting position & heading indicator.</p>
               <p><span class="leg path"></span> <strong>Blue Line:</strong> Forward path simulated by LemLib differential kinematics.</p>
-              <p><span class="leg" style="background:#f97316"></span> <strong>Orange Line:</strong> Reverse motion path (when <code>forwards: false</code>).</p>
-              <p><span class="leg" style="background:rgba(249,115,22,0.8)"></span> <strong>Carrot Marker:</strong> Dynamic Boomerang pursuit point for <code>moveToPose</code>.</p>
-              <p><span class="leg" style="background:#38bdf8"></span> <strong>Cyan Crosshair:</strong> Aim target and dashed sightline for swing/turn to point.</p>
+              <p><span class="leg" style="background:var(--amber)"></span> <strong>Orange Line:</strong> Reverse motion path (when <code>forwards: false</code>).</p>
+              <p><span class="leg" style="background:var(--amber)"></span> <strong>Carrot Marker:</strong> Dynamic Boomerang pursuit point for <code>moveToPose</code>.</p>
+              <p><span class="leg" style="background:var(--accent)"></span> <strong>Cyan Crosshair:</strong> Aim target and dashed sightline for swing/turn to point.</p>
             </div>
           </div>
         </div>
@@ -2508,7 +2210,7 @@ void autonomous() {
 
           <div class="help-grid-2">
             <div class="help-card">
-              <h4>⚙️ Drivetrain Parameters</h4>
+              <h4>Drivetrain Parameters</h4>
               <ul>
                 <li><strong>Track Width:</strong> Center-to-center distance between left and right drive wheels in inches (typically 10"–13"). Used for angular velocity calculations <code>ω = (vR - vL) / trackWidth</code>.</li>
                 <li><strong>Robot Width & Length:</strong> Physical robot bounding box in inches. Drawn to scale on the field to check game element clearance.</li>
@@ -2517,7 +2219,7 @@ void autonomous() {
             </div>
 
             <div class="help-card">
-              <h4>📈 Dynamics & Controller Emulation</h4>
+              <h4>Dynamics & Controller Emulation</h4>
               <ul>
                 <li><strong>Motor Slew Rate:</strong> Simulated acceleration limit with first-order filter time constant (τ = 0.07s) to avoid unrealistic instantaneous velocity jumps.</li>
                 <li><strong>PID Controllers:</strong> Emulates LemLib's lateral and angular PID controllers with proportional scaling and integral error tracking.</li>
@@ -2526,12 +2228,12 @@ void autonomous() {
             </div>
 
             <div class="help-card" style="grid-column: 1 / -1; margin-top: 8px;">
-              <h4>📸 Top-Down Robot Photo & Dimension Scaling</h4>
+              <h4>Top-Down Robot Photo & Dimension Scaling</h4>
               <p style="font-size:13px; color:var(--text-secondary); margin-bottom:8px;">
                 Upload a real top-down photograph, CAD render, or blueprint of your robot with actual dimensions in inches (Width &amp; Length). The planner scales the image down with exact 1:1 mathematical fidelity relative to the 144" × 144" field tiles:
               </p>
               <ul>
-                <li><strong>Exact Field Scaling:</strong> <code>scale = canvas.width / 144.0</code>. A 14" × 14" robot is scaled to exactly $(14 / 144) \times \text{canvas width}$ pixels.</li>
+                <li><strong>Exact Field Scaling:</strong> <code>scale = canvas.width / 144.0</code>. A 14" × 14" robot is scaled to exactly 14/144 of the canvas width pixels.</li>
                 <li><strong>Front Orientation &amp; Rotation:</strong> Align your robot's intake/front using the orientation selector or 90° quick-rotate buttons.</li>
                 <li><strong>Collision &amp; Clearance Check:</strong> Move your robot along the simulated path to inspect real bumper clearances against goal stakes, ladders, and field walls.</li>
                 <li><strong>Aspect Ratio Lock:</strong> Automatically matches physical Length and Width inputs to the natural aspect ratio of your robot photo.</li>
@@ -2580,9 +2282,9 @@ void autonomous() {
         <div class="help-pane" data-pane="shortcuts">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
             <h3 style="margin:0;">Keyboard Shortcuts &amp; Fast Controls</h3>
-            <button type="button" id="btnLaunchShortcutsFromHelp" class="btn-xs-clean" style="background:#2563eb;color:#ffffff;border:none;padding:5px 12px;border-radius: 4px;font-size:0.75rem;font-weight:600;cursor:pointer;">Customize Shortcuts</button>
+            <button type="button" id="btnLaunchShortcutsFromHelp" class="btn-xs-clean" style="background:var(--accent);color:#fff;border:none;padding:5px 12px;border-radius: var(--radius);font-size:0.75rem;font-weight:600;cursor:pointer;">Customize Shortcuts</button>
           </div>
-          
+
           <table class="help-table">
             <thead>
               <tr>
@@ -2635,7 +2337,7 @@ void autonomous() {
         <div class="help-pane" data-pane="about">
           <h3>About Us &amp; Author Qualifications</h3>
           <p>
-            The <strong>VEX V5 LemLib Suite</strong> is an advanced engineering workbench developed by competitive <strong>VEX Robotics coders and autonomous systems developers</strong>.
+            The <strong>VEX V5 LemLib Suite</strong> is an advanced engineering workbench developed by competitive <strong>VEX programmers</strong>.
           </p>
 
           <div class="help-grid-2">
@@ -2671,7 +2373,7 @@ void autonomous() {
               <p style="font-size:0.82rem; line-height:1.5; color:var(--text-secondary);">
                 Third-party ad networks, including <strong>Google AdSense</strong>, use cookies (such as DoubleClick DART cookies) to serve personalized and non-personalized advertisements based on user browsing history.
                 <br/><br/>
-                Opt out of personalized ads at <a href="https://adssettings.google.com/" target="_blank" rel="noopener" style="color:#38bdf8;">Google Ads Settings</a> or <a href="https://optout.networkadvertising.org/" target="_blank" rel="noopener" style="color:#38bdf8;">Network Advertising Initiative</a>.
+                Opt out of personalized ads at <a href="https://adssettings.google.com/" target="_blank" rel="noopener" style="color:var(--accent-text);">Google Ads Settings</a> or <a href="https://optout.networkadvertising.org/" target="_blank" rel="noopener" style="color:var(--accent-text);">Network Advertising Initiative</a>.
               </p>
             </div>
 
@@ -2710,14 +2412,14 @@ void autonomous() {
             <p style="font-size:0.85rem; margin-bottom:8px;">
               Primary contact for technical inquiries, parser bug reports, and feature requests:
             </p>
-            <a href="mailto:smashyblocks7@gmail.com" style="font-family:var(--font-mono); font-size:0.95rem; font-weight:700; color:#38bdf8; text-decoration:none; display:inline-block;">
+            <a href="mailto:smashyblocks7@gmail.com" style="font-size:0.95rem; font-weight:700; color:var(--accent-text); text-decoration:none; display:inline-block;">
               smashyblocks7@gmail.com
             </a>
             <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap;">
-              <a href="mailto:smashyblocks7@gmail.com?subject=VEX%20LemLib%20Planner%20Question" class="btn-xs-clean" style="background:#0284c7; color:#fff; padding:6px 14px; border-radius:4px; text-decoration:none; font-size:0.8rem; font-weight:600;">
+              <a href="mailto:smashyblocks7@gmail.com?subject=VEX%20LemLib%20Planner%20Question" class="btn-xs-clean" style="background:var(--accent); color:#fff; padding:6px 14px; border-radius:var(--radius); text-decoration:none; font-size:0.8rem; font-weight:600;">
                 Send Email →
               </a>
-              <a href="https://github.com/yl-loaf/vex-path-planner/issues" target="_blank" rel="noopener" class="btn-xs-clean" style="background:#1e293b; color:#e2e8f0; border:1px solid #334155; padding:6px 14px; border-radius:4px; text-decoration:none; font-size:0.8rem;">
+              <a href="https://github.com/yl-loaf/vex-path-planner/issues" target="_blank" rel="noopener" class="btn-xs-clean" style="background:var(--card); color:var(--text); border:1px solid var(--border); padding:6px 14px; border-radius:var(--radius); text-decoration:none; font-size:0.8rem;">
                 GitHub Issues ↗
               </a>
             </div>
@@ -2725,7 +2427,7 @@ void autonomous() {
 
           <div style="font-size:0.82rem; color:var(--muted); line-height:1.5;">
             <strong>Response Time:</strong> Messages are reviewed within 24–48 hours.<br/>
-            <strong>Repository:</strong> <a href="https://yl-loaf.github.io/vex-path-planner/" style="color:#38bdf8; text-decoration:none;">https://yl-loaf.github.io/vex-path-planner/</a>
+            <strong>Repository:</strong> <a href="https://yl-loaf.github.io/vex-path-planner/" style="color:var(--accent-text); text-decoration:none;">https://yl-loaf.github.io/vex-path-planner/</a>
           </div>
         </div>
       </div>
@@ -2742,37 +2444,33 @@ void autonomous() {
     <div class="modal-card project-modal-card">
       <div class="modal-header">
         <div class="project-modal-title-wrap">
-          <span class="badge" style="background:#0284c7;color:#fff;">PROS &amp; LemLib</span>
-          <h2>Load Robot Project Workspace</h2>
+          <h2>Project manager</h2>
         </div>
-        <button type="button" id="loadProjectModalClose" class="modal-close-btn" title="Close (Esc)">✕</button>
+        <button type="button" id="loadProjectModalClose" class="modal-close-btn" title="Close (Esc)">&times;</button>
       </div>
 
       <div class="modal-body project-modal-body">
         <div class="project-scope-notice">
-          <strong>Visual Scope Rule:</strong> When you load a project, this visual planner <strong>only parses and edits <code>src/autons.cpp</code></strong>. All surrounding project files (<code>include/robot-config.h</code>, <code>include/subsystems.hpp</code>, <code>src/main.cpp</code>, <code>Makefile</code>) are preserved and cross-referenced for variables and compilation!
+          The planner only edits <code>src/autons.cpp</code>. Other files are kept as they are and used for autocomplete.
         </div>
 
         <div class="project-options-grid">
-          <!-- Option 1: Standard Competition Template -->
+          <!-- Option 1: Starter project -->
           <div class="project-option-card">
-            <div class="proj-opt-icon font-mono">01</div>
-            <h4>Standard Competition Template</h4>
-            <p>Load official OverRide 2026-27 6-motor drivetrain, pneumatic clamp, intake, and LemLib controllers.</p>
+            <h4>Starter project</h4>
+            <p>Six-motor drive, clamp, intake and LemLib controllers.</p>
             <button type="button" id="btnLoadDefaultTemplate" class="primary" style="width:100%;margin-top:8px;">Load Template</button>
           </div>
 
           <!-- Option 2: Load from Cloud -->
           <div class="project-option-card">
-            <div class="proj-opt-icon font-mono">02</div>
-            <h4>Load from Cloud Account</h4>
-            <p>Fetch your team's synchronized multi-file project workspace from Firebase Firestore.</p>
-            <button type="button" id="btnFetchCloudProject" class="btn-subtle" style="width:100%;margin-top:8px;">Fetch Cloud Project</button>
+            <h4>Your account</h4>
+            <p>Open the project saved to your account.</p>
+            <button type="button" id="btnFetchCloudProject" class="btn-subtle" style="width:100%;margin-top:8px;">Open from account</button>
           </div>
 
           <!-- Option 3: Import JSON Bundle -->
           <div class="project-option-card">
-            <div class="proj-opt-icon font-mono">03</div>
             <h4>Import Project JSON / Files</h4>
             <p>Upload a saved <code>project.json</code> or PROS project bundle with all source files.</p>
             <input type="file" id="projectFileInput" accept=".json,.vpath" hidden />
@@ -2781,7 +2479,6 @@ void autonomous() {
 
           <!-- Option 4: Export Current Project -->
           <div class="project-option-card">
-            <div class="proj-opt-icon font-mono">04</div>
             <h4>Export Entire Project Bundle</h4>
             <p>Download the complete multi-file project JSON bundle for backup or migration.</p>
             <button type="button" id="btnExportProjectBundle" class="btn-subtle" style="width:100%;margin-top:8px;">Export Project .json</button>
@@ -2806,7 +2503,7 @@ void autonomous() {
       </div>
 
       <div class="modal-footer" style="display:flex;justify-content:space-between;align-items:center;">
-        <span style="font-size:0.8rem;color:#94a3b8;">Want full multi-file C++ editing? Use the C++ IDE.</span>
+        <span style="font-size:0.8rem;color:var(--muted);">Want full multi-file C++ editing? Use the C++ IDE.</span>
         <div style="display:flex;gap:8px;">
           <a href="ide.html" class="btn-xs-ide" style="text-decoration:none;padding:8px 14px;font-size:0.85rem;">Open Full C++ IDE ↗</a>
           <button type="button" id="btnLoadProjectDone" class="primary">Done</button>
@@ -2817,51 +2514,51 @@ void autonomous() {
 
   <!-- Wipe & Overwrite Project Security Challenge Modal -->
   <div id="wipeChallengeModal" class="modal-overlay" hidden>
-    <div class="modal-box wipe-challenge-box" style="width: min(540px, 94vw); border: 2px solid #ef4444; background: #0f172a; border-radius: 8px; padding: 22px; color: #f8fafc; box-shadow: 0 20px 50px rgba(0,0,0,0.8);">
-      <div class="modal-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;border-bottom:1px solid #1e293b;padding-bottom:12px;">
+    <div class="modal-box wipe-challenge-box" style="width: min(540px, 94vw); border: 2px solid var(--red); background: var(--panel); border-radius: var(--radius); padding: 22px; color: var(--text-heading); box-shadow: none;">
+      <div class="modal-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;border-bottom:1px solid var(--border);padding-bottom:12px;">
         <div style="display:flex;align-items:center;gap:10px;">
           <div>
-            <h3 style="color:#f87171;margin:0;font-size:1.15rem;">Destructive Action: Wipe &amp; Replace Project</h3>
-            <span style="font-size:0.75rem;color:#94a3b8;">Security Challenge Required Before Wiping</span>
+            <h3 style="color:var(--red-text);margin:0;font-size:1.15rem;">Replace project</h3>
+            <span style="font-size:0.75rem;color:var(--muted);">This cannot be undone</span>
           </div>
         </div>
-        <button type="button" class="modal-close" id="btnWipeChallengeCancel" style="background:none;border:none;color:#94a3b8;font-size:1.3rem;cursor:pointer;">✕</button>
+        <button type="button" class="modal-close" id="btnWipeChallengeCancel" style="background:none;border:none;color:var(--muted);font-size:1.3rem;cursor:pointer;">&times;</button>
       </div>
       <div class="modal-body" style="padding:0;margin-bottom:18px;">
-        <p style="margin-bottom:12px;font-size:0.92rem;line-height:1.5;color:#e2e8f0;">
-          You are about to <strong style="color:#ef4444;">permanently wipe and overwrite</strong> your current project workspace (<span id="wipeCurrentProjectName" style="color:#38bdf8;font-weight:600;">Override_LemLib_Bot</span>).
+        <p style="margin-bottom:12px;font-size:0.92rem;line-height:1.5;color:var(--text);">
+          You are about to <strong style="color:var(--red-text);">replace</strong> your current project workspace (<span id="wipeCurrentProjectName" style="color:var(--accent-text);font-weight:600;">Override_LemLib_Bot</span>).
         </p>
 
-        <div style="background:#1e1b4b;border:1px solid #4338ca;border-radius: 8px;padding:12px 14px;margin-bottom:14px;">
-          <div style="font-size:0.78rem;color:#a5b4fc;margin-bottom:4px;font-weight:600;letter-spacing:0.5px;">NEW PROJECT TO IMPORT:</div>
-          <div id="wipeTargetProjectName" style="font-size:0.95rem;color:#fff;font-weight:700;">Custom_Uploaded_Project.json</div>
+        <div style="background:var(--accent-soft);border:1px solid var(--accent);border-radius: var(--radius);padding:12px 14px;margin-bottom:14px;">
+          <div style="font-size:0.78rem;color:var(--accent-text);margin-bottom:4px;font-weight:600;">New project</div>
+          <div id="wipeTargetProjectName" style="font-size:0.95rem;color:var(--text-heading);font-weight:700;">Custom_Uploaded_Project.json</div>
         </div>
 
-        <div style="background:#1e293b;border:1px solid #334155;border-radius: 8px;padding:12px 14px;">
-          <label style="display:block;font-size:0.85rem;color:#cbd5e1;margin-bottom:6px;font-weight:600;">
-            Security Verification Challenge:
+        <div style="background:var(--card);border:1px solid var(--border);border-radius: var(--radius);padding:12px 14px;">
+          <label style="display:block;font-size:0.85rem;color:var(--text);margin-bottom:6px;font-weight:600;">
+            Confirm
           </label>
-          <div style="font-size:0.82rem;color:#94a3b8;margin-bottom:10px;">
-            To unlock the project wipe operation, type the verification code below:
+          <div style="font-size:0.82rem;color:var(--muted);margin-bottom:10px;">
+            Type this code to replace the project:
           </div>
 
           <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
-            <div id="wipeChallengeDisplay" style="background:#0f172a;border:1px dashed #ef4444;color:#f87171;font-family:monospace;font-size:1.15rem;font-weight:700;padding:8px 16px;border-radius: 4px;letter-spacing:1.5px;user-select:none;">
+            <div id="wipeChallengeDisplay" style="background:var(--panel);border:1px dashed var(--red);color:var(--red-text);font-family:var(--font-mono);font-size:1.15rem;font-weight:700;padding:8px 16px;border-radius: var(--radius);user-select:none;">
               WIPE-8492
             </div>
             <button type="button" id="btnRefreshWipeChallenge" class="btn-subtle" style="padding:8px 12px;font-size:0.8rem;" title="Get a new challenge code">Refresh Code</button>
           </div>
 
-          <input type="text" id="wipeChallengeInput" placeholder="Type verification code here..." style="width:100%;padding:10px;border-radius: 4px;border:1px solid #475569;background:#0f172a;color:#fff;font-family:monospace;font-size:1rem;" autocomplete="off" />
-          <div id="wipeChallengeError" style="color:#f87171;font-size:0.8rem;margin-top:6px;display:none;">Incorrect verification code. Please try again.</div>
+          <input type="text" id="wipeChallengeInput" placeholder="Type verification code here..." style="width:100%;padding:10px;border-radius: var(--radius);border:1px solid var(--border);background:var(--panel);color:var(--text-heading);font-family:var(--font-mono);font-size:1rem;" autocomplete="off" />
+          <div id="wipeChallengeError" style="color:var(--red-text);font-size:0.8rem;margin-top:6px;display:none;">That code does not match.</div>
         </div>
       </div>
 
-      <div class="modal-footer" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid #1e293b;padding-top:14px;">
-        <button type="button" id="btnWipeBackupFirst" class="btn-subtle" style="font-size:0.82rem;padding:8px 12px;" title="Export current project before wiping">Download Backup First</button>
+      <div class="modal-footer" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid var(--border);padding-top:14px;">
+        <button type="button" id="btnWipeBackupFirst" class="btn-subtle" style="font-size:0.82rem;padding:8px 12px;" title="Export current project before wiping">Download a backup</button>
         <div style="display:flex;gap:8px;">
           <button type="button" id="btnWipeChallengeAbort" class="btn-subtle" style="padding:8px 14px;">Cancel</button>
-          <button type="button" id="btnWipeConfirmAction" class="primary" style="background:#dc2626;border-color:#ef4444;opacity:0.5;cursor:not-allowed;" disabled>Confirm Wipe &amp; Import</button>
+          <button type="button" id="btnWipeConfirmAction" class="primary" style="background:var(--red);border-color:var(--red);opacity:0.5;cursor:not-allowed;" disabled>Replace project</button>
         </div>
       </div>
     </div>
@@ -2869,28 +2566,28 @@ void autonomous() {
 
   <!-- Delete Action Block Confirmation Modal -->
   <div id="deleteBlockModal" class="modal-overlay" hidden>
-    <div class="modal-box" style="width: min(440px, 94vw); border: 2px solid #ef4444; background: #0f172a; border-radius: 8px; padding: 22px; color: #f8fafc; box-shadow: 0 20px 50px rgba(0,0,0,0.8);">
-      <div class="modal-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;border-bottom:1px solid #1e293b;padding-bottom:12px;">
+    <div class="modal-box" style="width: min(440px, 94vw); border: 2px solid var(--red); background: var(--panel); border-radius: var(--radius); padding: 22px; color: var(--text-heading); box-shadow: none;">
+      <div class="modal-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;border-bottom:1px solid var(--border);padding-bottom:12px;">
         <div style="display:flex;align-items:center;gap:10px;">
           <div>
-            <h3 style="color:#f87171;margin:0;font-size:1.1rem;">Delete Action Block?</h3>
+            <h3 style="color:var(--red-text);margin:0;font-size:1.1rem;">Delete Action Block?</h3>
           </div>
         </div>
-        <button type="button" class="modal-close" id="btnDeleteBlockCancelX" style="background:none;border:none;color:#94a3b8;font-size:1.3rem;cursor:pointer;">✕</button>
+        <button type="button" class="modal-close" id="btnDeleteBlockCancelX" style="background:none;border:none;color:var(--muted);font-size:1.3rem;cursor:pointer;">&times;</button>
       </div>
       <div class="modal-body" style="padding:0;margin-bottom:18px;">
-        <p style="margin-bottom:14px;font-size:0.92rem;line-height:1.5;color:#cbd5e1;">
+        <p style="margin-bottom:14px;font-size:0.92rem;line-height:1.5;color:var(--text);">
           Are you sure you want to delete this action block? This action cannot be undone.
         </p>
 
-        <label style="display:inline-flex;align-items:center;gap:8px;font-size:0.85rem;color:#94a3b8;cursor:pointer;user-select:none;margin-top:6px;">
-          <input type="checkbox" id="chkDoNotWarnDeleteSession" style="width:16px;height:16px;accent-color:#ef4444;cursor:pointer;" />
+        <label style="display:inline-flex;align-items:center;gap:8px;font-size:0.85rem;color:var(--muted);cursor:pointer;user-select:none;margin-top:6px;">
+          <input type="checkbox" id="chkDoNotWarnDeleteSession" style="width:16px;height:16px;accent-color:var(--red);cursor:pointer;" />
           Do not warn me until next session
         </label>
       </div>
-      <div class="modal-footer" style="display:flex;justify-content:flex-end;align-items:center;gap:10px;border-top:1px solid #1e293b;padding-top:14px;">
-        <button type="button" id="btnDeleteBlockCancel" class="btn-subtle" style="padding:8px 14px;background:#1e293b;color:#cbd5e1;border:1px solid #334155;border-radius: 4px;cursor:pointer;font-weight:600;font-size:0.82rem;">Cancel</button>
-        <button type="button" id="btnDeleteBlockConfirm" class="primary" style="background:#dc2626;border-color:#ef4444;color:#fff;padding:8px 16px;border-radius: 4px;cursor:pointer;font-weight:600;font-size:0.82rem;">Delete Block</button>
+      <div class="modal-footer" style="display:flex;justify-content:flex-end;align-items:center;gap:10px;border-top:1px solid var(--border);padding-top:14px;">
+        <button type="button" id="btnDeleteBlockCancel" class="btn-subtle" style="padding:8px 14px;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius: var(--radius);cursor:pointer;font-weight:600;font-size:0.82rem;">Cancel</button>
+        <button type="button" id="btnDeleteBlockConfirm" class="primary" style="background:var(--red);border-color:var(--red);color:#fff;padding:8px 16px;border-radius: var(--radius);cursor:pointer;font-weight:600;font-size:0.82rem;">Delete Block</button>
       </div>
     </div>
   </div>
@@ -2900,10 +2597,9 @@ void autonomous() {
     <div class="modal-card brain-modal-card">
       <div class="modal-header">
         <div class="brain-modal-title-wrap">
-          <span class="brain-badge">VEX V5 HARDWARE</span>
-          <h2>VEX V5 Brain Dashboard &amp; Flash Manager</h2>
+          <h2>V5 Brain</h2>
         </div>
-        <button type="button" id="brainModalClose" class="modal-close-btn" title="Close (Esc)">✕</button>
+        <button type="button" id="brainModalClose" class="modal-close-btn" title="Close (Esc)">&times;</button>
       </div>
 
       <div class="modal-body brain-modal-body">
@@ -2912,8 +2608,8 @@ void autonomous() {
           <div class="brain-conn-status">
             <span class="brain-status-dot disconnected" id="modalBrainDot"></span>
             <div>
-              <strong id="modalBrainName" style="font-size:1.05rem;color:#f8fafc;">Brain: Disconnected</strong>
-              <div id="modalBrainSubtext" style="font-size:0.75rem;color:#94a3b8;">Plug in VEX V5 USB cable to connect Web Serial CDC port</div>
+              <strong id="modalBrainName" style="font-size:1.05rem;color:var(--text-heading);">Brain: Disconnected</strong>
+              <div id="modalBrainSubtext" style="font-size:0.75rem;color:var(--muted);">Plug in the Brain or controller by USB</div>
             </div>
           </div>
           <div style="display:flex;gap:8px;">
@@ -2923,10 +2619,10 @@ void autonomous() {
         </div>
 
         <!-- Controller Bridge Guidance Callout -->
-        <div id="modalControllerBridgeNotice" style="display:none;background:rgba(56,189,248,0.10);border:1px solid rgba(56,189,248,0.30);border-radius:6px;padding:9px 12px;margin-bottom:12px;font-size:0.77rem;color:#e0f2fe;line-height:1.45;">
-          <strong style="display:block;margin-bottom:3px;color:#38bdf8;font-size:0.82rem;">V5 Controller USB Bridge Active (Bot Linked via VEXnet)</strong>
-          Your V5 Controller is connected via USB and wirelessly linked to the robot Brain. You can flash compiled LemLib/PROS programs wirelessly to Slots 1–8!
-          <div style="margin-top:4px;font-size:0.72rem;color:#94a3b8;">
+        <div id="modalControllerBridgeNotice" style="display:none;background:var(--accent-soft);border:1px solid var(--accent-line);border-radius:var(--radius);padding:9px 12px;margin-bottom:12px;font-size:0.77rem;color:var(--accent-text);line-height:1.45;">
+          <strong style="display:block;margin-bottom:3px;color:var(--accent-text);font-size:0.82rem;">Connected through the controller</strong>
+          Programs upload to the Brain over VEXnet, which is slower than a direct cable.
+          <div style="margin-top:4px;font-size:0.72rem;color:var(--muted);">
             <em>Battery Status:</em> Controller is USB powered (5.0V). Robot battery percentage is shown on your physical Controller LCD screen, or streams live into the IDE when your PROS program outputs <code>[BATT]</code> telemetry (or when connected directly to the V5 Brain USB port).
           </div>
         </div>
@@ -2943,15 +2639,15 @@ void autonomous() {
               <span>Temp: <strong id="modalBattTemp">-- °C</strong></span>
             </div>
             <!-- Sync from Controller LCD option (available when connected via Controller USB) -->
-            <div id="modalControllerBattInputWrap" style="display:none;margin-top:10px;padding-top:8px;border-top:1px solid #334155;">
-              <div style="font-size:0.70rem;color:#94a3b8;margin-bottom:5px;">Sync % from Controller LCD screen:</div>
+            <div id="modalControllerBattInputWrap" style="display:none;margin-top:10px;padding-top:8px;border-top:1px solid var(--border);">
+              <div style="font-size:0.75rem;color:var(--muted);margin-bottom:5px;">Sync % from Controller LCD screen:</div>
               <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;">
-                <input type="number" id="inputControllerBattPct" min="10" max="100" placeholder="e.g. 85" style="width:65px;padding:3px 6px;font-size:0.75rem;background:#0f172a;border:1px solid #475569;border-radius:4px;color:#f8fafc;" />
+                <input type="number" id="inputControllerBattPct" min="10" max="100" placeholder="e.g. 85" style="width:65px;padding:3px 6px;font-size:0.75rem;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);color:var(--text-heading);" />
                 <button type="button" id="btnApplyControllerBatt" class="primary" style="padding:3px 8px;font-size:0.72rem;">Set</button>
                 <div style="display:flex;gap:3px;margin-left:auto;">
-                  <button type="button" class="btn-quick-batt" data-pct="100" style="padding:2px 6px;font-size:0.70rem;background:#1e293b;border:1px solid #475569;color:#cbd5e1;border-radius:3px;cursor:pointer;">100%</button>
-                  <button type="button" class="btn-quick-batt" data-pct="85" style="padding:2px 6px;font-size:0.70rem;background:#1e293b;border:1px solid #475569;color:#cbd5e1;border-radius:3px;cursor:pointer;">85%</button>
-                  <button type="button" class="btn-quick-batt" data-pct="70" style="padding:2px 6px;font-size:0.70rem;background:#1e293b;border:1px solid #475569;color:#cbd5e1;border-radius:3px;cursor:pointer;">70%</button>
+                  <button type="button" class="btn-quick-batt" data-pct="100" style="padding:2px 6px;font-size:0.75rem;background:var(--card);border:1px solid var(--border);color:var(--text);border-radius:var(--radius);cursor:pointer;">100%</button>
+                  <button type="button" class="btn-quick-batt" data-pct="85" style="padding:2px 6px;font-size:0.75rem;background:var(--card);border:1px solid var(--border);color:var(--text);border-radius:var(--radius);cursor:pointer;">85%</button>
+                  <button type="button" class="btn-quick-batt" data-pct="70" style="padding:2px 6px;font-size:0.75rem;background:var(--card);border:1px solid var(--border);color:var(--text);border-radius:var(--radius);cursor:pointer;">70%</button>
                 </div>
               </div>
             </div>
@@ -2963,45 +2659,45 @@ void autonomous() {
             <div class="gauge-card-meta-list">
               <div class="gauge-meta-row"><span>Firmware:</span><strong id="modalFirmware">--</strong></div>
               <div class="gauge-meta-row"><span>Radio:</span><strong id="modalRadio">--</strong></div>
-              <div class="gauge-meta-row"><span>Controller:</span><strong id="modalController" style="color:#94a3b8;">--</strong></div>
-              <div class="gauge-meta-row"><span>System Port:</span><strong id="modalSystemPort" style="color:#94a3b8;">Unplugged</strong></div>
+              <div class="gauge-meta-row"><span>Controller:</span><strong id="modalController" style="color:var(--muted);">--</strong></div>
+              <div class="gauge-meta-row"><span>System Port:</span><strong id="modalSystemPort" style="color:var(--muted);">Unplugged</strong></div>
             </div>
           </div>
 
           <!-- Active Slot & Quick Controls Card -->
           <div class="brain-gauge-card">
-            <div class="gauge-card-title">Flash &amp; Program Control</div>
+            <div class="gauge-card-title">Programs</div>
             <div style="margin-bottom:8px;">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-                <label for="modalSlotSelect" style="font-size:0.75rem;color:#94a3b8;margin:0;">Target Memory Slot:</label>
-                <button type="button" id="btnModalSyncSlots" style="background:transparent;border:none;color:#38bdf8;font-size:0.70rem;cursor:pointer;padding:0;" title="Query installed programs from V5 Brain QSPI flash">Sync Slots</button>
+                <label for="modalSlotSelect" style="font-size:0.75rem;color:var(--muted);margin:0;">Target Memory Slot:</label>
+                <button type="button" id="btnModalSyncSlots" style="background:transparent;border:none;color:var(--accent-text);font-size:0.75rem;cursor:pointer;padding:0;" title="Query installed programs from V5 Brain QSPI flash">Sync Slots</button>
               </div>
               <select id="modalSlotSelect" class="debug-slot-select" style="width:100%;">
-                <option value="1">Slot 1: Override_Auton</option>
-                <option value="2">Slot 2: Skills_60s_Run</option>
-                <option value="3">Slot 3: Solo_AWP_Blue</option>
-                <option value="4">Slot 4: [Empty Slot]</option>
-                <option value="5">Slot 5: [Empty Slot]</option>
-                <option value="6">Slot 6: [Empty Slot]</option>
-                <option value="7">Slot 7: [Empty Slot]</option>
-                <option value="8">Slot 8: [Empty Slot]</option>
+                <option value="1">Slot 1</option>
+                <option value="2">Slot 2</option>
+                <option value="3">Slot 3</option>
+                <option value="4">Slot 4</option>
+                <option value="5">Slot 5</option>
+                <option value="6">Slot 6</option>
+                <option value="7">Slot 7</option>
+                <option value="8">Slot 8</option>
               </select>
             </div>
             <div style="display:flex;gap:6px;">
-              <button type="button" id="btnModalUploadAuton" class="primary" style="flex:1;font-size:0.78rem;padding:7px;">Flash Current Auton</button>
-              <button type="button" id="btnModalRunProgram" style="background:#16a34a;color:#fff;border:none;padding:7px 12px;border-radius: 4px;font-size:0.78rem;font-weight:600;cursor:pointer;" title="Start selected slot &amp; run autonomous">▶ Run</button>
-              <button type="button" id="btnModalStopProgram" style="background:#dc2626;color:#fff;border:none;padding:7px 12px;border-radius: 4px;font-size:0.78rem;font-weight:600;cursor:pointer;" title="Stop running program &amp; disable robot">⏹ Stop</button>
+              <button type="button" id="btnModalUploadAuton" class="primary" style="flex:1;font-size:0.78rem;padding:7px;">Upload program</button>
+              <button type="button" id="btnModalRunProgram" style="background:var(--green);color:#fff;border:none;padding:7px 12px;border-radius: var(--radius);font-size:0.78rem;font-weight:600;cursor:pointer;" title="Start selected slot &amp; run autonomous">Run</button>
+              <button type="button" id="btnModalStopProgram" style="background:var(--red);color:#fff;border:none;padding:7px 12px;border-radius: var(--radius);font-size:0.78rem;font-weight:600;cursor:pointer;" title="Stop running program &amp; disable robot">Stop</button>
             </div>
             <div style="display:flex;gap:5px;margin-top:6px;flex-wrap:wrap;">
-              <button type="button" id="btnModalCompAuton" style="flex:1;background:#0284c7;color:#fff;border:none;padding:5px 8px;border-radius:4px;font-size:0.71rem;font-weight:600;cursor:pointer;" title="Trigger 15s Autonomous mode via Controller">Auton (15s)</button>
-              <button type="button" id="btnModalCompDriver" style="flex:1;background:#4f46e5;color:#fff;border:none;padding:5px 8px;border-radius:4px;font-size:0.71rem;font-weight:600;cursor:pointer;" title="Trigger 105s Driver mode via Controller">Driver (105s)</button>
-              <button type="button" id="btnModalAttachBin" style="background:#1e293b;color:#38bdf8;border:1px solid #334155;padding:5px 8px;border-radius:4px;font-size:0.71rem;font-weight:600;cursor:pointer;" title="Attach compiled PROS/VEXcode .bin binary for hardware flashing">.bin</button>
+              <button type="button" id="btnModalCompAuton" style="flex:1;background:var(--accent);color:#fff;border:none;padding:5px 8px;border-radius:var(--radius);font-size:0.75rem;font-weight:600;cursor:pointer;" title="Trigger 15s Autonomous mode via Controller">Auton (15s)</button>
+              <button type="button" id="btnModalCompDriver" style="flex:1;background:var(--accent);color:#fff;border:none;padding:5px 8px;border-radius:var(--radius);font-size:0.75rem;font-weight:600;cursor:pointer;" title="Trigger 105s Driver mode via Controller">Driver (105s)</button>
+              <button type="button" id="btnModalAttachBin" style="background:var(--card);color:var(--accent-text);border:1px solid var(--border);padding:5px 8px;border-radius:var(--radius);font-size:0.75rem;font-weight:600;cursor:pointer;" title="Attach compiled PROS/VEXcode .bin binary for hardware flashing">.bin</button>
               <input type="file" id="modalBinFileInput" accept=".bin" style="display:none;" />
             </div>
-            <div id="modalCustomBinStatus" style="font-size:0.68rem;color:#4ade80;margin-top:4px;display:none;"></div>
+            <div id="modalCustomBinStatus" style="font-size:0.75rem;color:var(--green-text);margin-top:4px;display:none;"></div>
             <div id="modalUploadProgressWrap" style="margin-top:6px;display:none;">
-              <div style="font-size:0.70rem;color:#38bdf8;margin-bottom:2px;" id="modalUploadProgressLabel">Uploading... 0%</div>
-              <div class="brain-batt-bar"><div class="brain-batt-fill" id="modalUploadProgressBar" style="width:0%;background:#38bdf8;"></div></div>
+              <div style="font-size:0.75rem;color:var(--accent-text);margin-bottom:2px;" id="modalUploadProgressLabel">Uploading... 0%</div>
+              <div class="brain-batt-bar"><div class="brain-batt-fill" id="modalUploadProgressBar" style="width:0%;background:var(--accent);"></div></div>
             </div>
           </div>
         </div>
@@ -3010,17 +2706,17 @@ void autonomous() {
         <div class="brain-smartports-section">
           <div class="smartports-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
             <div style="display:flex;align-items:center;gap:8px;">
-              <h4 style="margin:0;">Smart Ports &amp; Device Bus (21 Ports)</h4>
-              <span id="modalSmartportsBadge" style="font-size:0.68rem;background:#1e293b;color:#94a3b8;padding:2px 8px;border-radius:999px;font-weight:600;">0 Live Ports</span>
+              <h4 style="margin:0;">Smart ports</h4>
+              <span id="modalSmartportsBadge" style="font-size:0.75rem;background:var(--card);color:var(--muted);padding:2px 8px;border-radius:999px;font-weight:600;">0 Live Ports</span>
             </div>
             <div style="display:flex;gap:4px;flex-wrap:wrap;">
-              <button type="button" id="btnSmartportsSyncCode" class="btn-xs-clean" style="font-size:0.68rem;background:#1e293b;color:#38bdf8;padding:2px 7px;border-radius:4px;border:1px solid #334155;cursor:pointer;" title="Read declared ports from robot-config.cpp">Sync Code</button>
-              <button type="button" id="btnSmartportsClear" class="btn-xs-clean" style="font-size:0.68rem;background:#1e293b;color:#fca5a5;padding:2px 7px;border-radius:4px;border:1px solid #334155;cursor:pointer;" title="Clear smart ports list">Clear</button>
-              <button type="button" id="btnSmartportsAdd" class="btn-xs-clean" style="font-size:0.68rem;background:#1e293b;color:#4ade80;padding:2px 7px;border-radius:4px;border:1px solid #334155;cursor:pointer;" title="Assign device to port">+ Port</button>
+              <button type="button" id="btnSmartportsSyncCode" class="btn-xs-clean" style="font-size:0.75rem;background:var(--card);color:var(--accent-text);padding:2px 7px;border-radius:var(--radius);border:1px solid var(--border);cursor:pointer;" title="Read declared ports from robot-config.cpp">Sync Code</button>
+              <button type="button" id="btnSmartportsClear" class="btn-xs-clean" style="font-size:0.75rem;background:var(--card);color:var(--red-text);padding:2px 7px;border-radius:var(--radius);border:1px solid var(--border);cursor:pointer;" title="Clear smart ports list">Clear</button>
+              <button type="button" id="btnSmartportsAdd" class="btn-xs-clean" style="font-size:0.75rem;background:var(--card);color:var(--green-text);padding:2px 7px;border-radius:var(--radius);border:1px solid var(--border);cursor:pointer;" title="Assign device to port">+ Port</button>
             </div>
           </div>
-          <div id="modalSmartportsNotice" style="margin-top:6px;margin-bottom:8px;font-size:0.72rem;color:#94a3b8;background:rgba(15,23,42,0.6);border:1px solid #1e293b;border-radius:4px;padding:5px 8px;line-height:1.4;">
-            No live telemetry streams detected. Run a PROS/LemLib program with telemetry or click 'Sync Code' to view project declarations.
+          <div id="modalSmartportsNotice" style="margin-top:6px;margin-bottom:8px;font-size:0.72rem;color:var(--muted);background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:5px 8px;line-height:1.4;">
+            No live data. Click Sync Code to list the ports declared in your project.
           </div>
           <div class="smartports-grid" id="modalSmartportsGrid">
             <!-- Dynamically populated from V5BrainSerial -->
@@ -3028,32 +2724,32 @@ void autonomous() {
         </div>
 
         <!-- Hardware Serial CDC Protocol Debug Inspector -->
-        <div class="brain-debug-panel-section" style="margin-top:14px;background:#090d16;border:1px solid #1e293b;border-radius:6px;padding:10px 12px;">
+        <div class="brain-debug-panel-section" style="margin-top:14px;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px;">
-            <div style="font-size:0.78rem;font-weight:700;color:#38bdf8;display:flex;align-items:center;gap:6px;">
-              <span>Web Serial &amp; CDC Telemetry Diagnostics</span>
-              <span id="modalSerialDebugBadge" style="font-size:0.65rem;background:#1e293b;color:#94a3b8;padding:1px 6px;border-radius:4px;">DISCONNECTED</span>
+            <div style="font-size:0.78rem;font-weight:700;color:var(--accent-text);display:flex;align-items:center;gap:6px;">
+              <span>Serial log</span>
+              <span id="modalSerialDebugBadge" style="font-size:0.75rem;background:var(--card);color:var(--muted);padding:1px 6px;border-radius:var(--radius);">DISCONNECTED</span>
             </div>
             <div style="display:flex;gap:4px;flex-wrap:wrap;">
-              <button type="button" id="btnModalScanAllPorts" class="btn-xs-clean" style="font-size:0.68rem;background:#0369a1;color:#fff;padding:2px 7px;border-radius:4px;border:none;cursor:pointer;" title="Scan unfiltered serial ports if VEX filters miss your device">All Ports</button>
-              <button type="button" id="btnModalPingQuery1" class="btn-xs-clean" style="font-size:0.68rem;background:#1e293b;color:#38bdf8;padding:2px 7px;border-radius:4px;border:1px solid #334155;cursor:pointer;" title="Send V5 Protocol Query1 (0x21)">Ping 0x21</button>
-              <button type="button" id="btnForceDisconnect" class="btn-xs-clean" style="font-size:0.68rem;background:rgba(239,68,68,0.2);color:#fca5a5;padding:2px 7px;border-radius:4px;border:1px solid rgba(239,68,68,0.3);cursor:pointer;" title="Disconnect & force reset state to --%">Disconnect (--%)</button>
-              <button type="button" id="btnCopyDebugReport" class="btn-xs-clean" style="font-size:0.68rem;background:#1e293b;color:#38bdf8;padding:2px 7px;border-radius:4px;border:1px solid #334155;cursor:pointer;" title="Copy serial debug report to clipboard">Report</button>
-              <button type="button" id="btnClearSerialDebugLogs" class="btn-xs-clean" style="font-size:0.68rem;background:#1e293b;color:#94a3b8;padding:2px 7px;border-radius:4px;border:1px solid #334155;cursor:pointer;">Clear</button>
+              <button type="button" id="btnModalScanAllPorts" class="btn-xs-clean" style="font-size:0.75rem;background:var(--accent);color:#fff;padding:2px 7px;border-radius:var(--radius);border:none;cursor:pointer;" title="Scan unfiltered serial ports if VEX filters miss your device">All Ports</button>
+              <button type="button" id="btnModalPingQuery1" class="btn-xs-clean" style="font-size:0.75rem;background:var(--card);color:var(--accent-text);padding:2px 7px;border-radius:var(--radius);border:1px solid var(--border);cursor:pointer;" title="Send V5 Protocol Query1 (0x21)">Ping 0x21</button>
+              <button type="button" id="btnForceDisconnect" class="btn-xs-clean" style="font-size:0.75rem;background:var(--red-soft);color:var(--red-text);padding:2px 7px;border-radius:var(--radius);border:1px solid var(--red-line);cursor:pointer;" title="Disconnect & force reset state to --%">Disconnect (--%)</button>
+              <button type="button" id="btnCopyDebugReport" class="btn-xs-clean" style="font-size:0.75rem;background:var(--card);color:var(--accent-text);padding:2px 7px;border-radius:var(--radius);border:1px solid var(--border);cursor:pointer;" title="Copy serial debug report to clipboard">Report</button>
+              <button type="button" id="btnClearSerialDebugLogs" class="btn-xs-clean" style="font-size:0.75rem;background:var(--card);color:var(--muted);padding:2px 7px;border-radius:var(--radius);border:1px solid var(--border);cursor:pointer;">Clear</button>
             </div>
           </div>
-          <div style="display:grid;grid-template-columns:repeat(4, 1fr);gap:6px;margin-bottom:8px;font-size:0.72rem;background:#0f172a;padding:6px 8px;border-radius:4px;border:1px solid #1e293b;">
-            <div><span style="color:#64748b;">Serial API:</span> <strong id="debugApiStatus" style="color:#22c55e;">Available</strong></div>
-            <div><span style="color:#64748b;">Port State:</span> <strong id="debugPortState" style="color:#f59e0b;">Unplugged</strong></div>
-            <div><span style="color:#64748b;">Raw Battery:</span> <strong id="debugRawBattMv" style="color:#38bdf8;">0 mV (--%)</strong></div>
-            <div><span style="color:#64748b;">CDC Protocol:</span> <strong id="debugCdcState" style="color:#64748b;">Idle</strong></div>
+          <div style="display:grid;grid-template-columns:repeat(4, 1fr);gap:6px;margin-bottom:8px;font-size:0.72rem;background:var(--panel);padding:6px 8px;border-radius:var(--radius);border:1px solid var(--border);">
+            <div><span style="color:var(--muted);">Serial API:</span> <strong id="debugApiStatus" style="color:var(--green-text);">Available</strong></div>
+            <div><span style="color:var(--muted);">Port State:</span> <strong id="debugPortState" style="color:var(--amber-text);">Unplugged</strong></div>
+            <div><span style="color:var(--muted);">Raw Battery:</span> <strong id="debugRawBattMv" style="color:var(--accent-text);">0 mV (--%)</strong></div>
+            <div><span style="color:var(--muted);">CDC Protocol:</span> <strong id="debugCdcState" style="color:var(--muted);">Idle</strong></div>
           </div>
-          <div id="modalSerialDebugConsole" style="height:80px;background:#020617;color:#a5f3fc;font-family:monospace;font-size:0.68rem;padding:6px;border-radius:4px;overflow-y:auto;border:1px solid #1e293b;white-space:pre-wrap;">[INIT] V5 Serial Driver initialized. Bot status: Unplugged / Disconnected (--%).</div>
+          <div id="modalSerialDebugConsole" style="height:80px;background:var(--card-inner);color:var(--accent-text);font-family:var(--font-mono);font-size:0.75rem;padding:6px;border-radius:var(--radius);overflow-y:auto;border:1px solid var(--border);white-space:pre-wrap;">Not connected.</div>
         </div>
       </div>
 
       <div class="modal-footer" style="display:flex;justify-content:space-between;align-items:center;">
-        <span style="font-size:0.75rem;color:#64748b;">Supports Web Serial API on Chrome, Edge, Opera, and VEX CDC adapters.</span>
+        <span style="font-size:0.75rem;color:var(--muted);">Works in Chrome, Edge and Opera.</span>
         <button type="button" id="btnBrainModalDone" class="primary">Done</button>
       </div>
     </div>
@@ -3068,23 +2764,23 @@ void autonomous() {
       <div class="modal-header">
         <div style="display:flex;align-items:center;gap:8px;">
           <div>
-            <h3 style="margin:0;font-size:1.05rem;color:#f8fafc;">Merge Autonomous Routines into src/autons.cpp</h3>
-            <p style="margin:0;font-size:0.75rem;color:#94a3b8;">Review code changes before updating your active PROS LemLib project workspace</p>
+            <h3 style="margin:0;font-size:1.05rem;color:var(--text-heading);">Update src/autons.cpp</h3>
+            <p style="margin:0;font-size:0.75rem;color:var(--muted);">Compare the planner’s code with what is in the file</p>
           </div>
         </div>
-        <button type="button" id="btnMergeModalClose" class="modal-close" title="Close">✕</button>
+        <button type="button" id="btnMergeModalClose" class="modal-close" title="Close">&times;</button>
       </div>
 
       <div class="modal-body" style="padding:14px 18px;">
         <div class="merge-summary-banner" id="mergeSummaryBanner">
-          <span class="merge-badge-info">DIFF DETECTED</span>
+          <span class="merge-badge-info">Changed</span>
           <span id="mergeSummaryText">Visual flowchart blocks have generated updated code for <strong>src/autons.cpp</strong>.</span>
         </div>
 
         <!-- Side-by-Side Diff Preview -->
         <div class="merge-diff-grid">
           <div class="merge-diff-col">
-            <div class="merge-col-header" style="color:#38bdf8;">
+            <div class="merge-col-header" style="color:var(--accent-text);">
               <span>Flowchart Input (New Code)</span>
               <span class="merge-tag-badge" id="mergeNewRoutinesBadge">1 Routine</span>
             </div>
@@ -3092,7 +2788,7 @@ void autonomous() {
           </div>
 
           <div class="merge-diff-col">
-            <div class="merge-col-header" style="color:#cbd5e1;">
+            <div class="merge-col-header" style="color:var(--text);">
               <span>Current Workspace (src/autons.cpp)</span>
               <span class="merge-tag-badge" id="mergeExistingRoutinesBadge">Active File</span>
             </div>
@@ -3101,20 +2797,20 @@ void autonomous() {
         </div>
 
         <div style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;">
-          <label style="font-size:0.75rem;color:#94a3b8;display:flex;align-items:center;gap:6px;cursor:pointer;">
+          <label style="font-size:0.75rem;color:var(--muted);display:flex;align-items:center;gap:6px;cursor:pointer;">
             <input type="checkbox" id="chkMergeRememberSession" />
             Remember choice for this session (Auto-merge without asking again)
           </label>
-          <span style="font-size:0.72rem;color:#64748b;">All updates are synchronized to LocalStorage and Cloud</span>
+          <span style="font-size:0.72rem;color:var(--muted);">All updates are synchronized to LocalStorage and Cloud</span>
         </div>
       </div>
 
-      <div class="modal-footer" style="display:flex;justify-content:space-between;align-items:center;background:#09111e;padding:12px 18px;border-top:1px solid #1e293b;flex-wrap:wrap;gap:8px;">
+      <div class="modal-footer" style="display:flex;justify-content:space-between;align-items:center;background:var(--panel);padding:12px 18px;border-top:1px solid var(--border);flex-wrap:wrap;gap:8px;">
         <div style="display:flex;align-items:center;gap:8px;">
-          <button type="button" id="btnMergeKeep" class="btn-subtle" style="font-size:0.8rem;background:#1e293b;color:#38bdf8;border:1px solid #3b82f6;">
-            Keep &amp; Use Raw C++ (Load into Planner)
+          <button type="button" id="btnMergeKeep" class="btn-subtle" style="font-size:0.8rem;background:var(--card);color:var(--accent-text);border:1px solid var(--accent);">
+            Keep the file and load it
           </button>
-          <button type="button" id="btnMergeViewHistory" class="btn-subtle" style="font-size:0.8rem;background:#1e293b;color:#38bdf8;border:1px solid #334155;">
+          <button type="button" id="btnMergeViewHistory" class="btn-subtle" style="font-size:0.8rem;background:var(--card);color:var(--accent-text);border:1px solid var(--border);">
             View Version History
           </button>
         </div>
@@ -3123,7 +2819,7 @@ void autonomous() {
             + Append as New Routine
           </button>
           <button type="button" id="btnMergeOverwrite" class="primary" style="font-size:0.8rem;padding:7px 16px;">
-            Merge &amp; Overwrite autons.cpp
+            Overwrite autons.cpp
           </button>
         </div>
       </div>
@@ -3138,15 +2834,15 @@ void autonomous() {
       <div class="modal-header">
         <div style="display:flex;align-items:center;gap:10px;">
           <div>
-            <h3 style="margin:0;font-size:1.05rem;color:#f8fafc;">File Version History &amp; Backups</h3>
-            <p style="margin:0;font-size:0.75rem;color:#94a3b8;">Preserves raw C++ code from being overwritten by visual blocks. 1-click restore anytime.</p>
+            <h3 style="margin:0;font-size:1.05rem;color:var(--text-heading);">Version history</h3>
+            <p style="margin:0;font-size:0.75rem;color:var(--muted);">Earlier versions of this file. Restoring one saves the current version first.</p>
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:8px;">
           <select id="versionFileSelect" class="version-file-select" title="Select project file to view version history">
             <option value="src/autons.cpp" selected>src/autons.cpp (Autonomous Routines)</option>
           </select>
-          <button type="button" id="btnVersionModalClose" class="modal-close" title="Close">✕</button>
+          <button type="button" id="btnVersionModalClose" class="modal-close" title="Close">&times;</button>
         </div>
       </div>
 
@@ -3158,7 +2854,7 @@ void autonomous() {
             <span class="version-stats-pill" id="versionStatsPill">0 versions saved</span>
           </div>
           <div class="version-toolbar-right">
-            <input type="text" id="inputNewCheckpointLabel" placeholder="Checkpoint name (e.g., Working Autonomous Tuning)..." class="version-name-input" />
+            <input type="text" id="inputNewCheckpointLabel" placeholder="Checkpoint name" class="version-name-input" />
             <button type="button" id="btnCreateCheckpoint" class="btn-create-checkpoint" title="Create a manual snapshot of current file code">+ Save Version</button>
           </div>
         </div>
@@ -3204,15 +2900,15 @@ void autonomous() {
 
             <!-- Code or Diff Container -->
             <div class="version-code-wrap">
-              <pre class="version-code-view" id="versionCodeView">// Select a version from the left panel to inspect</pre>
+              <pre class="version-code-view" id="versionCodeView">// Select a version to view it</pre>
             </div>
           </div>
         </div>
       </div>
 
-      <div class="modal-footer" style="display:flex;justify-content:space-between;align-items:center;background:#09111e;padding:12px 18px;border-top:1px solid #1e293b;">
-        <span style="font-size:0.75rem;color:#64748b;">
-          Tip: You can restore any previous version of your C++ code at any time without losing any work.
+      <div class="modal-footer" style="display:flex;justify-content:space-between;align-items:center;background:var(--panel);padding:12px 18px;border-top:1px solid var(--border);">
+        <span style="font-size:0.75rem;color:var(--muted);">
+
         </span>
         <button type="button" id="btnVersionModalDone" class="btn-subtle" style="padding:7px 16px;font-size:0.8rem;">
           Close
@@ -3226,13 +2922,13 @@ void autonomous() {
     <div class="modal-card scoring-modal-card">
       <div class="scoring-modal-header">
         <div class="scoring-modal-title-wrap">
-          <span class="scoring-badge">VRC Override (2026-27) · Game Engine &amp; Dynamic Tracking</span>
+          <span class="scoring-badge">Override 2026-27</span>
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-            <h2 id="scoringModalTitle" style="margin:0;">Override Scoring Engine</h2>
-            <button type="button" class="btn-xs-clean" id="btnLaunchCommentGuideFromModal" style="background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.35);color:#38bdf8;font-size:0.75rem;padding:3px 10px;border-radius: 4px;cursor:pointer;">Comment Syntax</button>
+            <h2 id="scoringModalTitle" style="margin:0;">Scoring</h2>
+            <button type="button" class="btn-xs-clean" id="btnLaunchCommentGuideFromModal" style="background:var(--accent-soft);border:1px solid var(--accent-line);color:var(--accent-text);font-size:0.75rem;padding:3px 10px;border-radius: var(--radius);cursor:pointer;">Comment Syntax</button>
           </div>
         </div>
-        <button type="button" id="scoringModalClose" class="modal-close-btn" title="Close (Esc)">✕</button>
+        <button type="button" id="scoringModalClose" class="modal-close-btn" title="Close (Esc)">&times;</button>
       </div>
 
       <div class="scoring-modal-body">
@@ -3246,7 +2942,7 @@ void autonomous() {
             <label class="collision-toggle-switch">
               <input type="checkbox" id="chkScoringMaster" checked />
               <span class="collision-slider"></span>
-              <span class="collision-toggle-text"><strong>Enable Override Dynamic Tracker</strong></span>
+              <span class="collision-toggle-text"><strong>Track score</strong></span>
             </label>
             <div class="scoring-status-pill active" id="scoringModalStatusPill">
               Active &amp; Tracking
@@ -3274,7 +2970,7 @@ void autonomous() {
         <!-- Real-Time Scoreboard Strip -->
         <div class="scoring-live-scoreboard">
           <div class="score-hero-box">
-            <span class="score-hero-label">Projected Autonomous Score</span>
+            <span class="score-hero-label">Score</span>
             <div class="score-hero-val" id="scoreModalTotalPoints">0 <span class="score-unit">pts</span></div>
             <span class="score-awp-badge" id="scoreModalAwpBadge">Toggles Owned: 0/4 · Pins Stacked: 0</span>
           </div>
@@ -3338,15 +3034,15 @@ void autonomous() {
     <div class="modal-card collision-modal-card">
       <div class="collision-modal-header">
         <div class="collision-modal-title-wrap">
-          <span class="collision-badge">VEX High Stakes Field Collision Engine</span>
-          <h2 id="collisionModalTitle">Map &amp; Robot Collision Detection</h2>
+          <span class="collision-badge">Override 2026-27</span>
+          <h2 id="collisionModalTitle">Collisions</h2>
         </div>
-        <button type="button" id="collisionModalClose" class="modal-close-btn" title="Close (Esc)">✕</button>
+        <button type="button" id="collisionModalClose" class="modal-close-btn" title="Close (Esc)">&times;</button>
       </div>
 
       <div class="collision-modal-body">
         <p class="collision-modal-desc">
-          Evaluates real-time geometric collisions between your robot's chassis and the official VEX High Stakes field map, including <strong>perimeter walls</strong>, <strong>wall match loaders</strong>, <strong>mobile goals</strong>, and the <strong>center ladder</strong>.
+          Evaluates real-time geometric collisions between your robot's chassis and the Override field map, including <strong>perimeter walls</strong>, <strong>wall match loaders</strong>, <strong>mobile goals</strong>, and the <strong>center ladder</strong>.
         </p>
 
         <!-- Top Master Controls -->
@@ -3355,10 +3051,10 @@ void autonomous() {
             <label class="collision-toggle-switch">
               <input type="checkbox" id="chkCollisionMaster" checked />
               <span class="collision-slider"></span>
-              <span class="collision-toggle-text"><strong>Enable Collision Detection</strong> (Real-time &amp; Trajectory)</span>
+              <span class="collision-toggle-text"><strong>Check for collisions</strong> (Real-time &amp; Trajectory)</span>
             </label>
             <div class="collision-status-pill clean" id="collisionModalStatusPill">
-              Clean: No Collisions Detected
+              No collisions
             </div>
           </div>
 
@@ -3381,21 +3077,21 @@ void autonomous() {
             </label>
             <label class="collision-sub-toggle">
               <input type="checkbox" id="chkCollisionOverlays" checked />
-              <span>Highlight Obstacles &amp; Hit Zones on Field</span>
+              <span>Show obstacles on the field</span>
             </label>
             <label class="collision-sub-toggle">
               <input type="checkbox" id="chkCollisionStopSim" />
-              <span>Auto-Pause Simulation on Impact</span>
+              <span>Pause the simulation on impact</span>
             </label>
           </div>
 
           <div class="collision-buffer-row">
             <div class="collision-buffer-label">
-              <span>Safety Clearance Cushion:</span>
+              <span>Clearance</span>
               <strong id="collisionBufferVal">0.0" (Exact Chassis Bounding Box)</strong>
             </div>
             <input type="range" id="rngCollisionBuffer" min="0" max="3" step="0.25" value="0" class="collision-slider-input" />
-            <span class="collision-buffer-hint">Adds extra clearance margin around your robot bumpers to prevent scraping.</span>
+            <span class="collision-buffer-hint">Extra space kept around the robot.</span>
           </div>
         </div>
 
@@ -3403,10 +3099,10 @@ void autonomous() {
         <div class="collision-diag-panel">
           <div class="collision-diag-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
             <div style="display:flex; align-items:center; gap:10px;">
-              <h3 style="margin:0;">Path Trajectory Collision Report</h3>
+              <h3 style="margin:0;">Along this path</h3>
               <span class="collision-diag-count" id="collisionReportCount">0 collisions</span>
             </div>
-            <button type="button" id="btnExportCollisionPdf" class="btn-subtle" style="background:#1e293b; border:1px solid #38bdf8; color:#38bdf8; padding:6px 14px; border-radius: 4px; cursor:pointer; font-size:0.82rem; font-weight:600; display:inline-flex; align-items:center; gap:6px;" title="Generate downloadable PDF safety report">
+            <button type="button" id="btnExportCollisionPdf" class="btn-subtle" style="background:var(--card); border:1px solid var(--accent); color:var(--accent-text); padding:6px 14px; border-radius: var(--radius); cursor:pointer; font-size:0.82rem; font-weight:600; display:inline-flex; align-items:center; gap:6px;" title="Generate downloadable PDF safety report">
               Download PDF Report
             </button>
           </div>
@@ -3424,7 +3120,7 @@ void autonomous() {
                 </tr>
               </thead>
               <tbody id="collisionDiagTbody">
-                <tr><td colspan="7" class="collision-empty-row">Path is 100% collision-free. Robot clears all walls, loaders, and goals.</td></tr>
+                <tr><td colspan="7" class="collision-empty-row">No collisions along this path.</td></tr>
               </tbody>
             </table>
           </div>
@@ -3434,7 +3130,7 @@ void autonomous() {
         <div class="collision-obstacles-panel">
           <div class="collision-obstacles-header">
             <h3>Field Obstacles Reference &amp; Mute/Clamp Toggles</h3>
-            <span style="font-size:0.75rem;color:#94a3b8;">Click "Clamped" on a mobile goal if your robot is carrying it to ignore self-collisions.</span>
+            <span style="font-size:0.75rem;color:var(--muted);">Click "Clamped" on a mobile goal if your robot is carrying it to ignore self-collisions.</span>
           </div>
           <div class="collision-obstacles-grid" id="collisionObstaclesGrid">
             <!-- Dynamically populated -->
@@ -3443,41 +3139,41 @@ void autonomous() {
       </div>
 
       <div class="collision-modal-footer">
-        <span style="font-size:0.75rem;color:#94a3b8;">
-          Tip: You can drag any waypoint or start pose directly on the field canvas to see real-time collision feedback.
+        <span style="font-size:0.75rem;color:var(--muted);">
+          Drag a waypoint on the field to recheck.
         </span>
         <button type="button" id="collisionModalDoneBtn" class="primary">Done</button>
       </div>
     </div>
   </div>
 
-  <!-- Autonomous Match Replay & Log Analysis Modal -->
+  <!-- Match replay Modal -->
   <div id="matchReplayModal" class="modal" hidden>
     <div class="modal-card replay-modal-card">
       <div class="replay-modal-header">
         <div class="replay-title-wrap">
-          <span class="replay-badge">VEX LemLib Kinematics</span>
+          <span class="replay-badge">Replay</span>
           <div>
             <h2 style="margin:0;font-size:1.15rem;color:var(--text-heading);display:flex;align-items:center;gap:8px;">
-              <span>Autonomous Match Replay &amp; Analysis</span>
+              <span>Match replay</span>
             </h2>
-            <p style="margin:2px 0 0;font-size:0.75rem;color:var(--muted);">Compare planned trajectories with actual V5 Brain odometry logs, inspect deviation heatmaps, and troubleshoot error hotspots.</p>
+            <p style="margin:2px 0 0;font-size:0.75rem;color:var(--muted);">Compare a logged run with the planned path.</p>
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:6px;">
-          <button type="button" class="btn-xs-clean" id="btnReplayLoadSample" style="background:#0284c7;color:#fff;font-size:0.72rem;padding:5px 10px;border-radius: 4px;font-weight:700;cursor:pointer;">Load Sample Log</button>
-          <button type="button" class="btn-xs-clean" id="btnReplayImportFile" style="background:#1e293b;border:1px solid #334155;color:#e2e8f0;font-size:0.72rem;padding:5px 10px;border-radius: 4px;font-weight:600;cursor:pointer;">Import CSV/Log</button>
+          <button type="button" class="btn-xs-clean" id="btnReplayLoadSample" style="background:var(--accent);color:#fff;font-size:0.72rem;padding:5px 10px;border-radius: var(--radius);font-weight:700;cursor:pointer;">Load Sample Log</button>
+          <button type="button" class="btn-xs-clean" id="btnReplayImportFile" style="background:var(--card);border:1px solid var(--border);color:var(--text);font-size:0.72rem;padding:5px 10px;border-radius: var(--radius);font-weight:600;cursor:pointer;">Import CSV/Log</button>
           <input type="file" id="replayFileInput" accept=".csv,.txt,.log,.json" style="display:none;" />
-          <button type="button" class="btn-xs-clean" id="btnReplayFromBrain" style="background:#f59e0b;color:#0b0f14;font-size:0.72rem;padding:5px 10px;border-radius: 4px;font-weight:800;cursor:pointer;">From V5 Brain</button>
-          <button type="button" id="matchReplayModalClose" class="modal-close-btn" title="Close (Esc)">✕</button>
+          <button type="button" class="btn-xs-clean" id="btnReplayFromBrain" style="background:var(--amber);color:#fff;font-size:0.72rem;padding:5px 10px;border-radius: var(--radius);font-weight:700;cursor:pointer;">From V5 Brain</button>
+          <button type="button" id="matchReplayModalClose" class="modal-close-btn" title="Close (Esc)">&times;</button>
         </div>
       </div>
 
       <div class="replay-modal-body">
         <!-- Preset Scenario Quick Switcher -->
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:var(--card-inner);padding:8px 12px;border-radius: 8px;border:1px solid var(--border);">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:var(--card-inner);padding:8px 12px;border-radius: var(--radius);border:1px solid var(--border);">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <span style="font-size:0.74rem;color:var(--muted);font-weight:700;">Simulate Match Scenario:</span>
+            <span style="font-size:0.74rem;color:var(--muted);font-weight:700;">Sample runs</span>
             <div class="replay-quick-actions" id="replayScenariosGroup">
               <button type="button" class="replay-quick-btn active" data-scenario="slip">Rapid Accel Wheel Slip</button>
               <button type="button" class="replay-quick-btn" data-scenario="collision">Goal Collision Impact</button>
@@ -3486,7 +3182,7 @@ void autonomous() {
             </div>
           </div>
           <div style="display:flex;align-items:center;gap:8px;">
-            <span id="replayLogStatusBadge" style="font-size:0.7rem;color:#4ade80;background:rgba(34,197,94,0.15);padding:2px 8px;border-radius: 8px;border:1px solid rgba(34,197,94,0.3);">● 301 Telemetry Samples Loaded</span>
+            <span id="replayLogStatusBadge" style="font-size:0.75rem;color:var(--green-text);background:var(--green-soft);padding:2px 8px;border-radius: var(--radius);border:1px solid var(--green-line);">● 301 Telemetry Samples Loaded</span>
           </div>
         </div>
 
@@ -3502,33 +3198,33 @@ void autonomous() {
             <!-- Legend Bar -->
             <div class="replay-legend-bar">
               <div class="replay-legend-item">
-                <span class="replay-legend-line" style="background:#38bdf8;border:1px dashed #fff;"></span>
+                <span class="replay-legend-line" style="background:var(--accent);border:1px dashed var(--border);"></span>
                 <span>Planned Trajectory</span>
               </div>
               <div class="replay-legend-item">
-                <span class="replay-legend-line" style="background:#22c55e;"></span>
+                <span class="replay-legend-line" style="background:var(--green);"></span>
                 <span>Actual Log (Deviation Heatmap)</span>
               </div>
               <div class="replay-legend-item">
-                <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#ef4444;"></span>
+                <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);"></span>
                 <span>Max Drift Point</span>
               </div>
             </div>
 
             <!-- Playback Controls Strip -->
             <div class="replay-controls-bar">
-              <button type="button" id="btnReplayPlayPause" class="btn-xs-clean" style="background:#0284c7;color:#fff;border-radius: 4px;padding:6px 12px;font-size:0.78rem;font-weight:700;cursor:pointer;">▶ Play Replay</button>
-              <button type="button" id="btnReplayReset" class="btn-xs-clean" style="background:#1e293b;border:1px solid #334155;color:#cbd5e1;border-radius: 4px;padding:6px 10px;font-size:0.75rem;cursor:pointer;">↺ Reset</button>
-              
+              <button type="button" id="btnReplayPlayPause" class="btn-xs-clean" style="background:var(--accent);color:#fff;border-radius: var(--radius);padding:6px 12px;font-size:0.78rem;font-weight:700;cursor:pointer;">Play Replay</button>
+              <button type="button" id="btnReplayReset" class="btn-xs-clean" style="background:var(--card);border:1px solid var(--border);color:var(--text);border-radius: var(--radius);padding:6px 10px;font-size:0.75rem;cursor:pointer;">↺ Reset</button>
+
               <div class="replay-scrubber-wrap">
-                <input type="range" id="replayScrubber" min="0" max="15000" step="50" value="0" style="width:100%;accent-color:#f59e0b;" />
-                <span id="replayTimeDisplay" style="font-family:ui-monospace, monospace;font-size:0.8rem;color:var(--text-heading);font-weight:700;white-space:nowrap;">0.00s / 15.00s</span>
+                <input type="range" id="replayScrubber" min="0" max="15000" step="50" value="0" style="width:100%;accent-color:var(--amber);" />
+                <span id="replayTimeDisplay" style="font-family:var(--font-mono);font-size:0.8rem;color:var(--text-heading);font-weight:700;white-space:nowrap;">0.00s / 15.00s</span>
               </div>
 
               <div style="display:flex;align-items:center;gap:4px;">
-                <button type="button" class="btn-xs-clean replay-speed-btn" data-speed="0.5" style="background:#1e293b;color:#94a3b8;font-size:0.68rem;padding:3px 6px;border-radius: 4px;cursor:pointer;">0.5×</button>
-                <button type="button" class="btn-xs-clean replay-speed-btn active" data-speed="1.0" style="background:#0284c7;color:#fff;font-size:0.68rem;padding:3px 6px;border-radius: 4px;font-weight:700;cursor:pointer;">1.0×</button>
-                <button type="button" class="btn-xs-clean replay-speed-btn" data-speed="2.0" style="background:#1e293b;color:#94a3b8;font-size:0.68rem;padding:3px 6px;border-radius: 4px;cursor:pointer;">2.0×</button>
+                <button type="button" class="btn-xs-clean replay-speed-btn" data-speed="0.5" style="background:var(--card);color:var(--muted);font-size:0.75rem;padding:3px 6px;border-radius: var(--radius);cursor:pointer;">0.5×</button>
+                <button type="button" class="btn-xs-clean replay-speed-btn active" data-speed="1.0" style="background:var(--accent);color:#fff;font-size:0.75rem;padding:3px 6px;border-radius: var(--radius);font-weight:700;cursor:pointer;">1.0×</button>
+                <button type="button" class="btn-xs-clean replay-speed-btn" data-speed="2.0" style="background:var(--card);color:var(--muted);font-size:0.75rem;padding:3px 6px;border-radius: var(--radius);cursor:pointer;">2.0×</button>
               </div>
             </div>
           </div>
@@ -3563,9 +3259,9 @@ void autonomous() {
             <div class="replay-diagnostics-card">
               <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);padding-bottom:6px;">
                 <div style="display:flex;align-items:center;gap:6px;">
-                  <strong style="font-size:0.85rem;color:var(--text-heading);">"Why Did We Fail?" Root-Cause Diagnostics</strong>
+                  <strong style="font-size:0.85rem;color:var(--text-heading);">What went wrong</strong>
                 </div>
-                <span style="font-size:0.68rem;color:var(--muted);">Click any step to scrub</span>
+                <span style="font-size:0.75rem;color:var(--muted);">Click any step to scrub</span>
               </div>
 
               <!-- List of diagnosed action blocks -->
@@ -3575,11 +3271,11 @@ void autonomous() {
             </div>
 
             <!-- Export / Save Report Strip -->
-            <div style="display:flex;align-items:center;justify-content:space-between;background:var(--card-inner);padding:8px 12px;border-radius: 8px;border:1px solid var(--border);">
+            <div style="display:flex;align-items:center;justify-content:space-between;background:var(--card-inner);padding:8px 12px;border-radius: var(--radius);border:1px solid var(--border);">
               <span style="font-size:0.72rem;color:var(--muted);">Share analysis with teammates:</span>
               <div style="display:flex;gap:6px;">
-                <button type="button" id="btnExportReplayReport" class="btn-xs-clean" style="background:#059669;color:#fff;border-radius: 4px;padding:5px 10px;font-size:0.72rem;font-weight:700;cursor:pointer;">Copy Summary Report</button>
-                <button type="button" id="btnDownloadReplayJson" class="btn-xs-clean" style="background:#1e293b;border:1px solid #334155;color:#e2e8f0;border-radius: 4px;padding:5px 10px;font-size:0.72rem;cursor:pointer;">Download JSON</button>
+                <button type="button" id="btnExportReplayReport" class="btn-xs-clean" style="background:var(--green);color:#fff;border-radius: var(--radius);padding:5px 10px;font-size:0.72rem;font-weight:700;cursor:pointer;">Copy Summary Report</button>
+                <button type="button" id="btnDownloadReplayJson" class="btn-xs-clean" style="background:var(--card);border:1px solid var(--border);color:var(--text);border-radius: var(--radius);padding:5px 10px;font-size:0.72rem;cursor:pointer;">Download JSON</button>
               </div>
             </div>
           </div>
@@ -3588,24 +3284,24 @@ void autonomous() {
     </div>
   </div>
 
-  <script src="version.js?v=20261113.k1"></script>
+  <script src="version.js?v=20261222.k1"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script src="firebase-config.js?v=20261113.k1"></script>
+  <script src="firebase-config.js?v=20261222.k1"></script>
   <script src="analytics-tracker.js"></script>
-  <script src="google-drive-sync.js?v=20261113.k1"></script>
-  <script src="session-guard.js?v=20261113.k1"></script>
-  <script src="theme.js?v=20261113.k1"></script>
-  <script src="v5-brain-serial.js?v=20261113.k1"></script>
-  <script src="project-manager.js?v=20261113.k1"></script>
-  <script src="cpp-parser.js?v=20261113.k1"></script>
-  <script src="scoring-engine.js?v=20261113.k1"></script>
-  <script src="match-analysis-engine.js?v=20261113.k1"></script>
-  <script src="app.js?v=20261113.k1"></script>
-  <script src="tutorial.js?v=20261113.k1"></script>
+  <script src="google-drive-sync.js?v=20261222.k1"></script>
+  <script src="session-guard.js?v=20261222.k1"></script>
+  <script src="theme.js?v=20261222.k1"></script>
+  <script src="v5-brain-serial.js?v=20261222.k1"></script>
+  <script src="project-manager.js?v=20261222.k1"></script>
+  <script src="cpp-parser.js?v=20261222.k1"></script>
+  <script src="scoring-engine.js?v=20261222.k1"></script>
+  <script src="match-analysis-engine.js?v=20261222.k1"></script>
+  <script src="app.js?v=20261222.k1"></script>
+  <script src="tutorial.js?v=20261222.k1"></script>
   <script>
     (function () {
       if (window.history && window.history.replaceState && window.location.search.includes("reload=")) {
@@ -3655,79 +3351,13 @@ void autonomous() {
         };
       }
 
-      function fetchJsonp(url) {
-        return new Promise((resolve, reject) => {
-          const callbackName = 'jsonp_cb_' + Math.random().toString(36).substring(2, 9);
-          const script = document.createElement('script');
-          const separator = url.includes('?') ? '&' : '?';
-          script.src = url + separator + 'callback=' + callbackName;
-          
-          const timer = setTimeout(() => {
-            cleanup();
-            reject(new Error('JSONP timeout'));
-          }, 10000);
-
-          window[callbackName] = (data) => {
-            cleanup();
-            resolve(data);
-          };
-
-          script.onerror = () => {
-            cleanup();
-            reject(new Error('JSONP load error'));
-          };
-
-          function cleanup() {
-            clearTimeout(timer);
-            if (script.parentNode) script.parentNode.removeChild(script);
-            delete window[callbackName];
-          }
-
-          document.head.appendChild(script);
-        });
+      // Count this visit once per page load.
+      let clientId = localStorage.getItem('vex_client_id');
+      if (!clientId) {
+        clientId = 'user_' + Math.random().toString(36).substring(2, 10) + '_' + Date.now().toString(36);
+        localStorage.setItem('vex_client_id', clientId);
       }
-
-      // Fetch and update global visitor count badge
-      async function updateGlobalVisitorBadge() {
-        const SHEET_URL = 'https://script.google.com/macros/s/AKfycby3PFK7T7E29mYRW5in0iHebY9UrfLJU8ZTq83boI4pxCsbKIG3vrg6Hz6HxBKaKtQoGw/exec';
-        let clientId = localStorage.getItem('vex_client_id');
-        if (!clientId) {
-          clientId = 'user_' + Math.random().toString(36).substring(2, 10) + '_' + Date.now().toString(36);
-          localStorage.setItem('vex_client_id', clientId);
-        }
-        try {
-          // Track hit on load with unique client ID via image beacon
-          const img = new Image();
-          img.src = SHEET_URL + '?action=track&page=home&clientId=' + clientId + '&ua=' + encodeURIComponent(navigator.userAgent);
-          
-          const data = await fetchJsonp(SHEET_URL);
-          const badge = document.getElementById('globalVisitorBadge');
-          if (badge && data && data.totalViews !== undefined) {
-            badge.textContent = data.totalViews.toLocaleString();
-          }
-        } catch (err) {
-          try {
-            var statsUrl = window.getApiUrl ? window.getApiUrl('/api/stats') : '/api/stats';
-            if (statsUrl) {
-              var res = await fetch(statsUrl);
-              if (!res.ok) throw new Error();
-              var data = await res.json();
-              const badge = document.getElementById('globalVisitorBadge');
-              if (badge && data && data.totalViews !== undefined) {
-                badge.textContent = data.totalViews.toLocaleString();
-              }
-            } else {
-              throw new Error('Static host - fallback to local counter');
-            }
-          } catch (e) {
-            var localViews = localStorage.getItem('vex_total_views') || '128';
-            const badge = document.getElementById('globalVisitorBadge');
-            if (badge) badge.textContent = localViews;
-          }
-        }
-      }
-      updateGlobalVisitorBadge();
-      setInterval(updateGlobalVisitorBadge, 15000);
+      new Image().src = 'https://script.google.com/macros/s/AKfycby3PFK7T7E29mYRW5in0iHebY9UrfLJU8ZTq83boI4pxCsbKIG3vrg6Hz6HxBKaKtQoGw/exec?action=track&page=home&clientId=' + clientId + '&ua=' + encodeURIComponent(navigator.userAgent);
     })();
   </script>
 
@@ -3737,33 +3367,33 @@ void autonomous() {
       <div class="collision-modal-header">
         <div style="display:flex;align-items:center;gap:10px;">
           <div>
-            <h2 style="margin:0;font-size:1.25rem;color:#f8fafc;">LemLib Velocity &amp; Sharp Turn Analyzer</h2>
-            <p style="margin:2px 0 0 0;font-size:0.78rem;color:#94a3b8;">Detects sharp angle transitions where LemLib chassis must brake to 0 in/s and suggests velocity-preserving curvature or early exit chaining.</p>
+            <h2 style="margin:0;font-size:1.25rem;color:var(--text-heading);">Sharp turns</h2>
+            <p style="margin:2px 0 0 0;font-size:0.78rem;color:var(--muted);">Corners where the robot has to stop, and ways to keep it moving.</p>
           </div>
         </div>
-        <button type="button" class="collision-modal-close" id="btnSharpTurnModalClose">✕</button>
+        <button type="button" class="collision-modal-close" id="btnSharpTurnModalClose">&times;</button>
       </div>
 
       <div class="collision-modal-body" style="padding:16px;">
         <!-- Summary Callout -->
-        <div style="display:flex;align-items:center;justify-content:space-between;background:rgba(15,23,42,0.8);border:1px solid #334155;border-radius: 8px;padding:12px;margin-bottom:16px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;background:var(--panel);border:1px solid var(--border);border-radius: var(--radius);padding:12px;margin-bottom:16px;">
           <div style="display:flex;align-items:center;gap:12px;">
             <div style="font-size:1.2rem;font-family:var(--font-mono);color:var(--accent);" id="sharpTurnModalIcon">[OK]</div>
             <div>
-              <strong style="font-size:1.05rem;color:#f8fafc;" id="sharpTurnModalTitle">0 Sharp Turns Detected</strong>
-              <div style="font-size:0.78rem;color:#cbd5e1;margin-top:2px;" id="sharpTurnModalSub">All waypoint transitions maintain smooth continuous velocity.</div>
+              <strong style="font-size:1.05rem;color:var(--text-heading);" id="sharpTurnModalTitle">0 Sharp Turns Detected</strong>
+              <div style="font-size:0.78rem;color:var(--text);margin-top:2px;" id="sharpTurnModalSub">All waypoint transitions maintain smooth continuous velocity.</div>
             </div>
           </div>
-          <button type="button" id="btnFixAllSharpTurnsModal" class="primary" style="background:#f59e0b;color:#0f172a;border:none;padding:8px 16px;border-radius: 4px;font-weight:700;font-size:0.82rem;cursor:pointer;display:none;">
-            Auto-Fix All Sharp Turns
+          <button type="button" id="btnFixAllSharpTurnsModal" class="primary" style="background:var(--amber);color:#fff;border:none;padding:8px 16px;border-radius: var(--radius);font-weight:700;font-size:0.82rem;cursor:pointer;display:none;">
+            Fix all
           </button>
         </div>
 
         <!-- Transitions List Table -->
-        <div style="background:#090d16;border:1px solid #1e293b;border-radius: 8px;overflow:hidden;">
+        <div style="background:var(--panel);border:1px solid var(--border);border-radius: var(--radius);overflow:hidden;">
           <table style="width:100%;border-collapse:collapse;font-size:0.8rem;text-align:left;">
             <thead>
-              <tr style="background:#0f172a;color:#94a3b8;border-bottom:1px solid #1e293b;">
+              <tr style="background:var(--panel);color:var(--muted);border-bottom:1px solid var(--border);">
                 <th style="padding:10px 12px;">Waypoint #</th>
                 <th style="padding:10px 12px;">Turn Angle Δθ</th>
                 <th style="padding:10px 12px;">Headings (In → Out)</th>
@@ -3779,7 +3409,7 @@ void autonomous() {
       </div>
 
       <div class="collision-modal-footer">
-        <span style="font-size:0.75rem;color:#94a3b8;">
+        <span style="font-size:0.75rem;color:var(--muted);">
           Tip: Smooth Bezier curves allow LemLib to maintain linear speed, while Early Exit prevents zero-velocity stopping at corners.
         </span>
         <button type="button" id="btnSharpTurnModalDone" class="primary">Done</button>
@@ -3787,18 +3417,18 @@ void autonomous() {
     </div>
   </div>
 
-  <!-- Keyboard Shortcuts & Hotkeys Modal -->
+  <!-- Keyboard shortcuts Modal -->
   <div id="shortcutsModal" class="modal shortcuts-modal" hidden>
     <div class="modal-content shortcuts-modal-content">
       <div class="shortcuts-modal-header">
         <div style="display:flex;align-items:center;gap:10px;">
           <div class="shortcuts-header-icon font-mono">KB</div>
           <div>
-            <h3 style="margin:0;font-size:1.15rem;color:#f8fafc;">Keyboard Shortcuts &amp; Hotkeys</h3>
-            <p style="margin:2px 0 0;font-size:0.75rem;color:#94a3b8;">Customize keybindings for path planning tools, canvas actions, and simulations.</p>
+            <h3 style="margin:0;font-size:1.15rem;color:var(--text-heading);">Keyboard shortcuts</h3>
+            <p style="margin:2px 0 0;font-size:0.75rem;color:var(--muted);">Click a shortcut to change it.</p>
           </div>
         </div>
-        <button type="button" class="shortcuts-close-btn" id="btnShortcutsClose" title="Close">✕</button>
+        <button type="button" class="shortcuts-close-btn" id="btnShortcutsClose" title="Close">&times;</button>
       </div>
 
       <div class="shortcuts-modal-body">
@@ -3810,7 +3440,7 @@ void autonomous() {
         <div class="shortcuts-recording-banner" id="shortcutsRecordingBanner" style="display:none;">
           <span class="pulse-indicator">●</span>
           <span id="shortcutsRecordingText">Press any key or key combination...</span>
-          <button type="button" id="btnCancelRecordShortcut" class="btn-xs-clean" style="background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.2);color:#facc15;padding:2px 8px;border-radius: 4px;cursor:pointer;">Cancel (Esc)</button>
+          <button type="button" id="btnCancelRecordShortcut" class="btn-xs-clean" style="background:var(--card-inner);border:1px solid var(--border);color:var(--amber-text);padding:2px 8px;border-radius: var(--radius);cursor:pointer;">Cancel (Esc)</button>
         </div>
 
         <div class="shortcuts-table-wrap" id="shortcutsTableWrap">
@@ -3820,7 +3450,7 @@ void autonomous() {
 
       <div class="shortcuts-modal-footer">
         <div style="display:flex;align-items:center;gap:8px;">
-          <button type="button" id="btnResetShortcutsDefaults" class="btn-subtle" title="Reset all shortcuts to factory defaults">↺ Reset to Defaults</button>
+          <button type="button" id="btnResetShortcutsDefaults" class="btn-subtle" title="Reset all shortcuts to factory defaults">Reset to defaults</button>
         </div>
         <div style="display:flex;align-items:center;gap:8px;">
           <button type="button" id="btnShortcutsCloseBottom" class="btn-secondary">Close</button>
@@ -3833,10 +3463,10 @@ void autonomous() {
   <div id="tourOverlay" class="tour-overlay" style="display:none;">
     <div class="tour-card" id="tourCard">
       <div class="tour-step-badge" id="tourStepBadge">Step 1 of 4</div>
-      <h3 class="tour-title" id="tourTitle">Welcome to LemLib Planner!</h3>
+      <h3 class="tour-title" id="tourTitle">Welcome</h3>
       <p class="tour-desc" id="tourDesc">This guided tour will show you how to design, simulate, and download your robot's autonomous routines.</p>
       <div class="tour-footer">
-        <button type="button" class="tour-btn-skip" id="tourSkipBtn">Skip Tour</button>
+        <button type="button" class="tour-btn-skip" id="tourSkipBtn">Skip</button>
         <button type="button" class="tour-btn-next primary" id="tourNextBtn">Next →</button>
       </div>
     </div>

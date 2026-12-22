@@ -20,12 +20,12 @@
   function applyTheme(theme, save = true) {
     const root = document.documentElement;
     const isLight = theme === "light";
-    
+
     root.setAttribute("data-theme", theme);
     if (document.body) {
       document.body.setAttribute("data-theme", theme);
     }
-    
+
     if (save) {
       try {
         localStorage.setItem(STORAGE_KEY, theme);
@@ -47,15 +47,13 @@
       btn.setAttribute("aria-pressed", isLight ? "true" : "false");
       btn.setAttribute(
         "title",
-        isLight
-          ? "Currently Light Theme · Click to switch to Dark Theme"
-          : "Currently Dark Theme · Click to switch to High-Contrast Light Theme"
+        isLight ? "Switch to dark theme" : "Switch to light theme"
       );
 
       // Icon & Label updates
       const iconEl = btn.querySelector(".theme-toggle-icon");
       const labelEl = btn.querySelector(".theme-toggle-text, .theme-toggle-label");
-      
+
       if (iconEl) {
         iconEl.innerHTML = isLight
           ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>'

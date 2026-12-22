@@ -16,7 +16,6 @@
   const elAutosaveText = document.getElementById("ideAutosaveText");
   const btnToggleAutosave = document.getElementById("btnToggleAutosave");
   const elAutosaveToggleLabel = document.getElementById("ideAutosaveToggleLabel");
-  const elAutosaveIcon = document.getElementById("ideAutosaveIcon");
   const elAutosaveTimestamp = document.getElementById("ideAutosaveTimestamp");
   const elSaveProgressPill = document.getElementById("ideSaveProgressPill");
   const elSaveProgressText = document.getElementById("ideSaveProgressText");
@@ -200,10 +199,10 @@
           if (folderObj.selectorInfo && folderObj.selectorInfo.hasSelector) {
             const count = folderObj.selectorInfo.routes ? folderObj.selectorInfo.routes.length : 0;
             hintEl.textContent = `${folderObj.selectorInfo.kind === "rw_template" ? "RW-Template" : "EZ-Template"} Auton Selector detected (${folderObj.selectorInfo.sourceFile}${count ? `, ${count} routes` : ""}). Selector file stays intact while real routines map to src/autons.cpp.`;
-            hintEl.style.color = "#38bdf8";
+            hintEl.style.color = "var(--accent-text)";
           } else {
             hintEl.textContent = "UI selector files (e.g. auton-selector.cpp) are kept intact while real autonomous routines are loaded into the Planner.";
-            hintEl.style.color = "#94a3b8";
+            hintEl.style.color = "var(--muted)";
           }
         }
       };
@@ -214,23 +213,23 @@
           const isSel = idx === selectedIdx;
           const card = document.createElement("button");
           card.type = "button";
-          card.style.cssText = `width:100%;text-align:left;padding:10px 12px;border-radius:6px;border:1px solid ${isSel ? "#38bdf8" : "#334155"};background:${isSel ? "rgba(56,189,248,0.12)" : "#0f172a"};color:#f8fafc;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;`;
+          card.style.cssText = `width:100%;text-align:left;padding:10px 12px;border-radius:var(--radius);border:1px solid ${isSel ? "var(--accent)" : "var(--border)"};background:${isSel ? "var(--accent-soft)" : "var(--panel)"};color:var(--text-heading);cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;`;
           const libLabel = formatLibraryLabel(f.library);
           const selectorBadge = f.selectorInfo && f.selectorInfo.hasSelector
-            ? `<span style="font-size:0.68rem;padding:2px 6px;border-radius:3px;background:rgba(16,185,129,0.18);color:#34d399;border:1px solid rgba(16,185,129,0.4);">Auton Selector</span>`
+            ? `<span style="font-size:0.75rem;padding:2px 6px;border-radius:var(--radius);background:var(--green-soft);color:var(--green-text);border:1px solid var(--green-line);">Auton Selector</span>`
             : "";
           card.innerHTML = `
             <div style="min-width:0;">
-              <div style="font-family:monospace;font-weight:700;font-size:0.86rem;color:${isSel ? "#38bdf8" : "#f1f5f9"};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-                ${isSel ? "● " : "○ "}${escapeHtmlIde(f.displayName)}
+              <div style="font-family:var(--font-mono);font-weight:700;font-size:0.86rem;color:${isSel ? "var(--accent-text)" : "var(--text-heading)"};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                ${isSel ? "" : "○ "}${escapeHtmlIde(f.displayName)}
               </div>
-              <div style="font-size:0.73rem;color:#94a3b8;margin-top:3px;">
-                ${f.fileCount} files (${f.cppCount} C++/H) • Auton: <code style="color:#cbd5e1;">${escapeHtmlIde(f.primaryAuton || "none")}</code>
+              <div style="font-size:0.73rem;color:var(--muted);margin-top:3px;">
+                ${f.fileCount} files (${f.cppCount} C++/H) • Auton: <code style="color:var(--text);">${escapeHtmlIde(f.primaryAuton || "none")}</code>
               </div>
             </div>
             <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
               ${selectorBadge}
-              <span style="font-size:0.7rem;padding:2px 7px;border-radius:3px;background:#1e293b;color:#e2e8f0;border:1px solid #475569;font-weight:600;">${escapeHtmlIde(libLabel)}</span>
+              <span style="font-size:0.75rem;padding:2px 7px;border-radius:var(--radius);background:var(--card);color:var(--text);border:1px solid var(--border);font-weight:600;">${escapeHtmlIde(libLabel)}</span>
             </div>
           `;
           card.onclick = () => {
@@ -520,7 +519,7 @@
               await window.ProjectManager.saveLocal(true);
               console.log(`[GoogleDriveSync] Created new Google Drive file for project "${finalProjName}": ${driveRes.fileId}`);
               if (typeof showToast === "function") {
-                showToast(`📁 Created new project "${finalProjName}" and new file in Google Drive!`);
+                showToast(`Created new project "${finalProjName}" and new file in Google Drive!`);
               }
             }
           }
@@ -535,21 +534,21 @@
       const currentUser = cloudUser || (typeof firebase !== "undefined" && firebase.auth && firebase.auth().currentUser) || (localStorage.getItem("lemlib_saved_google_user") ? JSON.parse(localStorage.getItem("lemlib_saved_google_user")) : null);
       if (currentUser && window.ProjectManager) {
         try {
-          updateAutosaveUI("saving", null, "☁️ Syncing to server...");
+          updateAutosaveUI("saving", null, "Syncing to server...");
           await window.ProjectManager.saveToCloud(null, false);
           updateAutosaveUI("synced", null, finalStr);
           if (typeof showToast === "function") {
-            showToast(`💥 Workspace imported & synced to server! "${finalProjName}" (${fileCount} files • ${formatLibraryLabel(detectedLib)}${selectorNote}).`);
+            showToast(`Workspace imported & synced to server! "${finalProjName}" (${fileCount} files • ${formatLibraryLabel(detectedLib)}${selectorNote}).`);
           }
         } catch (cloudErr) {
           console.error("Cloud sync on import failed:", cloudErr);
           if (typeof showToast === "function") {
-            showToast(`💥 Workspace imported locally (${fileCount} files • ${formatLibraryLabel(detectedLib)}${selectorNote}). Cloud sync notice: ${cloudErr.message}`);
+            showToast(`Workspace imported locally (${fileCount} files • ${formatLibraryLabel(detectedLib)}${selectorNote}). Cloud sync notice: ${cloudErr.message}`);
           }
         }
       } else {
         if (typeof showToast === "function") {
-          showToast(`💥 Workspace updated! Imported "${finalProjName}" (${fileCount} files • ${formatLibraryLabel(detectedLib)}${selectorNote}).`);
+          showToast(`Workspace updated! Imported "${finalProjName}" (${fileCount} files • ${formatLibraryLabel(detectedLib)}${selectorNote}).`);
         }
       }
     });
@@ -620,31 +619,31 @@
         { token: "identifier", foreground: "e2e8f0" }
       ],
       colors: {
-        "editor.background": "#050a14",
-        "editor.foreground": "#e2e8f0",
-        "editor.lineHighlightBackground": "#0f172a",
-        "editorLineNumber.foreground": "#475569",
-        "editorLineNumber.activeForeground": "#38bdf8",
-        "editorGutter.background": "#070d18",
-        "editorCursor.foreground": "#38bdf8",
-        "editor.selectionBackground": "#1e3a8a80",
-        "editor.inactiveSelectionBackground": "#1e293b60",
-        "editorWidget.background": "#0f172a",
-        "editorWidget.border": "#1e293b",
-        "editorWidget.foreground": "#e2e8f0",
-        "editorSuggestWidget.background": "#09111e",
-        "editorSuggestWidget.border": "#334155",
-        "editorSuggestWidget.foreground": "#e2e8f0",
+        "editor.background": "#15181a",
+        "editor.foreground": "#d6dade",
+        "editor.lineHighlightBackground": "#202428",
+        "editorLineNumber.foreground": "#656d75",
+        "editorLineNumber.activeForeground": "#84b4f3",
+        "editorGutter.background": "#15181a",
+        "editorCursor.foreground": "#84b4f3",
+        "editor.selectionBackground": "#2b3b5280",
+        "editor.inactiveSelectionBackground": "#3e444b60",
+        "editorWidget.background": "#202428",
+        "editorWidget.border": "#3e444b",
+        "editorWidget.foreground": "#d6dade",
+        "editorSuggestWidget.background": "#202428",
+        "editorSuggestWidget.border": "#3e444b",
+        "editorSuggestWidget.foreground": "#d6dade",
         "editorSuggestWidget.selectedForeground": "#ffffff",
-        "editorSuggestWidget.selectedBackground": "#1e3a8a",
-        "editorSuggestWidget.highlightForeground": "#38bdf8",
-        "editorSuggestWidget.focusHighlightForeground": "#38bdf8",
+        "editorSuggestWidget.selectedBackground": "#2b3b52",
+        "editorSuggestWidget.highlightForeground": "#84b4f3",
+        "editorSuggestWidget.focusHighlightForeground": "#84b4f3",
         "editorSuggestWidget.selectedIconForeground": "#ffffff",
-        "editorSuggestWidgetStatus.foreground": "#94a3b8",
+        "editorSuggestWidgetStatus.foreground": "#9aa2aa",
         "list.hoverForeground": "#ffffff",
         "list.activeSelectionForeground": "#ffffff",
         "list.focusForeground": "#ffffff",
-        "list.inactiveSelectionForeground": "#e2e8f0"
+        "list.inactiveSelectionForeground": "#d6dade"
       }
     });
 
@@ -659,23 +658,23 @@
       ],
       colors: {
         "editor.background": "#ffffff",
-        "editor.foreground": "#0f172a",
-        "editor.lineHighlightBackground": "#f1f5f9",
-        "editorLineNumber.foreground": "#94a3b8",
-        "editorLineNumber.activeForeground": "#0284c7",
-        "editorGutter.background": "#f8fafc",
-        "editorCursor.foreground": "#0284c7",
+        "editor.foreground": "#1c2126",
+        "editor.lineHighlightBackground": "#f1f2f3",
+        "editorLineNumber.foreground": "#8d959d",
+        "editorLineNumber.activeForeground": "#2462b8",
+        "editorGutter.background": "#ffffff",
+        "editorCursor.foreground": "#2462b8",
         "editor.selectionBackground": "#bae6fd80",
         "editorWidget.background": "#ffffff",
-        "editorWidget.border": "#cbd5e1",
-        "editorWidget.foreground": "#0f172a",
+        "editorWidget.border": "#bfc5cb",
+        "editorWidget.foreground": "#1c2126",
         "editorSuggestWidget.background": "#ffffff",
-        "editorSuggestWidget.border": "#cbd5e1",
-        "editorSuggestWidget.foreground": "#0f172a",
-        "editorSuggestWidget.selectedForeground": "#0369a1",
-        "editorSuggestWidget.selectedBackground": "#e0f2fe",
-        "editorSuggestWidget.highlightForeground": "#0284c7",
-        "editorSuggestWidget.focusHighlightForeground": "#0284c7"
+        "editorSuggestWidget.border": "#bfc5cb",
+        "editorSuggestWidget.foreground": "#1c2126",
+        "editorSuggestWidget.selectedForeground": "#1f57a5",
+        "editorSuggestWidget.selectedBackground": "#e3ebf6",
+        "editorSuggestWidget.highlightForeground": "#2462b8",
+        "editorSuggestWidget.focusHighlightForeground": "#2462b8"
       }
     });
 
@@ -739,7 +738,7 @@
               insertTextRules: monacoInstance.languages.CompletionItemInsertTextRule.InsertAsSnippet,
               detail: item.detail,
               documentation: {
-                value: `### ${item.icon || "⚙️"} ${item.label}\n\n${item.doc}`
+                value: `### ${item.label}\n\n${item.doc}`
               },
               range: range
             });
@@ -852,7 +851,7 @@
     monacoEditor.addCommand(monacoInstance.KeyMod.CtrlCmd | monacoInstance.KeyCode.KeyS, () => {
       saveCurrentEditorState();
       if (window.ProjectManager) window.ProjectManager.saveLocal();
-      showToast("💾 Saved workspace!");
+      showToast("Saved workspace!");
     });
     monacoEditor.addCommand(monacoInstance.KeyMod.CtrlCmd | monacoInstance.KeyCode.KeyB, () => {
       if (typeof runCompilation === "function") runCompilation();
@@ -1043,7 +1042,7 @@
           ProjectManager.loadFromCloud(true).then((proj) => {
             if (proj) {
               syncIdeViewsWithProject();
-              showToast(`☁️ Workspace updated from server ("${proj.name}")`, 3500);
+              showToast(`Workspace updated from server ("${proj.name}")`, 3500);
             }
           });
         }
@@ -1179,12 +1178,12 @@
           if (btnModalConnect) {
             btnModalConnect.onclick = async () => {
               btnModalConnect.disabled = true;
-              btnModalConnect.innerHTML = "⏳ Connecting Google Drive...";
+              btnModalConnect.innerHTML = "Connecting Google Drive...";
               try {
                 if (window.GoogleDriveSync) {
                   await window.GoogleDriveSync.getAccessToken(true);
                   gdriveModal.setAttribute("hidden", "true");
-                  showToast("🎉 Successfully connected to Google Drive!");
+                  showToast("Successfully connected to Google Drive!");
                 } else {
                   const provider = new firebase.auth.GoogleAuthProvider();
                   provider.addScope("https://www.googleapis.com/auth/drive.file");
@@ -1193,12 +1192,12 @@
                     localStorage.setItem("gdrive_access_token", res.credential.accessToken);
                     localStorage.setItem("gdrive_token_expiry", Date.now() + 3500 * 1000);
                     gdriveModal.setAttribute("hidden", "true");
-                    showToast("🎉 Connected to Google Drive!");
+                    showToast("Connected to Google Drive!");
                   }
                 }
               } catch (err) {
                 console.error("Google Drive connection error:", err);
-                showToast("❌ Connection failed: " + err.message);
+                showToast("Connection failed: " + err.message);
               } finally {
                 btnModalConnect.disabled = false;
               }
@@ -1208,7 +1207,7 @@
           if (btnModalSkip) {
             btnModalSkip.onclick = () => {
               gdriveModal.setAttribute("hidden", "true");
-              showToast("ℹ️ Working offline. You can sign in to Google Drive anytime from 📁 Project menu.");
+              showToast("Working offline. You can sign in to Google Drive anytime from Project menu.");
             };
           }
         }
@@ -1231,9 +1230,9 @@
       if (btnSwitch) btnSwitch.hidden = false;
       if (userEl) {
         userEl.hidden = false;
-        userEl.textContent = `👤 ${cloudUser.displayName || cloudUser.email}`;
+        userEl.textContent = `${cloudUser.displayName || cloudUser.email}`;
       }
-      if (cloudStatus) cloudStatus.textContent = "☁️ Synced";
+      if (cloudStatus) cloudStatus.textContent = "Synced";
     } else {
       if (btnIn) btnIn.hidden = false;
       if (btnOut) btnOut.hidden = true;
@@ -1292,18 +1291,16 @@
         elAutosaveBadge.title = "Autosave paused by user";
       }
       if (elAutosaveDot) elAutosaveDot.className = "autosave-dot off";
-      if (elAutosaveText) elAutosaveText.textContent = "Autosave: Paused";
+      if (elAutosaveText) elAutosaveText.textContent = "Autosave off";
       if (btnToggleAutosave) btnToggleAutosave.className = "ide-autosave-toggle off";
-      if (elAutosaveToggleLabel) elAutosaveToggleLabel.textContent = "Autosave: OFF";
-      if (elAutosaveIcon) elAutosaveIcon.textContent = "⏸️";
+      if (elAutosaveToggleLabel) elAutosaveToggleLabel.textContent = "Autosave off";
       if (elAutosaveTimestamp) elAutosaveTimestamp.textContent = "Autosave Paused";
       if (elSaveProgressPill) elSaveProgressPill.hidden = true;
       return;
     }
 
     if (btnToggleAutosave) btnToggleAutosave.className = "ide-autosave-toggle";
-    if (elAutosaveToggleLabel) elAutosaveToggleLabel.textContent = "Autosave: ON";
-    if (elAutosaveIcon) elAutosaveIcon.textContent = "⚡";
+    if (elAutosaveToggleLabel) elAutosaveToggleLabel.textContent = "Autosave on";
 
     const timeStr = lastSaveTimestamp || new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
@@ -1319,13 +1316,13 @@
         elAutosaveBadge.title = "Unsaved changes pending autosave...";
       }
       if (elAutosaveDot) elAutosaveDot.className = "autosave-dot pending";
-      if (elAutosaveText) elAutosaveText.textContent = "● Unsaved changes";
+      if (elAutosaveText) elAutosaveText.textContent = "Unsaved changes";
       if (elAutosaveTimestamp) elAutosaveTimestamp.textContent = "Unsaved changes";
 
       if (elSaveProgressPill && elSaveProgressText) {
         elSaveProgressPill.hidden = false;
         elSaveProgressPill.className = "ide-save-progress-pill pending";
-        elSaveProgressText.textContent = "● Unsaved changes";
+        elSaveProgressText.textContent = "Unsaved changes";
         if (elSaveProgressBarFill) elSaveProgressBarFill.style.width = "0%";
       }
     } else if (status === "saving") {
@@ -1335,13 +1332,13 @@
         elAutosaveBadge.title = `Autosaving code changes...${progSuffix}`;
       }
       if (elAutosaveDot) elAutosaveDot.className = "autosave-dot saving";
-      if (elAutosaveText) elAutosaveText.textContent = `● Saving${progSuffix}`;
+      if (elAutosaveText) elAutosaveText.textContent = `Saving${progSuffix}`;
       if (elAutosaveTimestamp) elAutosaveTimestamp.textContent = `Saving${progSuffix}`;
 
       if (elSaveProgressPill && elSaveProgressText) {
         elSaveProgressPill.hidden = false;
         elSaveProgressPill.className = "ide-save-progress-pill saving";
-        elSaveProgressText.textContent = `⏳ ${progressStr || "Saving..."}`;
+        elSaveProgressText.textContent = `${progressStr || "Saving..."}`;
         if (elSaveProgressBarFill) elSaveProgressBarFill.style.width = `${Math.max(12, pct)}%`;
       }
     } else if (status === "synced") {
@@ -1351,13 +1348,13 @@
         elAutosaveBadge.title = `Cloud synchronized at ${timeStr}${progSuffix}`;
       }
       if (elAutosaveDot) elAutosaveDot.className = "autosave-dot synced";
-      if (elAutosaveText) elAutosaveText.textContent = `☁️ Synced${progSuffix}`;
+      if (elAutosaveText) elAutosaveText.textContent = `Synced${progSuffix}`;
       if (elAutosaveTimestamp) elAutosaveTimestamp.textContent = `Cloud synced${progSuffix} · ${timeStr}`;
 
       if (elSaveProgressPill && elSaveProgressText) {
         elSaveProgressPill.hidden = false;
         elSaveProgressPill.className = "ide-save-progress-pill done";
-        elSaveProgressText.textContent = `☁️ ${progressStr || "100% Synced"}`;
+        elSaveProgressText.textContent = `${progressStr || "100% Synced"}`;
         if (elSaveProgressBarFill) elSaveProgressBarFill.style.width = "100%";
         setTimeout(() => {
           if (elSaveProgressPill && elSaveProgressPill.classList.contains("done")) {
@@ -1445,7 +1442,7 @@
           updateAutosaveUI("saving", null, finalProgStr);
           await window.GoogleDriveSync.saveProject(pm.project);
           pm.markDirty(false);
-          updateAutosaveUI("synced", `📁 Drive Synced (${timeStr})`, finalProgStr);
+          updateAutosaveUI("synced", `Drive Synced (${timeStr})`, finalProgStr);
         } catch (gErr) {
           console.warn("[Autosave] Google Drive sync notice:", gErr.message);
           pm.markDirty(false);
@@ -1501,15 +1498,15 @@
     const routes = Array.isArray(info.routes) ? info.routes : [];
     const routeHtml = routes.slice(0, 10).map((r) => {
       const label = r.label || r.fnName || `Case ${r.index}`;
-      return `<button type="button" class="ide-selector-route-btn" data-fn="${escapeHtmlIde(r.fnName || "")}" title="Jump to ${escapeHtmlIde(r.fnName || "")}()" style="background:rgba(15,23,42,0.85);color:#e2e8f0;border:1px solid #334155;border-radius:3px;padding:2px 6px;font-size:0.68rem;font-family:monospace;cursor:pointer;">${r.index != null ? r.index + ": " : ""}${escapeHtmlIde(label)}</button>`;
+      return `<button type="button" class="ide-selector-route-btn" data-fn="${escapeHtmlIde(r.fnName || "")}" title="Jump to ${escapeHtmlIde(r.fnName || "")}()" style="background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:var(--radius);padding:2px 6px;font-size:0.75rem;cursor:pointer;">${r.index != null ? r.index + ": " : ""}${escapeHtmlIde(label)}</button>`;
     }).join("");
 
     banner.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:${routes.length ? "5px" : "0"};">
-        <strong style="color:#38bdf8;font-size:0.72rem;letter-spacing:0.02em;">${escapeHtmlIde(title)}</strong>
-        <button type="button" id="btnOpenSelectorSource" style="background:none;border:none;color:#94a3b8;font-family:monospace;font-size:0.68rem;cursor:pointer;text-decoration:underline;padding:0;" title="Open ${escapeHtmlIde(info.sourceFile)}">${escapeHtmlIde(info.sourceFile)}</button>
+        <strong style="color:var(--accent-text);font-size:0.72rem;">${escapeHtmlIde(title)}</strong>
+        <button type="button" id="btnOpenSelectorSource" style="background:none;border:none;color:var(--muted);font-size:0.75rem;cursor:pointer;text-decoration:underline;padding:0;" title="Open ${escapeHtmlIde(info.sourceFile)}">${escapeHtmlIde(info.sourceFile)}</button>
       </div>
-      ${routes.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px;">${routeHtml}</div>` : `<div style="color:#94a3b8;font-size:0.69rem;">Selector detected (no switch routes extracted yet)</div>`}
+      ${routes.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px;">${routeHtml}</div>` : `<div style="color:var(--muted);font-size:0.75rem;">Selector detected (no switch routes extracted yet)</div>`}
     `;
 
     const btnSrc = banner.querySelector("#btnOpenSelectorSource");
@@ -1550,40 +1547,38 @@
         modal.id = "ideDeleteFileModal";
         modal.className = "modal-backdrop";
         modal.innerHTML = `
-          <div class="modal-card" style="max-width:480px;background:#0b1329;border:1px solid #334155;border-radius:12px;box-shadow:0 25px 50px -12px rgba(0,0,0,0.8);overflow:hidden;">
-            <div class="modal-header" style="display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid #1e293b;background:#0f172a;">
+          <div class="modal-card" style="max-width:480px;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-pop);overflow:hidden;">
+            <div class="modal-header" style="display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--border);background:var(--panel);">
               <div style="display:flex;align-items:center;gap:10px;">
-                <span style="font-size:1.4rem;">🗑️</span>
                 <div>
-                  <h3 style="margin:0;font-size:1.05rem;color:#f8fafc;font-weight:700;">Delete File</h3>
-                  <span style="font-size:0.75rem;color:#94a3b8;">Confirm file deletion from workspace</span>
+                  <h3 style="margin:0;font-size:1.05rem;color:var(--text-heading);font-weight:700;">Delete File</h3>
+                  <span style="font-size:0.75rem;color:var(--muted);">Confirm file deletion from workspace</span>
                 </div>
               </div>
-              <button type="button" id="btnIdeDeleteModalClose" class="modal-close" style="background:none;border:none;color:#94a3b8;font-size:1.2rem;cursor:pointer;line-height:1;">✕</button>
+              <button type="button" id="btnIdeDeleteModalClose" class="modal-close" style="background:none;border:none;color:var(--muted);font-size:1.2rem;cursor:pointer;line-height:1;">&times;</button>
             </div>
-            <div class="modal-body" style="padding:20px;color:#e2e8f0;font-size:0.9rem;line-height:1.5;">
+            <div class="modal-body" style="padding:20px;color:var(--text);font-size:0.9rem;line-height:1.5;">
               <p style="margin:0 0 14px 0;">
-                Are you sure you want to permanently delete <strong id="ideDeleteModalFileName" style="color:#38bdf8;font-family:monospace;background:rgba(56,189,248,0.12);padding:2px 6px;border-radius:4px;"></strong>?
+                Are you sure you want to permanently delete <strong id="ideDeleteModalFileName" style="color:var(--accent-text);font-family:var(--font-mono);background:var(--accent-soft);padding:2px 6px;border-radius:var(--radius);"></strong>?
               </p>
-              <div id="ideDeleteModalCoreWarning" style="display:none;background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.35);border-radius:8px;padding:12px 14px;margin-bottom:14px;">
-                <div style="display:flex;align-items:flex-start;gap:8px;color:#fca5a5;font-size:0.82rem;line-height:1.4;">
-                  <span style="font-size:1.1rem;line-height:1;">⚠️</span>
+              <div id="ideDeleteModalCoreWarning" style="display:none;background:var(--red-soft);border:1px solid var(--red-line);border-radius:var(--radius);padding:12px 14px;margin-bottom:14px;">
+                <div style="display:flex;align-items:flex-start;gap:8px;color:var(--red-text);font-size:0.82rem;line-height:1.4;">
                   <div>
-                    <strong style="color:#f87171;">Core Project File Warning:</strong>
-                    <div>This file contains critical project code or configurations. Deleting it will remove this source from your C++ project.</div>
+                    <strong style="color:var(--red-text);">This file is needed to build.</strong>
+                    <div>The project may not compile without it.</div>
                   </div>
                 </div>
               </div>
-              <div id="ideDeleteModalMeta" style="background:#09111e;border:1px solid #1e293b;border-radius:8px;padding:10px 12px;font-size:0.78rem;color:#94a3b8;display:flex;justify-content:space-between;align-items:center;">
-                <span>Lines: <strong id="ideDeleteModalLines" style="color:#f1f5f9;">0</strong></span>
-                <span>Size: <strong id="ideDeleteModalSize" style="color:#f1f5f9;">0 B</strong></span>
+              <div id="ideDeleteModalMeta" style="background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;font-size:0.78rem;color:var(--muted);display:flex;justify-content:space-between;align-items:center;">
+                <span>Lines: <strong id="ideDeleteModalLines" style="color:var(--text-heading);">0</strong></span>
+                <span>Size: <strong id="ideDeleteModalSize" style="color:var(--text-heading);">0 B</strong></span>
               </div>
             </div>
-            <div class="modal-footer" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 20px;background:#09111e;border-top:1px solid #1e293b;">
-              <button type="button" id="btnIdeDeleteModalBackup" class="btn-subtle" style="font-size:0.80rem;padding:7px 12px;" title="Download a copy before deleting">💾 Download Copy</button>
+            <div class="modal-footer" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 20px;background:var(--panel);border-top:1px solid var(--border);">
+              <button type="button" id="btnIdeDeleteModalBackup" class="btn-subtle" style="font-size:0.80rem;padding:7px 12px;" title="Download a copy before deleting">Download Copy</button>
               <div style="display:flex;gap:8px;">
                 <button type="button" id="btnIdeDeleteModalCancel" class="btn-subtle" style="font-size:0.82rem;padding:7px 14px;">Cancel</button>
-                <button type="button" id="btnIdeDeleteModalConfirm" style="background:#dc2626;color:#ffffff;border:1px solid #ef4444;border-radius:6px;padding:7px 16px;font-size:0.84rem;font-weight:700;cursor:pointer;">🗑️ Delete File</button>
+                <button type="button" id="btnIdeDeleteModalConfirm" style="background:var(--red);color:#fff;border:1px solid var(--red);border-radius:var(--radius);padding:7px 16px;font-size:0.84rem;font-weight:700;cursor:pointer;">Delete File</button>
               </div>
             </div>
           </div>
@@ -1662,7 +1657,7 @@
           e.preventDefault();
           if (ProjectManager && typeof ProjectManager.downloadFile === "function") {
             ProjectManager.downloadFile(filename);
-            showToast(`💾 Downloaded copy of '${filename}'`);
+            showToast(`Downloaded copy of '${filename}'`);
           }
         };
       }
@@ -1684,12 +1679,12 @@
     if (!filename || !ProjectManager.project?.files) return;
     const allFiles = Object.keys(ProjectManager.project.files);
     if (allFiles.length <= 1) {
-      showToast("❌ Cannot delete the only file in the project. Projects must contain at least one source file.", "error");
+      showToast("Cannot delete the only file in the project. Projects must contain at least one source file.", "error");
       return;
     }
 
     if (!ProjectManager.project.files[filename]) {
-      showToast(`❌ File '${filename}' does not exist in workspace.`, "error");
+      showToast(`File '${filename}' does not exist in workspace.`, "error");
       return;
     }
 
@@ -1726,7 +1721,7 @@
     loadFile(activeFile);
     renderSymbols();
 
-    showToast(`🗑️ Deleted file: '${filename}'`);
+    showToast(`Deleted file: '${filename}'`);
   }
 
   function renderFileTree() {
@@ -1734,7 +1729,7 @@
     elFileTree.innerHTML = "";
 
     const files = Object.keys(ProjectManager.project?.files || {}).sort();
-    
+
     const groups = {};
     const rootFiles = [];
 
@@ -1764,8 +1759,8 @@
       header.style.justifyContent = "space-between";
       header.title = "Click to expand/collapse folder";
       header.innerHTML = `
-        <span>${isCollapsed ? "📁" : "📂"} <strong>${title}</strong></span>
-        <span style="font-size:10px; opacity:0.6; margin-left:8px;">${isCollapsed ? "►" : "▼"}</span>
+        <span><strong>${title}</strong></span>
+        <span style="font-size:12px; opacity:0.6; margin-left:8px;">${isCollapsed ? "►" : "▼"}</span>
       `;
 
       header.onclick = (e) => {
@@ -1788,12 +1783,10 @@
           const item = document.createElement("div");
           item.className = `ide-file-item ${f === activeFile ? "active" : ""}`;
           const subPath = f.includes("/") ? f.substring(f.indexOf("/") + 1) : f;
-          const icon = f.endsWith(".cpp") ? "📄" : f.endsWith(".h") || f.endsWith(".hpp") ? "📑" : "⚙️";
           item.innerHTML = `
-            <span class="ide-file-icon">${icon}</span>
             <span class="ide-file-name" title="${f}">${subPath}</span>
             <div class="ide-file-item-actions">
-              <button type="button" class="ide-file-del-btn" title="Delete file (${subPath})" data-del-file="${f}">🗑️</button>
+              <button type="button" class="ide-file-del-btn" title="Delete file (${subPath})" data-del-file="${f}">Delete</button>
             </div>
           `;
           item.onclick = async (e) => {
@@ -1841,7 +1834,7 @@
 
       tab.innerHTML = `
         <span class="ide-tab-label">${baseName}</span>
-        ${openTabs.length > 1 ? `<button type="button" class="ide-tab-close" data-file="${f}">✕</button>` : ""}
+        ${openTabs.length > 1 ? `<button type="button" class="ide-tab-close" data-file="${f}">&times;</button>` : ""}
       `;
 
       tab.onclick = (e) => {
@@ -2018,11 +2011,11 @@
     let total = cleanMotors.length + cleanPistons.length + cleanSensors.length + cleanFunctions.length;
     if (elSymbolsCount) elSymbolsCount.textContent = `${total} indexed`;
 
-    const createSection = (title, items, icon) => {
+    const createSection = (title, items) => {
       if (!items || items.length === 0) return null;
       const sec = document.createElement("div");
       sec.className = "ide-sym-section";
-      sec.innerHTML = `<div class="ide-sym-title">${icon} ${title} (${items.length})</div>`;
+      sec.innerHTML = `<div class="ide-sym-title">${title} (${items.length})</div>`;
 
       const list = document.createElement("div");
       list.className = "ide-sym-list";
@@ -2045,10 +2038,10 @@
       return sec;
     };
 
-    const s1 = createSection("Motors", cleanMotors, "⚙️");
-    const s2 = createSection("Pistons / ADI", cleanPistons, "📍");
-    const s3 = createSection("Sensors & IMU", cleanSensors, "🧭");
-    const s4 = createSection("Functions & Routines", cleanFunctions, "⚡");
+    const s1 = createSection("Motors", cleanMotors);
+    const s2 = createSection("Pistons / ADI", cleanPistons);
+    const s3 = createSection("Sensors & IMU", cleanSensors);
+    const s4 = createSection("Functions & Routines", cleanFunctions);
 
     if (s1) elSymbolsTree.appendChild(s1);
     if (s2) elSymbolsTree.appendChild(s2);
@@ -2151,7 +2144,6 @@
     {
       name: "moveToPoint",
       kind: "method",
-      icon: "⚡",
       label: "moveToPoint(x, y, timeout, params, async)",
       insertSnippet: "moveToPoint(${x}, ${y}, ${timeout});",
       detail: "void chassis.moveToPoint(float x, float y, int timeout, MoveToPointParams params = {}, bool async = true)",
@@ -2161,7 +2153,6 @@
     {
       name: "moveToPose",
       kind: "method",
-      icon: "⚡",
       label: "moveToPose(x, y, theta, timeout, params, async)",
       insertSnippet: "moveToPose(${x}, ${y}, ${theta}, ${timeout});",
       detail: "void chassis.moveToPose(float x, float y, float theta, int timeout, MoveToPoseParams params = {}, bool async = true)",
@@ -2171,7 +2162,6 @@
     {
       name: "turnToHeading",
       kind: "method",
-      icon: "⚡",
       label: "turnToHeading(theta, timeout, params, async)",
       insertSnippet: "turnToHeading(${theta}, ${timeout});",
       detail: "void chassis.turnToHeading(float theta, int timeout, TurnToHeadingParams params = {}, bool async = true)",
@@ -2181,7 +2171,6 @@
     {
       name: "turnToPoint",
       kind: "method",
-      icon: "⚡",
       label: "turnToPoint(x, y, timeout, params, async)",
       insertSnippet: "turnToPoint(${x}, ${y}, ${timeout});",
       detail: "void chassis.turnToPoint(float x, float y, int timeout, TurnToPointParams params = {}, bool async = true)",
@@ -2191,7 +2180,6 @@
     {
       name: "swingToHeading",
       kind: "method",
-      icon: "⚡",
       label: "swingToHeading(theta, side, timeout, params, async)",
       insertSnippet: "swingToHeading(${theta}, lemlib::DriveSide::LEFT, ${timeout});",
       detail: "void chassis.swingToHeading(float theta, lemlib::DriveSide side, int timeout, SwingToHeadingParams params = {}, bool async = true)",
@@ -2201,7 +2189,6 @@
     {
       name: "swingToPoint",
       kind: "method",
-      icon: "⚡",
       label: "swingToPoint(x, y, side, timeout, params, async)",
       insertSnippet: "swingToPoint(${x}, ${y}, lemlib::DriveSide::LEFT, ${timeout});",
       detail: "void chassis.swingToPoint(float x, float y, lemlib::DriveSide side, int timeout)",
@@ -2211,7 +2198,6 @@
     {
       name: "waitUntilDone",
       kind: "method",
-      icon: "⚡",
       label: "waitUntilDone()",
       insertSnippet: "waitUntilDone();",
       detail: "void chassis.waitUntilDone()",
@@ -2221,7 +2207,6 @@
     {
       name: "waitUntil",
       kind: "method",
-      icon: "⚡",
       label: "waitUntil(dist)",
       insertSnippet: "waitUntil(${dist});",
       detail: "void chassis.waitUntil(float dist)",
@@ -2231,7 +2216,6 @@
     {
       name: "setPose",
       kind: "method",
-      icon: "⚡",
       label: "setPose(x, y, theta)",
       insertSnippet: "setPose(${x}, ${y}, ${theta});",
       detail: "void chassis.setPose(float x, float y, float theta)",
@@ -2241,7 +2225,6 @@
     {
       name: "getPose",
       kind: "method",
-      icon: "⚡",
       label: "getPose()",
       insertSnippet: "getPose()",
       detail: "lemlib::Pose chassis.getPose()",
@@ -2251,7 +2234,6 @@
     {
       name: "calibrate",
       kind: "method",
-      icon: "⚡",
       label: "calibrate()",
       insertSnippet: "calibrate();",
       detail: "void chassis.calibrate()",
@@ -2263,7 +2245,6 @@
     {
       name: "set_value",
       kind: "method",
-      icon: "⚡",
       label: "set_value(state)",
       insertSnippet: "set_value(${true});",
       detail: "void pros::ADIPiston::set_value(bool state)",
@@ -2272,7 +2253,6 @@
     {
       name: "move",
       kind: "method",
-      icon: "⚡",
       label: "move(voltage)",
       insertSnippet: "move(${127});",
       detail: "void pros::Motor::move(int32_t voltage)",
@@ -2281,7 +2261,6 @@
     {
       name: "move_velocity",
       kind: "method",
-      icon: "⚡",
       label: "move_velocity(rpm)",
       insertSnippet: "move_velocity(${600});",
       detail: "void pros::Motor::move_velocity(int32_t velocity)",
@@ -2290,7 +2269,6 @@
     {
       name: "brake",
       kind: "method",
-      icon: "⚡",
       label: "brake()",
       insertSnippet: "brake();",
       detail: "void pros::Motor::brake()",
@@ -2299,7 +2277,6 @@
     {
       name: "delay",
       kind: "method",
-      icon: "⚡",
       label: "pros::delay(ms)",
       insertSnippet: "pros::delay(${500});",
       detail: "void pros::delay(uint32_t milliseconds)",
@@ -2307,80 +2284,80 @@
     },
 
     // Struct Properties
-    { name: "forwards", kind: "property", icon: "📦", label: "forwards = true", insertSnippet: "forwards = true", detail: "bool forwards", doc: "Drive forward (true) or backward (false)." },
-    { name: "maxSpeed", kind: "property", icon: "📦", label: "maxSpeed = 127", insertSnippet: "maxSpeed = 127", detail: "float maxSpeed", doc: "Maximum motor voltage cap (0-127)." },
-    { name: "minSpeed", kind: "property", icon: "📦", label: "minSpeed = 0", insertSnippet: "minSpeed = 0", detail: "float minSpeed", doc: "Minimum motor voltage threshold." },
-    { name: "earlyExitRange", kind: "property", icon: "📦", label: "earlyExitRange = 2", insertSnippet: "earlyExitRange = 2", detail: "float earlyExitRange", doc: "Distance or angle range to trigger early exit." },
+    { name: "forwards", kind: "property", label: "forwards = true", insertSnippet: "forwards = true", detail: "bool forwards", doc: "Drive forward (true) or backward (false)." },
+    { name: "maxSpeed", kind: "property", label: "maxSpeed = 127", insertSnippet: "maxSpeed = 127", detail: "float maxSpeed", doc: "Maximum motor voltage cap (0-127)." },
+    { name: "minSpeed", kind: "property", label: "minSpeed = 0", insertSnippet: "minSpeed = 0", detail: "float minSpeed", doc: "Minimum motor voltage threshold." },
+    { name: "earlyExitRange", kind: "property", label: "earlyExitRange = 2", insertSnippet: "earlyExitRange = 2", detail: "float earlyExitRange", doc: "Distance or angle range to trigger early exit." },
 
     // Core C++ Keywords & Types
-    { name: "chassis", kind: "variable", icon: "📦", label: "chassis", insertSnippet: "chassis.", detail: "lemlib::Chassis chassis", doc: "Main LemLib chassis controller object." },
-    { name: "lemlib", kind: "type", icon: "🧱", label: "lemlib", insertSnippet: "lemlib::", detail: "namespace lemlib", doc: "LemLib autonomous motion profiling namespace." },
-    { name: "pros", kind: "type", icon: "🧱", label: "pros", insertSnippet: "pros::", detail: "namespace pros", doc: "PROS Kernel C++ API namespace." },
-    { name: "void", kind: "keyword", icon: "🔤", label: "void", insertSnippet: "void ", detail: "C++ Type", doc: "Specifies function returns no value." },
-    { name: "int", kind: "keyword", icon: "🔤", label: "int", insertSnippet: "int ", detail: "C++ Type", doc: "32-bit signed integer." },
-    { name: "float", kind: "keyword", icon: "🔤", label: "float", insertSnippet: "float ", detail: "C++ Type", doc: "Single-precision floating point number." },
+    { name: "chassis", kind: "variable", label: "chassis", insertSnippet: "chassis.", detail: "lemlib::Chassis chassis", doc: "Main LemLib chassis controller object." },
+    { name: "lemlib", kind: "type", label: "lemlib", insertSnippet: "lemlib::", detail: "namespace lemlib", doc: "LemLib autonomous motion profiling namespace." },
+    { name: "pros", kind: "type", label: "pros", insertSnippet: "pros::", detail: "namespace pros", doc: "PROS Kernel C++ API namespace." },
+    { name: "void", kind: "keyword", label: "void", insertSnippet: "void ", detail: "C++ Type", doc: "Specifies function returns no value." },
+    { name: "int", kind: "keyword", label: "int", insertSnippet: "int ", detail: "C++ Type", doc: "32-bit signed integer." },
+    { name: "float", kind: "keyword", label: "float", insertSnippet: "float ", detail: "C++ Type", doc: "Single-precision floating point number." },
 
     // Snippets
-    { name: "for", kind: "snippet", icon: "💬", label: "for loop", insertSnippet: "for (int i = 0; i < 10; i++) {\n    \n}", detail: "C++ For Loop", doc: "Standard counted iteration loop." },
-    { name: "while", kind: "snippet", icon: "💬", label: "while loop", insertSnippet: "while (true) {\n    \n    pros::delay(10);\n}", detail: "C++ While Loop", doc: "Condition-checked task loop." },
-    { name: "auton", kind: "snippet", icon: "💬", label: "autonomous routine", insertSnippet: "void auton_new_routine() {\n    chassis.setPose(-60, -60, 0);\n    chassis.moveToPoint(-24, -24, 2000);\n}", detail: "LemLib Autonomous Function", doc: "Creates a new autonomous routine." }
+    { name: "for", kind: "snippet", label: "for loop", insertSnippet: "for (int i = 0; i < 10; i++) {\n    \n}", detail: "C++ For Loop", doc: "Standard counted iteration loop." },
+    { name: "while", kind: "snippet", label: "while loop", insertSnippet: "while (true) {\n    \n    pros::delay(10);\n}", detail: "C++ While Loop", doc: "Condition-checked task loop." },
+    { name: "auton", kind: "snippet", label: "autonomous routine", insertSnippet: "void auton_new_routine() {\n    chassis.setPose(-60, -60, 0);\n    chassis.moveToPoint(-24, -24, 2000);\n}", detail: "LemLib Autonomous Function", doc: "Creates a new autonomous routine." }
   ];
 
   const INTELLISENSE_CATALOG_BY_LIBRARY = {
     lemlib: BUILTIN_INTELLISENSE,
     ez_template: [
-      { name: "odom_xyt_set", kind: "method", icon: "⚡", label: "odom_xyt_set(x_in, y_in, theta_deg)", insertSnippet: "odom_xyt_set(${-60}_in, ${-60}_in, ${0}_deg);", detail: "void ez::Drive::odom_xyt_set(okapi::QLength x, okapi::QLength y, okapi::QAngle theta)", doc: "Sets starting odometry position and heading using EZ-Template Okapi unit literals (_in, _deg).", scope: "chassis" },
-      { name: "drive_angle_set", kind: "method", icon: "⚡", label: "drive_angle_set(theta_deg)", insertSnippet: "drive_angle_set(${0}_deg);", detail: "void ez::Drive::drive_angle_set(okapi::QAngle theta)", doc: "Sets the current IMU / drivetrain heading angle.", scope: "chassis" },
-      { name: "pid_odom_set", kind: "method", icon: "⚡", label: "pid_odom_set({{x_in, y_in}, dir, speed})", insertSnippet: "pid_odom_set({{${x}_in, ${y}_in}, ez::fwd, ${110}});", detail: "void ez::Drive::pid_odom_set(ez::odom_movements odom, bool slew = false)", doc: "Moves chassis to target field coordinates (and optional theta_deg) using EZ-Template Boomerang/Pure-Pursuit odometry PID.", scope: "chassis" },
-      { name: "pid_drive_set", kind: "method", icon: "⚡", label: "pid_drive_set(dist_in, speed)", insertSnippet: "pid_drive_set(${24}_in, ${110});", detail: "void ez::Drive::pid_drive_set(okapi::QLength target, int speed, bool slew = false)", doc: "Drives straight relative to current heading by target inches (+ forward, - reverse).", scope: "chassis" },
-      { name: "pid_turn_set", kind: "method", icon: "⚡", label: "pid_turn_set(theta_deg, speed)", insertSnippet: "pid_turn_set(${90}_deg, ${90});", detail: "void ez::Drive::pid_turn_set(okapi::QAngle target, int speed)", doc: "Turns chassis to face an absolute heading (or {x_in, y_in} point) at specified speed (0-127).", scope: "chassis" },
-      { name: "pid_swing_set", kind: "method", icon: "⚡", label: "pid_swing_set(type, theta_deg, speed)", insertSnippet: "pid_swing_set(ez::LEFT_SWING, ${90}_deg, ${110});", detail: "void ez::Drive::pid_swing_set(ez::e_swing type, okapi::QAngle target, int speed, int opp_speed = 0)", doc: "Swings around locked side (ez::LEFT_SWING or ez::RIGHT_SWING) to target heading.", scope: "chassis" },
-      { name: "pid_wait", kind: "method", icon: "⚡", label: "pid_wait()", insertSnippet: "pid_wait();", detail: "void ez::Drive::pid_wait()", doc: "Blocks until the active EZ-Template PID motion settles within exit conditions.", scope: "chassis" },
-      { name: "pid_wait_quick", kind: "method", icon: "⚡", label: "pid_wait_quick()", insertSnippet: "pid_wait_quick();", detail: "void ez::Drive::pid_wait_quick()", doc: "Blocks until the robot crosses the target plane without waiting for small-error settle.", scope: "chassis" },
-      { name: "pid_wait_quick_chain", kind: "method", icon: "⚡", label: "pid_wait_quick_chain()", insertSnippet: "pid_wait_quick_chain();", detail: "void ez::Drive::pid_wait_quick_chain()", doc: "Chains smoothly into the next motion without stopping between segments.", scope: "chassis" },
-      { name: "pid_wait_until", kind: "method", icon: "⚡", label: "pid_wait_until(target)", insertSnippet: "pid_wait_until(${12}_in);", detail: "void ez::Drive::pid_wait_until(okapi::QLength target)", doc: "Blocks until robot reaches distance or heading threshold during an active motion.", scope: "chassis" },
-      { name: "ez::fwd", kind: "property", icon: "📦", label: "ez::fwd", insertSnippet: "ez::fwd", detail: "ez::e_angle_behavior ez::fwd", doc: "Drive forwards toward odometry or point target." },
-      { name: "ez::rev", kind: "property", icon: "📦", label: "ez::rev", insertSnippet: "ez::rev", detail: "ez::e_angle_behavior ez::rev", doc: "Drive backwards toward odometry or point target." },
-      { name: "ez::LEFT_SWING", kind: "property", icon: "📦", label: "ez::LEFT_SWING", insertSnippet: "ez::LEFT_SWING", detail: "ez::e_swing ez::LEFT_SWING", doc: "Swing drivetrain using left side active." },
-      { name: "ez::RIGHT_SWING", kind: "property", icon: "📦", label: "ez::RIGHT_SWING", insertSnippet: "ez::RIGHT_SWING", detail: "ez::e_swing ez::RIGHT_SWING", doc: "Swing drivetrain using right side active." },
-      { name: "set", kind: "method", icon: "⚡", label: "piston.set(state)", insertSnippet: "set(${true});", detail: "void ez::Piston::set(bool input)", doc: "Extends (true) or retracts (false) an ez::Piston solenoid." },
-      { name: "move", kind: "method", icon: "⚡", label: "motor.move(voltage)", insertSnippet: "move(${127});", detail: "void pros::Motor::move(int32_t voltage)", doc: "Powers PROS motor (-127 to 127)." },
-      { name: "delay", kind: "method", icon: "⚡", label: "pros::delay(ms)", insertSnippet: "pros::delay(${250});", detail: "void pros::delay(uint32_t ms)", doc: "Pauses current task thread in milliseconds." },
-      { name: "chassis", kind: "variable", icon: "📦", label: "chassis", insertSnippet: "chassis.", detail: "ez::Drive chassis", doc: "Global EZ-Template Drive controller." },
-      { name: "ez", kind: "type", icon: "🧱", label: "ez", insertSnippet: "ez::", detail: "namespace ez", doc: "EZ-Template namespace." },
-      { name: "auton", kind: "snippet", icon: "💬", label: "EZ-Template autonomous routine", insertSnippet: "void auton_ez_routine() {\n    chassis.odom_xyt_set(-60_in, -60_in, 0_deg);\n    chassis.pid_odom_set({{-24_in, -24_in}, ez::fwd, 110});\n    chassis.pid_wait();\n}", detail: "EZ-Template Autonomous Function", doc: "Creates an EZ-Template autonomous routine." }
+      { name: "odom_xyt_set", kind: "method", label: "odom_xyt_set(x_in, y_in, theta_deg)", insertSnippet: "odom_xyt_set(${-60}_in, ${-60}_in, ${0}_deg);", detail: "void ez::Drive::odom_xyt_set(okapi::QLength x, okapi::QLength y, okapi::QAngle theta)", doc: "Sets starting odometry position and heading using EZ-Template Okapi unit literals (_in, _deg).", scope: "chassis" },
+      { name: "drive_angle_set", kind: "method", label: "drive_angle_set(theta_deg)", insertSnippet: "drive_angle_set(${0}_deg);", detail: "void ez::Drive::drive_angle_set(okapi::QAngle theta)", doc: "Sets the current IMU / drivetrain heading angle.", scope: "chassis" },
+      { name: "pid_odom_set", kind: "method", label: "pid_odom_set({{x_in, y_in}, dir, speed})", insertSnippet: "pid_odom_set({{${x}_in, ${y}_in}, ez::fwd, ${110}});", detail: "void ez::Drive::pid_odom_set(ez::odom_movements odom, bool slew = false)", doc: "Moves chassis to target field coordinates (and optional theta_deg) using EZ-Template Boomerang/Pure-Pursuit odometry PID.", scope: "chassis" },
+      { name: "pid_drive_set", kind: "method", label: "pid_drive_set(dist_in, speed)", insertSnippet: "pid_drive_set(${24}_in, ${110});", detail: "void ez::Drive::pid_drive_set(okapi::QLength target, int speed, bool slew = false)", doc: "Drives straight relative to current heading by target inches (+ forward, - reverse).", scope: "chassis" },
+      { name: "pid_turn_set", kind: "method", label: "pid_turn_set(theta_deg, speed)", insertSnippet: "pid_turn_set(${90}_deg, ${90});", detail: "void ez::Drive::pid_turn_set(okapi::QAngle target, int speed)", doc: "Turns chassis to face an absolute heading (or {x_in, y_in} point) at specified speed (0-127).", scope: "chassis" },
+      { name: "pid_swing_set", kind: "method", label: "pid_swing_set(type, theta_deg, speed)", insertSnippet: "pid_swing_set(ez::LEFT_SWING, ${90}_deg, ${110});", detail: "void ez::Drive::pid_swing_set(ez::e_swing type, okapi::QAngle target, int speed, int opp_speed = 0)", doc: "Swings around locked side (ez::LEFT_SWING or ez::RIGHT_SWING) to target heading.", scope: "chassis" },
+      { name: "pid_wait", kind: "method", label: "pid_wait()", insertSnippet: "pid_wait();", detail: "void ez::Drive::pid_wait()", doc: "Blocks until the active EZ-Template PID motion settles within exit conditions.", scope: "chassis" },
+      { name: "pid_wait_quick", kind: "method", label: "pid_wait_quick()", insertSnippet: "pid_wait_quick();", detail: "void ez::Drive::pid_wait_quick()", doc: "Blocks until the robot crosses the target plane without waiting for small-error settle.", scope: "chassis" },
+      { name: "pid_wait_quick_chain", kind: "method", label: "pid_wait_quick_chain()", insertSnippet: "pid_wait_quick_chain();", detail: "void ez::Drive::pid_wait_quick_chain()", doc: "Chains smoothly into the next motion without stopping between segments.", scope: "chassis" },
+      { name: "pid_wait_until", kind: "method", label: "pid_wait_until(target)", insertSnippet: "pid_wait_until(${12}_in);", detail: "void ez::Drive::pid_wait_until(okapi::QLength target)", doc: "Blocks until robot reaches distance or heading threshold during an active motion.", scope: "chassis" },
+      { name: "ez::fwd", kind: "property", label: "ez::fwd", insertSnippet: "ez::fwd", detail: "ez::e_angle_behavior ez::fwd", doc: "Drive forwards toward odometry or point target." },
+      { name: "ez::rev", kind: "property", label: "ez::rev", insertSnippet: "ez::rev", detail: "ez::e_angle_behavior ez::rev", doc: "Drive backwards toward odometry or point target." },
+      { name: "ez::LEFT_SWING", kind: "property", label: "ez::LEFT_SWING", insertSnippet: "ez::LEFT_SWING", detail: "ez::e_swing ez::LEFT_SWING", doc: "Swing drivetrain using left side active." },
+      { name: "ez::RIGHT_SWING", kind: "property", label: "ez::RIGHT_SWING", insertSnippet: "ez::RIGHT_SWING", detail: "ez::e_swing ez::RIGHT_SWING", doc: "Swing drivetrain using right side active." },
+      { name: "set", kind: "method", label: "piston.set(state)", insertSnippet: "set(${true});", detail: "void ez::Piston::set(bool input)", doc: "Extends (true) or retracts (false) an ez::Piston solenoid." },
+      { name: "move", kind: "method", label: "motor.move(voltage)", insertSnippet: "move(${127});", detail: "void pros::Motor::move(int32_t voltage)", doc: "Powers PROS motor (-127 to 127)." },
+      { name: "delay", kind: "method", label: "pros::delay(ms)", insertSnippet: "pros::delay(${250});", detail: "void pros::delay(uint32_t ms)", doc: "Pauses current task thread in milliseconds." },
+      { name: "chassis", kind: "variable", label: "chassis", insertSnippet: "chassis.", detail: "ez::Drive chassis", doc: "Global EZ-Template Drive controller." },
+      { name: "ez", kind: "type", label: "ez", insertSnippet: "ez::", detail: "namespace ez", doc: "EZ-Template namespace." },
+      { name: "auton", kind: "snippet", label: "EZ-Template autonomous routine", insertSnippet: "void auton_ez_routine() {\n    chassis.odom_xyt_set(-60_in, -60_in, 0_deg);\n    chassis.pid_odom_set({{-24_in, -24_in}, ez::fwd, 110});\n    chassis.pid_wait();\n}", detail: "EZ-Template Autonomous Function", doc: "Creates an EZ-Template autonomous routine." }
     ],
     rw_template: [
-      { name: "setOdom", kind: "method", icon: "⚡", label: "setOdom(x, y, heading)", insertSnippet: "setOdom(${-60}, ${-60}, ${0});", detail: "void setOdom(double x, double y, double heading)", doc: "Initializes RW-Template odometry position (x, y in inches) and heading (degrees)." },
-      { name: "moveToPoint", kind: "method", icon: "⚡", label: "moveToPoint(x, y, dir, timeout, ...)", insertSnippet: "moveToPoint(${x}, ${y}, ${1}, ${2000});", detail: "void moveToPoint(double x, double y, int dir, double timeout, double exit = 0.5, double maxVolt = 12.0)", doc: "Drives chassis to field coordinate (x, y). dir: 1 forward, -1 reverse; blocking up to timeout ms." },
-      { name: "driveTo", kind: "method", icon: "⚡", label: "driveTo(distance_in, timeout)", insertSnippet: "driveTo(${24}, ${2000});", detail: "void driveTo(double distance_in, double timeout, bool exit = false, double maxVolt = 12.0)", doc: "Drives straight relative distance in inches (+ forward, - reverse)." },
-      { name: "turnToAngle", kind: "method", icon: "⚡", label: "turnToAngle(angle_deg, timeout)", insertSnippet: "turnToAngle(${90}, ${1500});", detail: "void turnToAngle(double angle, double timeout, bool exit = false, double maxVolt = 12.0)", doc: "Turns robot to absolute IMU heading in degrees." },
-      { name: "turnToPoint", kind: "method", icon: "⚡", label: "turnToPoint(x, y, dir, timeout)", insertSnippet: "turnToPoint(${x}, ${y}, ${1}, ${1500});", detail: "void turnToPoint(double x, double y, int dir, double timeout)", doc: "Turns robot to face (1) or back toward (-1) field coordinate (x, y)." },
-      { name: "swing", kind: "method", icon: "⚡", label: "swing(angle_deg, side, timeout)", insertSnippet: "swing(${90}, ${1}, ${1800});", detail: "void swing(double angle, int dir, double timeout)", doc: "Pivots on one side (1 = left swing, -1 = right swing) to target heading." },
-      { name: "spin", kind: "method", icon: "⚡", label: "motor.spin(dir, amount, units)", insertSnippet: "spin(vex::fwd, ${12}, vex::volt);", detail: "void vex::motor::spin(vex::directionType dir, double voltage, vex::voltageUnits units)", doc: "Spins VEXcode motor at voltage (volt) or percent (pct)." },
-      { name: "stop", kind: "method", icon: "⚡", label: "motor.stop()", insertSnippet: "stop();", detail: "void vex::motor::stop()", doc: "Stops VEXcode motor using configured brakeType." },
-      { name: "set", kind: "method", icon: "⚡", label: "piston.set(state)", insertSnippet: "set(${true});", detail: "void vex::digital_out::set(bool value)", doc: "Sets VEXcode pneumatic solenoid output (true/false)." },
-      { name: "wait", kind: "method", icon: "⚡", label: "wait(time, msec)", insertSnippet: "wait(${250}, msec);", detail: "void vex::wait(double time, vex::timeUnits units)", doc: "Pauses current thread for specified milliseconds (msec)." },
-      { name: "vex", kind: "type", icon: "🧱", label: "vex", insertSnippet: "vex::", detail: "namespace vex", doc: "VEXcode V5 API namespace." },
-      { name: "auton", kind: "snippet", icon: "💬", label: "RW-Template autonomous routine", insertSnippet: "void auton_rw_routine() {\n    setOdom(-60, -60, 0);\n    moveToPoint(-24, -24, 1, 2000);\n    turnToAngle(90, 1500);\n}", detail: "RW-Template Autonomous Function", doc: "Creates an RW-Template VEXcode autonomous routine." }
+      { name: "setOdom", kind: "method", label: "setOdom(x, y, heading)", insertSnippet: "setOdom(${-60}, ${-60}, ${0});", detail: "void setOdom(double x, double y, double heading)", doc: "Initializes RW-Template odometry position (x, y in inches) and heading (degrees)." },
+      { name: "moveToPoint", kind: "method", label: "moveToPoint(x, y, dir, timeout, ...)", insertSnippet: "moveToPoint(${x}, ${y}, ${1}, ${2000});", detail: "void moveToPoint(double x, double y, int dir, double timeout, double exit = 0.5, double maxVolt = 12.0)", doc: "Drives chassis to field coordinate (x, y). dir: 1 forward, -1 reverse; blocking up to timeout ms." },
+      { name: "driveTo", kind: "method", label: "driveTo(distance_in, timeout)", insertSnippet: "driveTo(${24}, ${2000});", detail: "void driveTo(double distance_in, double timeout, bool exit = false, double maxVolt = 12.0)", doc: "Drives straight relative distance in inches (+ forward, - reverse)." },
+      { name: "turnToAngle", kind: "method", label: "turnToAngle(angle_deg, timeout)", insertSnippet: "turnToAngle(${90}, ${1500});", detail: "void turnToAngle(double angle, double timeout, bool exit = false, double maxVolt = 12.0)", doc: "Turns robot to absolute IMU heading in degrees." },
+      { name: "turnToPoint", kind: "method", label: "turnToPoint(x, y, dir, timeout)", insertSnippet: "turnToPoint(${x}, ${y}, ${1}, ${1500});", detail: "void turnToPoint(double x, double y, int dir, double timeout)", doc: "Turns robot to face (1) or back toward (-1) field coordinate (x, y)." },
+      { name: "swing", kind: "method", label: "swing(angle_deg, side, timeout)", insertSnippet: "swing(${90}, ${1}, ${1800});", detail: "void swing(double angle, int dir, double timeout)", doc: "Pivots on one side (1 = left swing, -1 = right swing) to target heading." },
+      { name: "spin", kind: "method", label: "motor.spin(dir, amount, units)", insertSnippet: "spin(vex::fwd, ${12}, vex::volt);", detail: "void vex::motor::spin(vex::directionType dir, double voltage, vex::voltageUnits units)", doc: "Spins VEXcode motor at voltage (volt) or percent (pct)." },
+      { name: "stop", kind: "method", label: "motor.stop()", insertSnippet: "stop();", detail: "void vex::motor::stop()", doc: "Stops VEXcode motor using configured brakeType." },
+      { name: "set", kind: "method", label: "piston.set(state)", insertSnippet: "set(${true});", detail: "void vex::digital_out::set(bool value)", doc: "Sets VEXcode pneumatic solenoid output (true/false)." },
+      { name: "wait", kind: "method", label: "wait(time, msec)", insertSnippet: "wait(${250}, msec);", detail: "void vex::wait(double time, vex::timeUnits units)", doc: "Pauses current thread for specified milliseconds (msec)." },
+      { name: "vex", kind: "type", label: "vex", insertSnippet: "vex::", detail: "namespace vex", doc: "VEXcode V5 API namespace." },
+      { name: "auton", kind: "snippet", label: "RW-Template autonomous routine", insertSnippet: "void auton_rw_routine() {\n    setOdom(-60, -60, 0);\n    moveToPoint(-24, -24, 1, 2000);\n    turnToAngle(90, 1500);\n}", detail: "RW-Template Autonomous Function", doc: "Creates an RW-Template VEXcode autonomous routine." }
     ],
     jar_template: [
-      { name: "set_coordinates", kind: "method", icon: "⚡", label: "set_coordinates(X, Y, angle)", insertSnippet: "set_coordinates(${-60}, ${-60}, ${0});", detail: "void Drive::set_coordinates(float X_position, float Y_position, float orientation_deg)", doc: "Initializes JAR-Template odometry position and heading.", scope: "chassis" },
-      { name: "set_heading", kind: "method", icon: "⚡", label: "set_heading(angle)", insertSnippet: "set_heading(${0});", detail: "void Drive::set_heading(float orientation_deg)", doc: "Sets current inertial heading in degrees.", scope: "chassis" },
-      { name: "drive_to_point", kind: "method", icon: "⚡", label: "drive_to_point(X, Y)", insertSnippet: "drive_to_point(${x}, ${y});", detail: "void Drive::drive_to_point(float X_position, float Y_position, float drive_min_voltage = 0, float drive_max_voltage = 10, float heading_max_voltage = 8)", doc: "Drives to field coordinate (X, Y) in inches using JAR odometry.", scope: "chassis" },
-      { name: "drive_to_pose", kind: "method", icon: "⚡", label: "drive_to_pose(X, Y, angle)", insertSnippet: "drive_to_pose(${x}, ${y}, ${theta});", detail: "void Drive::drive_to_pose(float X_position, float Y_position, float angle, float lead = 0.5, float drive_min_voltage = 0, float drive_max_voltage = 10, float heading_max_voltage = 8)", doc: "Drives to coordinate (X, Y) and settles at target angle using JAR Boomerang.", scope: "chassis" },
-      { name: "drive_distance", kind: "method", icon: "⚡", label: "drive_distance(distance)", insertSnippet: "drive_distance(${24});", detail: "void Drive::drive_distance(float distance, float heading = current, float drive_max_voltage = 10, float heading_max_voltage = 8)", doc: "Drives relative distance in inches (+ forward, - reverse).", scope: "chassis" },
-      { name: "turn_to_angle", kind: "method", icon: "⚡", label: "turn_to_angle(angle)", insertSnippet: "turn_to_angle(${90});", detail: "void Drive::turn_to_angle(float angle, float turn_max_voltage = 12)", doc: "Turns chassis to absolute field heading in degrees.", scope: "chassis" },
-      { name: "turn_to_point", kind: "method", icon: "⚡", label: "turn_to_point(X, Y)", insertSnippet: "turn_to_point(${x}, ${y});", detail: "void Drive::turn_to_point(float X_position, float Y_position, float extra_angle_deg = 0)", doc: "Turns chassis to face field coordinate (X, Y).", scope: "chassis" },
-      { name: "left_swing_to_angle", kind: "method", icon: "⚡", label: "left_swing_to_angle(angle)", insertSnippet: "left_swing_to_angle(${90});", detail: "void Drive::left_swing_to_angle(float angle)", doc: "Swings left side of drivetrain to target angle.", scope: "chassis" },
-      { name: "right_swing_to_angle", kind: "method", icon: "⚡", label: "right_swing_to_angle(angle)", insertSnippet: "right_swing_to_angle(${90});", detail: "void Drive::right_swing_to_angle(float angle)", doc: "Swings right side of drivetrain to target angle.", scope: "chassis" },
-      { name: "spin", kind: "method", icon: "⚡", label: "motor.spin(dir, amount, units)", insertSnippet: "spin(vex::fwd, ${12}, vex::volt);", detail: "void vex::motor::spin(vex::directionType dir, double voltage, vex::voltageUnits units)", doc: "Spins VEXcode motor at voltage or percent." },
-      { name: "stop", kind: "method", icon: "⚡", label: "motor.stop()", insertSnippet: "stop();", detail: "void vex::motor::stop()", doc: "Stops VEXcode motor." },
-      { name: "set", kind: "method", icon: "⚡", label: "piston.set(state)", insertSnippet: "set(${true});", detail: "void vex::digital_out::set(bool value)", doc: "Sets pneumatic solenoid state (true/false)." },
-      { name: "wait", kind: "method", icon: "⚡", label: "wait(time, msec)", insertSnippet: "wait(${250}, msec);", detail: "void vex::wait(double time, vex::timeUnits units)", doc: "Pauses current thread for specified milliseconds (msec)." },
-      { name: "chassis", kind: "variable", icon: "📦", label: "chassis", insertSnippet: "chassis.", detail: "Drive chassis", doc: "Global JAR-Template Drive chassis controller." },
-      { name: "vex", kind: "type", icon: "🧱", label: "vex", insertSnippet: "vex::", detail: "namespace vex", doc: "VEXcode V5 API namespace." },
-      { name: "auton", kind: "snippet", icon: "💬", label: "JAR-Template autonomous routine", insertSnippet: "void auton_jar_routine() {\n    chassis.set_coordinates(-60, -60, 0);\n    chassis.drive_to_point(-24, -24);\n    chassis.turn_to_angle(90);\n}", detail: "JAR-Template Autonomous Function", doc: "Creates a JAR-Template VEXcode autonomous routine." }
+      { name: "set_coordinates", kind: "method", label: "set_coordinates(X, Y, angle)", insertSnippet: "set_coordinates(${-60}, ${-60}, ${0});", detail: "void Drive::set_coordinates(float X_position, float Y_position, float orientation_deg)", doc: "Initializes JAR-Template odometry position and heading.", scope: "chassis" },
+      { name: "set_heading", kind: "method", label: "set_heading(angle)", insertSnippet: "set_heading(${0});", detail: "void Drive::set_heading(float orientation_deg)", doc: "Sets current inertial heading in degrees.", scope: "chassis" },
+      { name: "drive_to_point", kind: "method", label: "drive_to_point(X, Y)", insertSnippet: "drive_to_point(${x}, ${y});", detail: "void Drive::drive_to_point(float X_position, float Y_position, float drive_min_voltage = 0, float drive_max_voltage = 10, float heading_max_voltage = 8)", doc: "Drives to field coordinate (X, Y) in inches using JAR odometry.", scope: "chassis" },
+      { name: "drive_to_pose", kind: "method", label: "drive_to_pose(X, Y, angle)", insertSnippet: "drive_to_pose(${x}, ${y}, ${theta});", detail: "void Drive::drive_to_pose(float X_position, float Y_position, float angle, float lead = 0.5, float drive_min_voltage = 0, float drive_max_voltage = 10, float heading_max_voltage = 8)", doc: "Drives to coordinate (X, Y) and settles at target angle using JAR Boomerang.", scope: "chassis" },
+      { name: "drive_distance", kind: "method", label: "drive_distance(distance)", insertSnippet: "drive_distance(${24});", detail: "void Drive::drive_distance(float distance, float heading = current, float drive_max_voltage = 10, float heading_max_voltage = 8)", doc: "Drives relative distance in inches (+ forward, - reverse).", scope: "chassis" },
+      { name: "turn_to_angle", kind: "method", label: "turn_to_angle(angle)", insertSnippet: "turn_to_angle(${90});", detail: "void Drive::turn_to_angle(float angle, float turn_max_voltage = 12)", doc: "Turns chassis to absolute field heading in degrees.", scope: "chassis" },
+      { name: "turn_to_point", kind: "method", label: "turn_to_point(X, Y)", insertSnippet: "turn_to_point(${x}, ${y});", detail: "void Drive::turn_to_point(float X_position, float Y_position, float extra_angle_deg = 0)", doc: "Turns chassis to face field coordinate (X, Y).", scope: "chassis" },
+      { name: "left_swing_to_angle", kind: "method", label: "left_swing_to_angle(angle)", insertSnippet: "left_swing_to_angle(${90});", detail: "void Drive::left_swing_to_angle(float angle)", doc: "Swings left side of drivetrain to target angle.", scope: "chassis" },
+      { name: "right_swing_to_angle", kind: "method", label: "right_swing_to_angle(angle)", insertSnippet: "right_swing_to_angle(${90});", detail: "void Drive::right_swing_to_angle(float angle)", doc: "Swings right side of drivetrain to target angle.", scope: "chassis" },
+      { name: "spin", kind: "method", label: "motor.spin(dir, amount, units)", insertSnippet: "spin(vex::fwd, ${12}, vex::volt);", detail: "void vex::motor::spin(vex::directionType dir, double voltage, vex::voltageUnits units)", doc: "Spins VEXcode motor at voltage or percent." },
+      { name: "stop", kind: "method", label: "motor.stop()", insertSnippet: "stop();", detail: "void vex::motor::stop()", doc: "Stops VEXcode motor." },
+      { name: "set", kind: "method", label: "piston.set(state)", insertSnippet: "set(${true});", detail: "void vex::digital_out::set(bool value)", doc: "Sets pneumatic solenoid state (true/false)." },
+      { name: "wait", kind: "method", label: "wait(time, msec)", insertSnippet: "wait(${250}, msec);", detail: "void vex::wait(double time, vex::timeUnits units)", doc: "Pauses current thread for specified milliseconds (msec)." },
+      { name: "chassis", kind: "variable", label: "chassis", insertSnippet: "chassis.", detail: "Drive chassis", doc: "Global JAR-Template Drive chassis controller." },
+      { name: "vex", kind: "type", label: "vex", insertSnippet: "vex::", detail: "namespace vex", doc: "VEXcode V5 API namespace." },
+      { name: "auton", kind: "snippet", label: "JAR-Template autonomous routine", insertSnippet: "void auton_jar_routine() {\n    chassis.set_coordinates(-60, -60, 0);\n    chassis.drive_to_point(-24, -24);\n    chassis.turn_to_angle(90);\n}", detail: "JAR-Template Autonomous Function", doc: "Creates a JAR-Template VEXcode autonomous routine." }
     ]
   };
 
@@ -2406,7 +2383,6 @@
       items.push({
         name: m.name,
         kind: "variable",
-        icon: "⚙️",
         label: `${m.name} (Motor)`,
         insertSnippet: `${m.name}.`,
         detail: `pros::Motor ${m.name}`,
@@ -2419,7 +2395,6 @@
       items.push({
         name: p.name,
         kind: "variable",
-        icon: "📍",
         label: `${p.name} (ADI Piston)`,
         insertSnippet: `${p.name}.`,
         detail: `pros::ADIPiston ${p.name}`,
@@ -2432,7 +2407,6 @@
       items.push({
         name: s.name,
         kind: "variable",
-        icon: "🧭",
         label: `${s.name} (Sensor)`,
         insertSnippet: `${s.name}.`,
         detail: `${s.type || "Sensor"} ${s.name}`,
@@ -2445,7 +2419,6 @@
       items.push({
         name: f.name,
         kind: "method",
-        icon: "⚡",
         label: `${f.name}()`,
         insertSnippet: `${f.name}();`,
         detail: `void ${f.name}()`,
@@ -2523,7 +2496,6 @@
       const div = document.createElement("div");
       div.className = `ide-intel-item ${idx === intelSelectedIndex ? "selected" : ""}`;
       div.innerHTML = `
-        <span class="ide-intel-icon">${item.icon}</span>
         <span class="ide-intel-label">${item.name}</span>
         <span class="ide-intel-kind-tag">${item.kind}</span>
       `;
@@ -2608,7 +2580,7 @@
     const cleanSnippet = snippet.replace(/\$\{\d*?:?(.*?)\}/g, "$1").replace(/\$\{(.*?)\}/g, "$1");
 
     elCodeEditor.value = val.substring(0, currentWordStart) + cleanSnippet + val.substring(endPos);
-    
+
     // Position cursor at sensible position (inside parens if present)
     const parenIdx = cleanSnippet.indexOf("(");
     let newCursorPos = currentWordStart + cleanSnippet.length;
@@ -3004,12 +2976,12 @@
 
     if (elDiagnosticsList) {
       if (errCount === 0 && warnCount === 0) {
-        elDiagnosticsList.innerHTML = `<div class="ide-diag-empty">✅ No syntax errors or warnings in <strong>${escapeHtml(activeFile)}</strong>.</div>`;
+        elDiagnosticsList.innerHTML = `<div class="ide-diag-empty">No syntax errors or warnings in <strong>${escapeHtml(activeFile)}</strong>.</div>`;
       } else {
         elDiagnosticsList.innerHTML = `
-          <div class="ide-diag-current-file-badge" style="font-size:0.75rem; color:#94a3b8; padding:4px 8px; border-bottom:1px solid #1e293b; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center;">
-            <span>Current File: <code style="color:#38bdf8;">${escapeHtml(activeFile)}</code></span>
-            <span style="color:#ef4444; font-weight:600;">${errCount} error${errCount === 1 ? '' : 's'}, ${warnCount} warning${warnCount === 1 ? '' : 's'}</span>
+          <div class="ide-diag-current-file-badge" style="font-size:0.75rem; color:var(--muted); padding:4px 8px; border-bottom:1px solid var(--border); margin-bottom:6px; display:flex; justify-content:space-between; align-items:center;">
+            <span>Current File: <code style="color:var(--accent-text);">${escapeHtml(activeFile)}</code></span>
+            <span style="color:var(--red-text); font-weight:600;">${errCount} error${errCount === 1 ? '' : 's'}, ${warnCount} warning${warnCount === 1 ? '' : 's'}</span>
           </div>
         `;
         (res.errors || []).forEach(err => {
@@ -3079,8 +3051,8 @@
         const origBtnText = btnSaveCloud.innerHTML;
 
         const onProgress = (curr, total, progStr) => {
-          btnSaveCloud.innerHTML = `⏳ Saving ${progStr}`;
-          if (cloudStatus) cloudStatus.textContent = `⏳ ${progStr}`;
+          btnSaveCloud.innerHTML = `Saving ${progStr}`;
+          if (cloudStatus) cloudStatus.textContent = `${progStr}`;
           updateAutosaveUI("saving", null, progStr);
         };
 
@@ -3093,30 +3065,30 @@
           if (window.GoogleDriveSync) {
             try {
               const res = await window.GoogleDriveSync.saveProject(pm.project);
-              if (cloudStatus) cloudStatus.textContent = `📁 Drive Synced (${res.name})`;
+              if (cloudStatus) cloudStatus.textContent = `Drive Synced (${res.name})`;
               updateAutosaveUI("synced", null, finalStr);
-              showToast(`📁 Saved to Google Drive! (${res.name})`);
+              showToast(`Saved to Google Drive! (${res.name})`);
             } catch (gErr) {
               console.warn("Google Drive save error:", gErr);
-              if (cloudStatus) cloudStatus.textContent = `💾 Saved ${finalStr}`;
+              if (cloudStatus) cloudStatus.textContent = `Saved ${finalStr}`;
               updateAutosaveUI("ready", `✓ Saved ${finalStr}`, finalStr);
-              showToast(`💾 Saved locally: ${finalStr} (${gErr.message})`);
+              showToast(`Saved locally: ${finalStr} (${gErr.message})`);
             }
           } else {
-            if (cloudStatus) cloudStatus.textContent = `💾 Saved ${finalStr}`;
+            if (cloudStatus) cloudStatus.textContent = `Saved ${finalStr}`;
             updateAutosaveUI("ready", `✓ Saved ${finalStr}`, finalStr);
-            showToast(`💾 Saved locally: ${finalStr}`);
+            showToast(`Saved locally: ${finalStr}`);
           }
         } catch (e) {
           await pm.saveChangesOnly(onProgress);
           pm.markDirty(false);
           renderProjectHeader();
           const finalStr = pm.formatSavingProgress(saveBytes, saveBytes);
-          if (cloudStatus) cloudStatus.textContent = `💾 Saved ${finalStr}`;
+          if (cloudStatus) cloudStatus.textContent = `Saved ${finalStr}`;
           updateAutosaveUI("ready", `✓ Saved ${finalStr}`, finalStr);
           btnSaveCloud.innerHTML = `✓ Saved ${finalStr}`;
           setTimeout(() => { btnSaveCloud.innerHTML = origBtnText; btnSaveCloud.disabled = false; }, 2500);
-          showToast(`💾 Saved locally: ${finalStr}\n(${e.message})`);
+          showToast(`Saved locally: ${finalStr}\n(${e.message})`);
         }
       });
     }
@@ -3612,8 +3584,8 @@
       updateDiagnosticsUI();
       if (typeof showToast === "function") {
         showToast(applyTemplate
-          ? `📚 Switched to ${lib} and applied multi-file starter template`
-          : `📚 Switched IDE library & IntelliSense to ${lib}`);
+          ? `Switched to ${lib} and applied multi-file starter template`
+          : `Switched IDE library & IntelliSense to ${lib}`);
       }
     }
 
@@ -3691,10 +3663,10 @@
       btnModalConnect.addEventListener("click", async () => {
         if (!window.V5BrainSerial) return;
         btnModalConnect.disabled = true;
-        btnModalConnect.textContent = "⏳ Connecting...";
+        btnModalConnect.textContent = "Connecting...";
         await window.V5BrainSerial.connect();
         btnModalConnect.disabled = false;
-        btnModalConnect.textContent = "🔌 Connect via USB Serial";
+        btnModalConnect.textContent = "Connect via USB Serial";
       });
     }
 
@@ -3715,23 +3687,23 @@
     if (btnModalRunProgram) {
       btnModalRunProgram.addEventListener("click", async () => {
         if (!window.V5BrainSerial || !window.V5BrainSerial.isConnected) {
-          if (typeof showToast === "function") showToast("⚠️ Connect VEX device first.");
+          if (typeof showToast === "function") showToast("Connect VEX device first.");
           return;
         }
         const slot = parseInt(modalSlotSelect?.value || "1", 10);
         await window.V5BrainSerial.startProgram(slot, { mode: "autonomous" });
-        if (typeof showToast === "function") showToast(`▶ Running Slot ${slot} on V5 Brain`);
+        if (typeof showToast === "function") showToast(`Running Slot ${slot} on V5 Brain`);
       });
     }
 
     if (btnModalStopProgram) {
       btnModalStopProgram.addEventListener("click", async () => {
         if (!window.V5BrainSerial || !window.V5BrainSerial.isConnected) {
-          if (typeof showToast === "function") showToast("⚠️ Connect VEX device first.");
+          if (typeof showToast === "function") showToast("Connect VEX device first.");
           return;
         }
         await window.V5BrainSerial.stopProgram();
-        if (typeof showToast === "function") showToast("⏹ Program Stopped & Robot Disabled on V5 Brain");
+        if (typeof showToast === "function") showToast("Program Stopped & Robot Disabled on V5 Brain");
       });
     }
 
@@ -3746,7 +3718,7 @@
         if (!window.V5BrainSerial?.isConnected) return;
         const slot = parseInt(modalSlotSelect?.value || "1", 10);
         await window.V5BrainSerial.startProgram(slot, { mode: "autonomous", triggerCompetition: true });
-        if (typeof showToast === "function") showToast(`🤖 Triggered 15s Autonomous in Slot ${slot}`);
+        if (typeof showToast === "function") showToast(`Triggered 15s Autonomous in Slot ${slot}`);
       });
     }
     if (ideBtnCompDriver) {
@@ -3754,7 +3726,7 @@
         if (!window.V5BrainSerial?.isConnected) return;
         const slot = parseInt(modalSlotSelect?.value || "1", 10);
         await window.V5BrainSerial.startProgram(slot, { mode: "driver", triggerCompetition: true });
-        if (typeof showToast === "function") showToast(`🎮 Triggered Driver Control in Slot ${slot}`);
+        if (typeof showToast === "function") showToast(`Triggered Driver Control in Slot ${slot}`);
       });
     }
     if (ideBtnAttachBin && ideBinInput) {
@@ -3766,9 +3738,9 @@
         window.V5BrainSerial.setCustomBinary(new Uint8Array(buf), file.name);
         if (ideBinStatus) {
           ideBinStatus.style.display = "block";
-          ideBinStatus.textContent = `✅ Attached binary: ${file.name} (${(buf.byteLength / 1024).toFixed(1)} KB)`;
+          ideBinStatus.textContent = `Attached binary: ${file.name} (${(buf.byteLength / 1024).toFixed(1)} KB)`;
         }
-        if (typeof showToast === "function") showToast(`📂 Loaded compiled V5 binary '${file.name}'`);
+        if (typeof showToast === "function") showToast(`Loaded compiled V5 binary '${file.name}'`);
       });
     }
 
@@ -3776,12 +3748,12 @@
     if (ideBtnSyncSlots) {
       ideBtnSyncSlots.addEventListener("click", async () => {
         if (!window.V5BrainSerial?.isConnected) {
-          if (typeof showToast === "function") showToast("⚠️ Connect VEX device first.", "warning");
+          if (typeof showToast === "function") showToast("Connect VEX device first.", "warning");
           return;
         }
-        if (typeof showToast === "function") showToast("🔄 Querying program slots from V5 Brain QSPI flash...");
+        if (typeof showToast === "function") showToast("Querying program slots from V5 Brain QSPI flash...");
         await window.V5BrainSerial.queryProgramSlots();
-        if (typeof showToast === "function") showToast("✅ Synced program slots from V5 Brain!");
+        if (typeof showToast === "function") showToast("Synced program slots from V5 Brain!");
       });
     }
 
@@ -3791,7 +3763,7 @@
       // If brain not connected, prompt to connect
       if (!window.V5BrainSerial.isConnected) {
         if (typeof showToast === "function") {
-          showToast("⚠️ VEX V5 Brain is not connected via USB! Connect Brain first.");
+          showToast("VEX V5 Brain is not connected via USB! Connect Brain first.");
         }
         openBrainModal();
         return;
@@ -3803,7 +3775,7 @@
       if (modalUploadProgressWrap) modalUploadProgressWrap.style.display = "block";
       if (btnUploadToBrain) {
         btnUploadToBrain.disabled = true;
-        btnUploadToBrain.textContent = "⏳ Flashing...";
+        btnUploadToBrain.textContent = "Flashing...";
       }
       if (btnModalUploadAuton) btnModalUploadAuton.disabled = true;
 
@@ -3811,15 +3783,15 @@
         await window.V5BrainSerial.uploadToSlot(slot, projName, (pct) => {
           if (modalUploadProgressLabel) modalUploadProgressLabel.textContent = `Uploading to Slot ${slot}... ${pct}%`;
           if (modalUploadProgressBar) modalUploadProgressBar.style.width = `${pct}%`;
-          if (btnUploadToBrain) btnUploadToBrain.textContent = `⏳ Flashing ${pct}%`;
+          if (btnUploadToBrain) btnUploadToBrain.textContent = `Flashing ${pct}%`;
         });
         if (typeof showToast === "function") {
-          showToast(`🚀 Successfully flashed '${projName}' to VEX V5 Brain (Slot ${slot})!`);
+          showToast(`Successfully flashed '${projName}' to VEX V5 Brain (Slot ${slot})!`);
         }
       } catch (e) {
         console.error("Flash error:", e);
         if (typeof showToast === "function") {
-          showToast(`❌ Flash failed: ${e.message}`);
+          showToast(`Flash failed: ${e.message}`);
         }
       } finally {
         if (modalUploadProgressWrap) modalUploadProgressWrap.style.display = "none";
@@ -3864,12 +3836,12 @@
         }
 
         elBuildConsole.textContent += "\n";
-        if (btnBuildAndUpload) btnBuildAndUpload.textContent = "⏳ Uploading...";
+        if (btnBuildAndUpload) btnBuildAndUpload.textContent = "Uploading...";
 
         // Ensure Brain connection
         if (!window.V5BrainSerial.isConnected) {
           elBuildConsole.textContent += "Brain is not connected. Plug in the USB cable and connect it first.\n";
-          if (typeof showToast === "function") showToast("⚠️ Brain is not connected! Click 'Connect Brain' first.");
+          if (typeof showToast === "function") showToast("Brain is not connected! Click 'Connect Brain' first.");
           openBrainModal();
           return;
         }
@@ -3878,7 +3850,7 @@
         const projName = pm.project?.name || "Override_Auton";
 
         await window.V5BrainSerial.uploadToSlot(slot, projName, (pct) => {
-          if (btnBuildAndUpload) btnBuildAndUpload.textContent = `⏳ Uploading ${pct}%`;
+          if (btnBuildAndUpload) btnBuildAndUpload.textContent = `Uploading ${pct}%`;
         });
 
         elBuildConsole.textContent += `\nUploaded ${window.V5BrainSerial.customBinFileName || projName} to slot ${slot}.\n`;
@@ -3905,9 +3877,9 @@
         if (!window.V5BrainSerial) return;
         const count = window.V5BrainSerial.loadConfiguredSmartPorts(false);
         if (count > 0) {
-          if (typeof showToast === "function") showToast(`🔄 Loaded ${count} port definitions from project code`, "success");
+          if (typeof showToast === "function") showToast(`Loaded ${count} port definitions from project code`, "success");
         } else {
-          if (typeof showToast === "function") showToast("ℹ️ No port definitions found in project files.", "info");
+          if (typeof showToast === "function") showToast("No port definitions found in project files.", "info");
         }
         renderModalSmartports();
       };
@@ -3917,7 +3889,7 @@
       ideBtnSmartportsClear.onclick = () => {
         if (!window.V5BrainSerial) return;
         window.V5BrainSerial.clearSmartPorts();
-        if (typeof showToast === "function") showToast("🗑️ Smart ports list cleared to empty", "info");
+        if (typeof showToast === "function") showToast("Smart ports list cleared to empty", "info");
         renderModalSmartports();
       };
     }
@@ -3929,7 +3901,7 @@
         if (!portStr) return;
         const portNum = parseInt(portStr, 10);
         if (isNaN(portNum) || portNum < 1 || portNum > 21) {
-          if (typeof showToast === "function") showToast("⚠️ Port must be between 1 and 21", "warning");
+          if (typeof showToast === "function") showToast("Port must be between 1 and 21", "warning");
           return;
         }
         const name = prompt("Enter device name (e.g. left_front, intake, imu):", `port_${portNum}`);
@@ -3943,7 +3915,7 @@
           tempC: null,
           rpm: null
         });
-        if (typeof showToast === "function") showToast(`✅ Port ${portNum} mapped to ${name}`, "success");
+        if (typeof showToast === "function") showToast(`Port ${portNum} mapped to ${name}`, "success");
         renderModalSmartports();
       };
     }
@@ -3965,40 +3937,40 @@
 
       if (modalSmartportsBadge) {
         if (serial.isSimulated) {
-          modalSmartportsBadge.textContent = "⚡ Simulated Mode";
-          modalSmartportsBadge.style.background = "#f59e0b22";
-          modalSmartportsBadge.style.color = "#f59e0b";
+          modalSmartportsBadge.textContent = "Simulated Mode";
+          modalSmartportsBadge.style.background = "var(--amber-soft)";
+          modalSmartportsBadge.style.color = "var(--amber-text)";
         } else if (liveCount > 0) {
           modalSmartportsBadge.textContent = `● ${liveCount} Live Telemetry`;
-          modalSmartportsBadge.style.background = "#22c55e22";
-          modalSmartportsBadge.style.color = "#22c55e";
+          modalSmartportsBadge.style.background = "var(--green-soft)";
+          modalSmartportsBadge.style.color = "var(--green-text)";
         } else if (codeCount > 0) {
           modalSmartportsBadge.textContent = `○ ${codeCount} in Code (0 Live)`;
-          modalSmartportsBadge.style.background = "#0284c722";
-          modalSmartportsBadge.style.color = "#38bdf8";
+          modalSmartportsBadge.style.background = "var(--accent-soft)";
+          modalSmartportsBadge.style.color = "var(--accent-text)";
         } else {
           modalSmartportsBadge.textContent = "0 Live Ports";
-          modalSmartportsBadge.style.background = "#1e293b";
-          modalSmartportsBadge.style.color = "#94a3b8";
+          modalSmartportsBadge.style.background = "var(--card)";
+          modalSmartportsBadge.style.color = "var(--muted)";
         }
       }
 
       if (modalSmartportsNotice) {
         if (!serial.isConnected) {
-          modalSmartportsNotice.innerHTML = `🔌 <strong>Disconnected:</strong> Connect your VEX V5 device to view hardware diagnostics.`;
+          modalSmartportsNotice.innerHTML = `<strong>Disconnected:</strong> Connect your VEX V5 device to view hardware diagnostics.`;
         } else if (serial.isSimulated) {
-          modalSmartportsNotice.innerHTML = `⚡ <strong>Simulated Mode:</strong> Port telemetry is simulated for offline testing.`;
+          modalSmartportsNotice.innerHTML = `<strong>Simulated Mode:</strong> Port telemetry is simulated for offline testing.`;
         } else if (status.controllerConnected) {
           if (liveCount > 0) {
-            modalSmartportsNotice.innerHTML = `🎮 <strong>Controller Bridge:</strong> Receiving live telemetry from running robot program for <strong>${liveCount}</strong> ports.`;
+            modalSmartportsNotice.innerHTML = `<strong>Controller Bridge:</strong> Receiving live telemetry from running robot program for <strong>${liveCount}</strong> ports.`;
           } else {
-            modalSmartportsNotice.innerHTML = `🎮 <strong>V5 Controller USB Bridge Active:</strong> The bridge does not poll idle ports automatically. Live motor temps &amp; RPM appear while your LemLib/PROS program runs. Click <em>'Sync Code'</em> to load C++ definitions or <em>'➕ Port'</em> to map them manually.`;
+            modalSmartportsNotice.innerHTML = `<strong>V5 Controller USB Bridge Active:</strong> The bridge does not poll idle ports automatically. Live motor temps &amp; RPM appear while your LemLib/PROS program runs. Click <em>'Sync Code'</em> to load C++ definitions or <em>'Port'</em> to map them manually.`;
           }
         } else {
           if (liveCount > 0) {
-            modalSmartportsNotice.innerHTML = `⚡ <strong>Direct Brain USB:</strong> Streaming live telemetry for <strong>${liveCount}</strong> ports.`;
+            modalSmartportsNotice.innerHTML = `<strong>Direct Brain USB:</strong> Streaming live telemetry for <strong>${liveCount}</strong> ports.`;
           } else {
-            modalSmartportsNotice.innerHTML = `⚡ <strong>Direct Brain USB:</strong> No active port telemetry stream. Start your robot program to stream live motor telemetry.`;
+            modalSmartportsNotice.innerHTML = `<strong>Direct Brain USB:</strong> No active port telemetry stream. Start your robot program to stream live motor telemetry.`;
           }
         }
       }
@@ -4014,21 +3986,21 @@
           const isLive = Boolean(dev.live);
           const isSim = Boolean(dev.simulated);
           const badgeColor = isLive ? "#22c55e" : (isSim ? "#f59e0b" : "#38bdf8");
-          const badgeText = isLive 
+          const badgeText = isLive
             ? `● Live${dev.tempC !== null && dev.tempC !== undefined ? ` (${dev.tempC}°C)` : ''}`
-            : (isSim ? `⚡ Sim (${dev.tempC}°C)` : `○ ${dev.status || "In Code"}`);
+            : (isSim ? `Sim (${dev.tempC}°C)` : `○ ${dev.status || "In Code"}`);
 
           card.innerHTML = `
             <div class="smartport-num" style="display:flex;justify-content:space-between;align-items:center;">
               <span>Port ${i}</span>
-              <span style="color:${badgeColor};font-size:0.68rem;font-weight:600;">${badgeText}</span>
+              <span style="color:${badgeColor};font-size:0.75rem;font-weight:600;">${badgeText}</span>
             </div>
-            <div class="smartport-type" style="color:#94a3b8;">
+            <div class="smartport-type" style="color:var(--muted);">
               ${dev.type} ${dev.rpm !== null && dev.rpm !== undefined ? `• ${dev.rpm} RPM` : ''}
             </div>
-            <div class="smartport-val" style="color:#f1f5f9;font-weight:600;">
+            <div class="smartport-val" style="color:var(--text-heading);font-weight:600;">
               ${dev.name}
-              ${!isLive && !isSim ? '<span style="color:#64748b;font-size:0.65rem;font-weight:normal;"> (Awaiting stream)</span>' : ''}
+              ${!isLive && !isSim ? '<span style="color:var(--muted);font-size:0.75rem;font-weight:normal;"> (Awaiting stream)</span>' : ''}
             </div>
           `;
           card.style.cursor = "pointer";
@@ -4042,8 +4014,8 @@
         } else {
           card.innerHTML = `
             <div class="smartport-num">Port ${i}</div>
-            <div class="smartport-type" style="color:#64748b;">Unassigned</div>
-            <div class="smartport-val" style="color:#475569;">Empty</div>
+            <div class="smartport-type" style="color:var(--muted);">Unassigned</div>
+            <div class="smartport-val" style="color:var(--muted);">Empty</div>
           `;
           card.style.cursor = "pointer";
           card.title = `Click to assign device to Port ${i}`;
@@ -4071,7 +4043,7 @@
 
       if (btnConnectBrain) {
         btnConnectBrain.classList.toggle("connected", isConn);
-        btnConnectBrain.textContent = isConn ? `🔌 ${status.name}` : "🔌 Connect Brain";
+        btnConnectBrain.textContent = isConn ? `${status.name}` : "Connect Brain";
       }
       if (ideBrainDot) ideBrainDot.className = `brain-status-dot ${isConn ? 'connected' : 'disconnected'}`;
       if (ideBrainText) ideBrainText.textContent = isConn ? `Brain: ${status.name} (Slot ${status.activeSlot})` : "Brain: Disconnected";
@@ -4080,13 +4052,13 @@
         ideBrainBatt.classList.toggle("disconnected", !isConn);
         const hasBrainBatt = (isConn && status.brainLinked !== false && status.batteryPct !== null && status.batteryPct !== undefined && status.batteryPct > 0);
         if (hasBrainBatt) {
-          ideBrainBatt.textContent = `⚡ ${status.batteryPct}% (${(status.batteryMv / 1000).toFixed(2)}V)`;
+          ideBrainBatt.textContent = `${status.batteryPct}% (${(status.batteryMv / 1000).toFixed(2)}V)`;
           ideBrainBatt.title = `VEX V5 Robot Battery: ${status.batteryPct}% (${(status.batteryMv / 1000).toFixed(2)}V)`;
         } else if (isConn && status.controllerConnected) {
-          ideBrainBatt.textContent = "⚡ 🎮 USB Bridge (Bot Linked)";
+          ideBrainBatt.textContent = "USB Bridge (Bot Linked)";
           ideBrainBatt.title = "VEX V5 Controller USB Bridge Active • Wireless Link Active to Robot Brain";
         } else {
-          ideBrainBatt.textContent = "⚡ --%";
+          ideBrainBatt.textContent = "--%";
           ideBrainBatt.title = "VEX V5 Battery: Disconnected (--%)";
         }
       }
@@ -4103,7 +4075,7 @@
       }
       if (modalBrainSubtext) {
         if (!isConn) {
-          modalBrainSubtext.textContent = "Plug in VEX V5 USB cable to connect Web Serial CDC port";
+          modalBrainSubtext.textContent = "Plug in the Brain or controller by USB";
         } else if (status.controllerConnected) {
           modalBrainSubtext.textContent = `Controller USB Active (PID: 0x0503) • VEXnet Bridge Active • Ready to Flash`;
         } else {
@@ -4130,7 +4102,7 @@
         if (hasBrainBatt) {
           modalBattPct.textContent = `${status.batteryPct}%`;
         } else if (isConn && status.controllerConnected) {
-          modalBattPct.textContent = "🎮 USB (Bot Linked)";
+          modalBattPct.textContent = "USB (Bot Linked)";
         } else {
           modalBattPct.textContent = "--%";
         }
@@ -4138,10 +4110,10 @@
       if (modalBattFill) {
         if (hasBrainBatt) {
           modalBattFill.style.width = `${status.batteryPct}%`;
-          modalBattFill.style.background = "#22c55e";
+          modalBattFill.style.background = "var(--green)";
         } else if (isConn && status.controllerConnected) {
           modalBattFill.style.width = "100%";
-          modalBattFill.style.background = "#38bdf8";
+          modalBattFill.style.background = "var(--accent)";
         } else {
           modalBattFill.style.width = "0%";
         }
@@ -4164,10 +4136,10 @@
           modalBattTemp.textContent = "-- °C";
         }
       }
-      
+
       const modalFirmware = document.getElementById("modalFirmware");
       if (modalFirmware) modalFirmware.textContent = isConn ? `VEXos ${status.vexosVersion}` : "--";
-      
+
       const modalRadio = document.getElementById("modalRadio");
       if (modalRadio) modalRadio.textContent = isConn ? (status.controllerConnected ? "VEXnet 3.0 (Controller Bridge Active)" : `${status.radioType} (${status.radioSignalDbm ? status.radioSignalDbm + ' dBm' : 'Linked'})`) : "--";
 
@@ -4175,20 +4147,20 @@
       if (modalController) {
         if (!isConn) {
           modalController.textContent = "--";
-          modalController.style.color = "#94a3b8";
+          modalController.style.color = "var(--muted)";
         } else if (status.controllerConnected) {
           modalController.textContent = "Paired & Linked to Brain (VEXnet 3.0)";
-          modalController.style.color = "#22c55e";
+          modalController.style.color = "var(--green-text)";
         } else {
           modalController.textContent = "Direct Brain USB";
-          modalController.style.color = "#38bdf8";
+          modalController.style.color = "var(--accent-text)";
         }
       }
 
       const modalSystemPort = document.getElementById("modalSystemPort");
       if (modalSystemPort) {
         modalSystemPort.textContent = isConn ? (window.V5BrainSerial.isSimulated ? "Simulated Port" : "CDC 115200 Active") : "Unplugged";
-        modalSystemPort.style.color = isConn ? "#38bdf8" : "#94a3b8";
+        modalSystemPort.style.color = isConn ? "var(--accent-text)" : "var(--muted)";
       }
 
       // Update Target Slot Selectors with live Brain slots
@@ -4196,7 +4168,7 @@
         const curVal = modalSlotSelect.value;
         modalSlotSelect.innerHTML = status.slots.map(s => {
           const isSlotEmpty = !s.name || s.name === "Empty";
-          const label = isSlotEmpty ? `Slot ${s.slot}: [Empty Slot]` : `Slot ${s.slot}: ${s.name} (${s.sizeKb || 1} KB)`;
+          const label = isSlotEmpty ? `Slot ${s.slot} (empty)` : `Slot ${s.slot}: ${s.name} (${s.sizeKb || 1} KB)`;
           return `<option value="${s.slot}">${label}</option>`;
         }).join("");
         if (curVal) modalSlotSelect.value = curVal;
@@ -4212,11 +4184,11 @@
       if (debugApiStatus) {
         const supported = window.V5BrainSerial && window.V5BrainSerial.isWebSerialSupported();
         debugApiStatus.textContent = supported ? "Available" : "Unsupported";
-        debugApiStatus.style.color = supported ? "#22c55e" : "#f87171";
+        debugApiStatus.style.color = supported ? "var(--green-text)" : "var(--red-text)";
       }
       if (debugPortState) {
         debugPortState.textContent = isConn ? (window.V5BrainSerial.isSimulated ? "Simulated" : (status.controllerConnected ? "Controller USB (0x0503) • Bot Linked" : "Brain USB (0x0501)")) : "Unplugged";
-        debugPortState.style.color = isConn ? "#22c55e" : "#f59e0b";
+        debugPortState.style.color = isConn ? "var(--green-text)" : "var(--amber-text)";
       }
       if (debugRawBattMv) {
         if (isConn && status.batteryPct !== null && status.batteryMv) {
@@ -4229,12 +4201,12 @@
       }
       if (debugCdcState) {
         debugCdcState.textContent = isConn ? (window.V5BrainSerial.isSimulated ? "Simulated" : (status.controllerConnected ? "Controller Bridge Linked (VEXnet 3.0)" : (status.brainLinked ? "Linked (0xC9)" : "Direct USB"))) : "Idle";
-        debugCdcState.style.color = isConn ? "#38bdf8" : "#64748b";
+        debugCdcState.style.color = isConn ? "var(--accent-text)" : "var(--muted)";
       }
       if (modalSerialDebugBadge) {
         modalSerialDebugBadge.textContent = isConn ? (window.V5BrainSerial.isSimulated ? "SIMULATED" : (status.controllerConnected ? "CONTROLLER LINKED" : (status.brainLinked ? "CDC LINKED" : "CONNECTED"))) : "DISCONNECTED";
-        modalSerialDebugBadge.style.background = isConn ? "#15803d" : "#1e293b";
-        modalSerialDebugBadge.style.color = isConn ? "#ffffff" : "#94a3b8";
+        modalSerialDebugBadge.style.background = isConn ? "var(--green)" : "var(--card)";
+        modalSerialDebugBadge.style.color = isConn ? "var(--text-heading)" : "var(--muted)";
       }
 
       renderModalSmartports();
@@ -4261,7 +4233,7 @@
     if (btnModalPingQuery1) {
       btnModalPingQuery1.onclick = () => {
         if (!window.V5BrainSerial || !window.V5BrainSerial.isConnected) {
-          if (typeof showToast === "function") showToast("⚠️ Connect V5 Device before sending Query1 packet.", "warning");
+          if (typeof showToast === "function") showToast("Connect V5 Device before sending Query1 packet.", "warning");
           return;
         }
         window.V5BrainSerial.sendQuery1();
@@ -4275,7 +4247,7 @@
         if (!window.V5BrainSerial) return;
         await window.V5BrainSerial.disconnect();
         appendSerialDebugLog("[RESET] Forced disconnect. Battery strictly reset to --%.");
-        if (typeof showToast === "function") showToast("🔄 Disconnected & reset to --%");
+        if (typeof showToast === "function") showToast("Disconnected & reset to --%");
       };
     }
 
@@ -4286,9 +4258,9 @@
         const val = parseInt(input?.value, 10);
         if (val && val >= 5 && val <= 100) {
           window.V5BrainSerial.setControllerBatteryLevel(val);
-          if (typeof showToast === "function") showToast(`🔋 Robot battery synced from Controller LCD: ${val}%`, "success");
+          if (typeof showToast === "function") showToast(`Robot battery synced from Controller LCD: ${val}%`, "success");
         } else {
-          if (typeof showToast === "function") showToast("⚠️ Please enter a battery percentage between 5% and 100%", "warning");
+          if (typeof showToast === "function") showToast("Please enter a battery percentage between 5% and 100%", "warning");
         }
       };
     }
@@ -4299,7 +4271,7 @@
           const input = document.getElementById("inputControllerBattPct");
           if (input) input.value = val;
           window.V5BrainSerial.setControllerBatteryLevel(val);
-          if (typeof showToast === "function") showToast(`🔋 Robot battery synced: ${val}%`, "success");
+          if (typeof showToast === "function") showToast(`Robot battery synced: ${val}%`, "success");
         }
       };
     });
@@ -4312,11 +4284,11 @@
         const jsonStr = JSON.stringify(report, null, 2);
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(jsonStr).then(() => {
-            if (typeof showToast === "function") showToast("📋 Serial debug report copied to clipboard!");
+            if (typeof showToast === "function") showToast("Serial debug report copied to clipboard!");
           });
         } else {
           appendSerialDebugLog(`\n[DEBUG REPORT]\n${jsonStr}`);
-          if (typeof showToast === "function") showToast("📋 Report output to debug console.");
+          if (typeof showToast === "function") showToast("Report output to debug console.");
         }
       };
     }
@@ -4361,27 +4333,27 @@
         if (menu) menu.hidden = true;
 
         if (!window.GoogleDriveSync) {
-          showToast("❌ Google Drive module not available.");
+          showToast("Google Drive module not available.");
           return;
         }
 
         saveCurrentEditorState();
         const pm = window.ProjectManager;
         if (!pm || !pm.project) {
-          showToast("❌ No active project to save.");
+          showToast("No active project to save.");
           return;
         }
 
         btnSaveGDrive.disabled = true;
         const origText = btnSaveGDrive.innerHTML;
-        btnSaveGDrive.innerHTML = "⏳ Saving to Drive...";
+        btnSaveGDrive.innerHTML = "Saving to Drive...";
 
         try {
           const res = await window.GoogleDriveSync.saveProject(pm.project);
-          showToast(`✅ Saved to Google Drive! (/VEX Path Planner/${res.name})`);
+          showToast(`Saved to Google Drive! (/VEX Path Planner/${res.name})`);
         } catch (err) {
           console.error("Google Drive save error:", err);
-          showToast(`❌ Google Drive Save Error: ${err.message}`);
+          showToast(`Google Drive Save Error: ${err.message}`);
         } finally {
           btnSaveGDrive.disabled = false;
           btnSaveGDrive.innerHTML = origText;
@@ -4395,13 +4367,13 @@
         if (menu) menu.hidden = true;
 
         if (!window.GoogleDriveSync) {
-          showToast("❌ Google Drive module not available.");
+          showToast("Google Drive module not available.");
           return;
         }
 
         btnLoadGDrive.disabled = true;
         const origText = btnLoadGDrive.innerHTML;
-        btnLoadGDrive.innerHTML = "⏳ Loading Drive Files...";
+        btnLoadGDrive.innerHTML = "Loading Drive Files...";
 
         try {
           const files = await window.GoogleDriveSync.listProjects();
@@ -4409,7 +4381,7 @@
           btnLoadGDrive.innerHTML = origText;
 
           if (!files || files.length === 0) {
-            showToast("ℹ️ No saved projects found in Google Drive folder '/VEX Path Planner/'.");
+            showToast("No saved projects found in Google Drive folder '/VEX Path Planner/'.");
             return;
           }
 
@@ -4424,12 +4396,12 @@
 
           const num = parseInt(selection.trim(), 10);
           if (isNaN(num) || num < 1 || num > files.length) {
-            showToast("❌ Invalid selection number.");
+            showToast("Invalid selection number.");
             return;
           }
 
           const selectedFile = files[num - 1];
-          showToast(`⏳ Downloading '${selectedFile.name}' from Google Drive...`);
+          showToast(`Downloading '${selectedFile.name}' from Google Drive...`);
 
           const projectData = await window.GoogleDriveSync.loadProject(selectedFile.id);
           if (projectData && window.ProjectManager) {
@@ -4438,11 +4410,11 @@
             if (typeof renderFileTree === "function") renderFileTree();
             if (typeof renderTabs === "function") renderTabs();
             if (typeof renderProjectHeader === "function") renderProjectHeader();
-            showToast(`🎉 Loaded '${selectedFile.name}' from Google Drive!`);
+            showToast(`Loaded '${selectedFile.name}' from Google Drive!`);
           }
         } catch (err) {
           console.error("Google Drive load error:", err);
-          showToast(`❌ Google Drive Load Error: ${err.message}`);
+          showToast(`Google Drive Load Error: ${err.message}`);
           btnLoadGDrive.disabled = false;
           btnLoadGDrive.innerHTML = origText;
         }
@@ -4507,22 +4479,9 @@
     };
 
     if (btnBackPlanner) {
-      btnBackPlanner.addEventListener("click", navigateToPlanner);
-    }
-
-    const btnIdeOpenTools = document.getElementById("btnIdeOpenTools");
-    if (btnIdeOpenTools) {
-      btnIdeOpenTools.addEventListener("click", () => {
-        const targetUrl = "tools.html#fullscreen";
-        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-          document.documentElement.requestFullscreen().then(() => {
-            window.location.href = targetUrl;
-          }).catch(() => {
-            window.location.href = targetUrl;
-          });
-        } else {
-          window.location.href = targetUrl;
-        }
+      btnBackPlanner.addEventListener("click", (e) => {
+        e.preventDefault();
+        navigateToPlanner();
       });
     }
 
@@ -4562,7 +4521,7 @@
         saveCurrentEditorState();
         btnNavGuardSaveAndReturn.disabled = true;
         const onProgress = (curr, total, progStr) => {
-          btnNavGuardSaveAndReturn.textContent = `💾 Saving ${progStr}...`;
+          btnNavGuardSaveAndReturn.textContent = `Saving ${progStr}...`;
         };
         try {
           if (cloudUser) {
@@ -4637,15 +4596,15 @@
         const isPass = inputEl.type === "password";
         inputEl.type = isPass ? "text" : "password";
         btnEl.innerHTML = isPass ? EYE_SLASH_SVG : EYE_OPEN_SVG;
-        btnEl.style.color = isPass ? "#38bdf8" : "#94a3b8";
+        btnEl.style.color = isPass ? "var(--accent-text)" : "var(--muted)";
         btnEl.setAttribute("title", isPass ? "Hide PAT" : "Show PAT");
         btnEl.setAttribute("aria-label", isPass ? "Hide PAT" : "Show PAT");
       };
       btnEl.onmouseenter = () => {
-        btnEl.style.color = "#f8fafc";
+        btnEl.style.color = "var(--text-heading)";
       };
       btnEl.onmouseleave = () => {
-        btnEl.style.color = inputEl.type === "text" ? "#38bdf8" : "#94a3b8";
+        btnEl.style.color = inputEl.type === "text" ? "var(--accent-text)" : "var(--muted)";
       };
     }
 
@@ -4738,10 +4697,10 @@
     if (tabClone && tabPush && bodyClone && bodyPush) {
       tabClone.onclick = () => {
         tabClone.classList.add("active");
-        tabClone.style.color = "#38bdf8";
-        tabClone.style.borderBottom = "2px solid #38bdf8";
+        tabClone.style.color = "var(--accent-text)";
+        tabClone.style.borderBottom = "2px solid var(--accent)";
         tabPush.classList.remove("active");
-        tabPush.style.color = "#94a3b8";
+        tabPush.style.color = "var(--muted)";
         tabPush.style.borderBottom = "none";
         bodyClone.style.display = "block";
         bodyPush.style.display = "none";
@@ -4749,10 +4708,10 @@
 
       tabPush.onclick = () => {
         tabPush.classList.add("active");
-        tabPush.style.color = "#22c55e";
-        tabPush.style.borderBottom = "2px solid #22c55e";
+        tabPush.style.color = "var(--green-text)";
+        tabPush.style.borderBottom = "2px solid var(--green)";
         tabClone.classList.remove("active");
-        tabClone.style.color = "#94a3b8";
+        tabClone.style.color = "var(--muted)";
         tabClone.style.borderBottom = "none";
         bodyPush.style.display = "block";
         bodyClone.style.display = "none";
@@ -5171,7 +5130,7 @@
       const newCommitData = await ghFetch(`https://api.github.com/repos/${owner}/${repoName}/git/commits`, {
         method: 'POST',
         body: JSON.stringify({
-          message: commitMessage || 'Sync from VEX Path Planner Workspace 🚀',
+          message: commitMessage || 'Sync from VEX Path Planner Workspace ',
           tree: newTreeSha,
           parents: lastCommitSha ? [lastCommitSha] : []
         })
@@ -5209,10 +5168,10 @@
         if (!repoVal) {
           if (statusClone) {
             statusClone.style.display = "block";
-            statusClone.style.background = "rgba(239,68,68,0.15)";
-            statusClone.style.color = "#fca5a5";
-            statusClone.style.border = "1px solid #ef4444";
-            statusClone.textContent = "❌ Please specify a GitHub repository (e.g. LemLib/LemLib or URL)";
+            statusClone.style.background = "var(--red-soft)";
+            statusClone.style.color = "var(--red-text)";
+            statusClone.style.border = "1px solid var(--red)";
+            statusClone.textContent = "Please specify a GitHub repository (e.g. LemLib/LemLib or URL)";
           }
           return;
         }
@@ -5222,13 +5181,13 @@
         }
 
         btnActionClone.disabled = true;
-        btnActionClone.innerHTML = "⏳ Downloading Repository Files...";
+        btnActionClone.innerHTML = "Downloading Repository Files...";
         if (statusClone) {
           statusClone.style.display = "block";
-          statusClone.style.background = "rgba(56,189,248,0.15)";
-          statusClone.style.color = "#38bdf8";
-          statusClone.style.border = "1px solid #0284c7";
-          statusClone.textContent = `⏳ Connecting to GitHub to clone '${repoVal}'...`;
+          statusClone.style.background = "var(--accent-soft)";
+          statusClone.style.color = "var(--accent-text)";
+          statusClone.style.border = "1px solid var(--accent)";
+          statusClone.textContent = `Connecting to GitHub to clone '${repoVal}'...`;
         }
 
         const onCloneProgress = (prog) => {
@@ -5236,21 +5195,21 @@
           const pctStr = Number(prog.pct || 0).toFixed(2);
           if (statusClone) {
             statusClone.style.display = "block";
-            statusClone.style.background = "rgba(56,189,248,0.12)";
-            statusClone.style.color = "#38bdf8";
-            statusClone.style.border = "1px solid #0284c7";
+            statusClone.style.background = "var(--accent-soft)";
+            statusClone.style.color = "var(--accent-text)";
+            statusClone.style.border = "1px solid var(--accent)";
             statusClone.innerHTML = `
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-weight:600;font-size:0.84rem;">
-                <span>⏳ Fetching files: <strong>${pctStr}%</strong> (${prog.current || 0}/${prog.total || 0})</span>
-                <span style="font-family:monospace;font-size:0.75rem;max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#94a3b8;" title="${prog.filename || ''}">${prog.filename || ''}</span>
+                <span>Fetching files: <strong>${pctStr}%</strong> (${prog.current || 0}/${prog.total || 0})</span>
+                <span style="font-family:var(--font-mono);font-size:0.75rem;max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);" title="${prog.filename || ''}">${prog.filename || ''}</span>
               </div>
-              <div style="width:100%;height:6px;background:rgba(255,255,255,0.15);border-radius:3px;overflow:hidden;">
-                <div style="width:${pctStr}%;height:100%;background:linear-gradient(90deg,#0284c7,#38bdf8);transition:width 0.1s linear;"></div>
+              <div style="width:100%;height:6px;background:var(--hover);border-radius:var(--radius);overflow:hidden;">
+                <div style="width:${pctStr}%;height:100%;background:var(--accent);transition:width 0.1s linear;"></div>
               </div>
             `;
           }
           if (btnActionClone) {
-            btnActionClone.innerHTML = `⏳ Downloading ${pctStr}%...`;
+            btnActionClone.innerHTML = `Downloading ${pctStr}%...`;
           }
         };
 
@@ -5276,9 +5235,9 @@
           }
 
           if (statusClone) {
-            statusClone.style.background = "rgba(34,197,94,0.15)";
-            statusClone.style.color = "#4ade80";
-            statusClone.style.border = "1px solid #22c55e";
+            statusClone.style.background = "var(--green-soft)";
+            statusClone.style.color = "var(--green-text)";
+            statusClone.style.border = "1px solid var(--green)";
             statusClone.innerHTML = `✓ Successfully downloaded 100.00% (${data.fileCount} files) from branch '${data.branch}'! Importing...`;
           }
 
@@ -5287,14 +5246,14 @@
         } catch (err) {
           if (statusClone) {
             statusClone.style.display = "block";
-            statusClone.style.background = "rgba(239,68,68,0.15)";
-            statusClone.style.color = "#fca5a5";
-            statusClone.style.border = "1px solid #ef4444";
-            statusClone.textContent = `❌ Clone Error: ${err.message}`;
+            statusClone.style.background = "var(--red-soft)";
+            statusClone.style.color = "var(--red-text)";
+            statusClone.style.border = "1px solid var(--red)";
+            statusClone.textContent = `Clone Error: ${err.message}`;
           }
         } finally {
           btnActionClone.disabled = false;
-          btnActionClone.innerHTML = "⚡ Clone Repository into Workspace";
+          btnActionClone.innerHTML = "Import repository";
         }
       };
     }
@@ -5305,16 +5264,16 @@
         saveCurrentEditorState();
         const repoVal = inputPushRepo ? inputPushRepo.value.trim() : "";
         const branchVal = inputPushBranch ? inputPushBranch.value.trim() : "main";
-        const msgVal = inputPushMsg ? inputPushMsg.value.trim() : "Sync from VEX Path Planner Workspace 🚀";
+        const msgVal = inputPushMsg ? inputPushMsg.value.trim() : "Sync from VEX Path Planner Workspace ";
         const tokenVal = inputPushToken ? inputPushToken.value.trim() : "";
 
         if (!repoVal || !repoVal.includes("/")) {
           if (statusPush) {
             statusPush.style.display = "block";
-            statusPush.style.background = "rgba(239,68,68,0.15)";
-            statusPush.style.color = "#fca5a5";
-            statusPush.style.border = "1px solid #ef4444";
-            statusPush.textContent = "❌ Target repository format must be 'owner/repo'";
+            statusPush.style.background = "var(--red-soft)";
+            statusPush.style.color = "var(--red-text)";
+            statusPush.style.border = "1px solid var(--red)";
+            statusPush.textContent = "Target repository format must be 'owner/repo'";
           }
           return;
         }
@@ -5322,10 +5281,10 @@
         if (!tokenVal) {
           if (statusPush) {
             statusPush.style.display = "block";
-            statusPush.style.background = "rgba(239,68,68,0.15)";
-            statusPush.style.color = "#fca5a5";
-            statusPush.style.border = "1px solid #ef4444";
-            statusPush.textContent = "❌ GitHub Personal Access Token (PAT) with repo scope is required to push edits.";
+            statusPush.style.background = "var(--red-soft)";
+            statusPush.style.color = "var(--red-text)";
+            statusPush.style.border = "1px solid var(--red)";
+            statusPush.textContent = "GitHub Personal Access Token (PAT) with repo scope is required to push edits.";
           }
           return;
         }
@@ -5340,13 +5299,13 @@
         }
 
         btnActionPush.disabled = true;
-        btnActionPush.innerHTML = "⏳ Pushing Git Commit to GitHub...";
+        btnActionPush.innerHTML = "Pushing Git Commit to GitHub...";
         if (statusPush) {
           statusPush.style.display = "block";
-          statusPush.style.background = "rgba(56,189,248,0.15)";
-          statusPush.style.color = "#38bdf8";
-          statusPush.style.border = "1px solid #0284c7";
-          statusPush.textContent = `⏳ Pushing ${fileKeys.length} files to '${repoVal}' (${branchVal})...`;
+          statusPush.style.background = "var(--accent-soft)";
+          statusPush.style.color = "var(--accent-text)";
+          statusPush.style.border = "1px solid var(--accent)";
+          statusPush.textContent = `Pushing ${fileKeys.length} files to '${repoVal}' (${branchVal})...`;
         }
 
         const onPushProgress = (prog) => {
@@ -5354,28 +5313,28 @@
           const pctStr = Number(prog.pct || 0).toFixed(2);
           if (statusPush) {
             statusPush.style.display = "block";
-            statusPush.style.background = "rgba(56,189,248,0.12)";
-            statusPush.style.color = "#38bdf8";
-            statusPush.style.border = "1px solid #0284c7";
+            statusPush.style.background = "var(--accent-soft)";
+            statusPush.style.color = "var(--accent-text)";
+            statusPush.style.border = "1px solid var(--accent)";
             statusPush.innerHTML = `
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-weight:600;font-size:0.84rem;">
-                <span>⏳ Pushing commit: <strong>${pctStr}%</strong></span>
-                <span style="font-family:monospace;font-size:0.75rem;max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#94a3b8;" title="${prog.message || ''}">${prog.message || ''}</span>
+                <span>Pushing commit: <strong>${pctStr}%</strong></span>
+                <span style="font-family:var(--font-mono);font-size:0.75rem;max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);" title="${prog.message || ''}">${prog.message || ''}</span>
               </div>
-              <div style="width:100%;height:6px;background:rgba(255,255,255,0.15);border-radius:3px;overflow:hidden;">
-                <div style="width:${pctStr}%;height:100%;background:linear-gradient(90deg,#0284c7,#38bdf8);transition:width 0.1s linear;"></div>
+              <div style="width:100%;height:6px;background:var(--hover);border-radius:var(--radius);overflow:hidden;">
+                <div style="width:${pctStr}%;height:100%;background:var(--accent);transition:width 0.1s linear;"></div>
               </div>
             `;
           }
           if (btnActionPush) {
-            btnActionPush.innerHTML = `⏳ Pushing ${pctStr}%...`;
+            btnActionPush.innerHTML = `Pushing ${pctStr}%...`;
           }
         };
 
         try {
           let data = null;
           const apiUrl = window.getApiUrl ? window.getApiUrl('/api/github/push') : '/api/github/push';
-          
+
           if (apiUrl) {
             try {
               data = await safeFetchJson(apiUrl, {
@@ -5406,9 +5365,9 @@
 
           if (statusPush) {
             statusPush.style.display = "block";
-            statusPush.style.background = "rgba(34,197,94,0.15)";
-            statusPush.style.color = "#4ade80";
-            statusPush.style.border = "1px solid #22c55e";
+            statusPush.style.background = "var(--green-soft)";
+            statusPush.style.color = "var(--green-text)";
+            statusPush.style.border = "1px solid var(--green)";
             statusPush.innerHTML = `✓ Successfully pushed 100.00% (${fileKeys.length} files, commit ${data.commitSha ? data.commitSha.slice(0, 7) : ''}) to ${repoVal} (${branchVal})!`;
           }
 
@@ -5417,18 +5376,18 @@
             renderProjectHeader();
           }
 
-          showToast(`🚀 Successfully pushed ${fileKeys.length} files to GitHub (${repoVal})!`);
+          showToast(`Successfully pushed ${fileKeys.length} files to GitHub (${repoVal})!`);
         } catch (err) {
           if (statusPush) {
             statusPush.style.display = "block";
-            statusPush.style.background = "rgba(239,68,68,0.15)";
-            statusPush.style.color = "#fca5a5";
-            statusPush.style.border = "1px solid #ef4444";
-            statusPush.textContent = `❌ Push Error: ${err.message}`;
+            statusPush.style.background = "var(--red-soft)";
+            statusPush.style.color = "var(--red-text)";
+            statusPush.style.border = "1px solid var(--red)";
+            statusPush.textContent = `Push Error: ${err.message}`;
           }
         } finally {
           btnActionPush.disabled = false;
-          btnActionPush.innerHTML = "🚀 Commit & Push to GitHub";
+          btnActionPush.innerHTML = "Push";
         }
       };
     }
@@ -5443,18 +5402,10 @@
       document.body.appendChild(container);
     }
     const toast = document.createElement("div");
-    toast.style.cssText = `background:${type === 'error' ? '#dc2626' : '#1e293b'};color:#fff;padding:10px 16px;border-radius:8px;font-size:0.85rem;box-shadow:0 10px 25px rgba(0,0,0,0.5);border:1px solid ${type === 'error' ? '#ef4444' : '#334155'};pointer-events:auto;transition:all 0.3s ease;opacity:0;transform:translateY(10px);`;
+    toast.className = `ide-toast ${type}`;
     toast.textContent = message;
     container.appendChild(toast);
-    setTimeout(() => {
-      toast.style.opacity = "1";
-      toast.style.transform = "translateY(0)";
-    }, 10);
-    setTimeout(() => {
-      toast.style.opacity = "0";
-      toast.style.transform = "translateY(10px)";
-      setTimeout(() => toast.remove(), 300);
-    }, 3500);
+    setTimeout(() => toast.remove(), 3500);
   }
 
   // Run on DOM Ready

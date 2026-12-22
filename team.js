@@ -77,13 +77,12 @@
       .replace(/'/g, "&#039;");
   }
 
-  function showToast(msg, icon = "✅") {
+  function showToast(msg, kind = "") {
     const toast = document.getElementById("teamToast");
     const msgEl = document.getElementById("teamToastMsg");
-    const iconEl = document.getElementById("teamToastIcon");
     if (!toast) return;
     if (msgEl) msgEl.textContent = msg;
-    if (iconEl) iconEl.textContent = icon;
+    toast.classList.toggle("warning", kind === "warning");
     toast.classList.add("active");
     setTimeout(() => {
       toast.classList.remove("active");
@@ -102,11 +101,11 @@
 
   function getRoleEmoji(role) {
     switch (role) {
-      case "Programmer": return "💻";
-      case "Driver": return "🎮";
-      case "Coach": return "📋";
-      case "Strategist": return "🎯";
-      default: return "👤";
+      case "Programmer": return "";
+      case "Driver": return "";
+      case "Coach": return "";
+      case "Strategist": return "";
+      default: return "";
     }
   }
 
@@ -1174,7 +1173,7 @@
       context.font = "bold 9px sans-serif";
       context.textAlign = "center";
       context.textBaseline = "middle";
-      context.fillText("💥 HIT", 0, -w / 2 - 12);
+      context.fillText("HIT", 0, -w / 2 - 12);
       context.restore();
     }
 
@@ -1514,8 +1513,8 @@
     const btn = document.getElementById("btnToolBezier");
     const banner = document.getElementById("bezierBanner");
     if (btn) {
-      btn.style.background = active ? "rgba(6,182,212,0.3)" : "rgba(6,182,212,0.15)";
-      btn.style.borderColor = active ? "#06b6d4" : "rgba(6,182,212,0.3)";
+      btn.style.background = active ? "var(--accent-soft)" : "var(--accent-soft)";
+      btn.style.borderColor = active ? "var(--accent)" : "var(--accent-line)";
     }
     if (banner) {
       banner.style.display = active ? "flex" : "none";
@@ -1669,30 +1668,83 @@
 
     try {
       monacoInstance.editor.defineTheme("lemlib-dark", {
-        base: "vs-dark",
-        inherit: true,
-        rules: [
-          { token: "comment", foreground: "64748b", fontStyle: "italic" },
-          { token: "keyword", foreground: "38bdf8", fontStyle: "bold" },
-          { token: "string", foreground: "34d399" },
-          { token: "number", foreground: "fb7185" },
-          { token: "type", foreground: "818cf8" },
-          { token: "identifier", foreground: "f8fafc" }
-        ],
-        colors: {
-          "editor.background": "#020617",
-          "editor.foreground": "#f8fafc",
-          "editor.lineHighlightBackground": "#0f172a",
-          "editorLineNumber.foreground": "#475569"
-        }
-      });
+      base: "vs-dark",
+      inherit: true,
+      rules: [
+        { token: "comment", foreground: "6a9955", fontStyle: "italic" },
+        { token: "string", foreground: "ce9178" },
+        { token: "keyword", foreground: "569cd6", fontStyle: "bold" },
+        { token: "type", foreground: "4ec9b0", fontStyle: "bold" },
+        { token: "number", foreground: "b5cea8" },
+        { token: "delimiter", foreground: "d4d4d4" },
+        { token: "identifier", foreground: "e2e8f0" }
+      ],
+      colors: {
+        "editor.background": "#15181a",
+        "editor.foreground": "#d6dade",
+        "editor.lineHighlightBackground": "#202428",
+        "editorLineNumber.foreground": "#656d75",
+        "editorLineNumber.activeForeground": "#84b4f3",
+        "editorGutter.background": "#15181a",
+        "editorCursor.foreground": "#84b4f3",
+        "editor.selectionBackground": "#2b3b5280",
+        "editor.inactiveSelectionBackground": "#3e444b60",
+        "editorWidget.background": "#202428",
+        "editorWidget.border": "#3e444b",
+        "editorWidget.foreground": "#d6dade",
+        "editorSuggestWidget.background": "#202428",
+        "editorSuggestWidget.border": "#3e444b",
+        "editorSuggestWidget.foreground": "#d6dade",
+        "editorSuggestWidget.selectedForeground": "#ffffff",
+        "editorSuggestWidget.selectedBackground": "#2b3b52",
+        "editorSuggestWidget.highlightForeground": "#84b4f3",
+        "editorSuggestWidget.focusHighlightForeground": "#84b4f3",
+        "editorSuggestWidget.selectedIconForeground": "#ffffff",
+        "editorSuggestWidgetStatus.foreground": "#9aa2aa",
+        "list.hoverForeground": "#ffffff",
+        "list.activeSelectionForeground": "#ffffff",
+        "list.focusForeground": "#ffffff",
+        "list.inactiveSelectionForeground": "#d6dade"
+      }
+    });
+
+    monacoInstance.editor.defineTheme("lemlib-light", {
+      base: "vs",
+      inherit: true,
+      rules: [
+        { token: "comment", foreground: "008000", fontStyle: "italic" },
+        { token: "string", foreground: "a31515" },
+        { token: "keyword", foreground: "0000ff", fontStyle: "bold" },
+        { token: "type", foreground: "267f99", fontStyle: "bold" }
+      ],
+      colors: {
+        "editor.background": "#ffffff",
+        "editor.foreground": "#1c2126",
+        "editor.lineHighlightBackground": "#f1f2f3",
+        "editorLineNumber.foreground": "#8d959d",
+        "editorLineNumber.activeForeground": "#2462b8",
+        "editorGutter.background": "#ffffff",
+        "editorCursor.foreground": "#2462b8",
+        "editor.selectionBackground": "#bae6fd80",
+        "editorWidget.background": "#ffffff",
+        "editorWidget.border": "#bfc5cb",
+        "editorWidget.foreground": "#1c2126",
+        "editorSuggestWidget.background": "#ffffff",
+        "editorSuggestWidget.border": "#bfc5cb",
+        "editorSuggestWidget.foreground": "#1c2126",
+        "editorSuggestWidget.selectedForeground": "#1f57a5",
+        "editorSuggestWidget.selectedBackground": "#e3ebf6",
+        "editorSuggestWidget.highlightForeground": "#2462b8",
+        "editorSuggestWidget.focusHighlightForeground": "#2462b8"
+      }
+    });
     } catch (_) {}
 
     try {
       monacoEditor = monacoInstance.editor.create(container, {
         value: initialContent,
         language: "cpp",
-        theme: "lemlib-dark",
+        theme: isLight ? "lemlib-light" : "lemlib-dark",
         automaticLayout: true,
         fontSize: 13.5,
         lineHeight: 20,
@@ -1963,7 +2015,7 @@
     if (obsType === "wall" || obsName.includes("wall") || obsName.includes("ladder") || pen >= 1.5) {
       return {
         level: "CRITICAL",
-        label: "🛑 CRITICAL",
+        label: "CRITICAL",
         color: "#ef4444",
         bg: "rgba(239, 68, 68, 0.18)",
         border: "#f87171",
@@ -1972,7 +2024,7 @@
     } else if (pen >= 0.5 || obsType === "goal" || obsType === "loader") {
       return {
         level: "MAJOR",
-        label: "⚠️ MAJOR",
+        label: "MAJOR",
         color: "#f97316",
         bg: "rgba(249, 115, 22, 0.18)",
         border: "#fb923c",
@@ -1981,7 +2033,7 @@
     } else {
       return {
         level: "MINOR",
-        label: "🟡 MINOR",
+        label: "MINOR",
         color: "#eab308",
         bg: "rgba(234, 179, 8, 0.18)",
         border: "#fde047",
@@ -2189,7 +2241,7 @@
     ];
 
     if (allItems.length === 0) {
-      container.innerHTML = `<div style="font-size:0.75rem;color:#64748b;padding:10px;">No devices declared in include/robot-config.h yet.</div>`;
+      container.innerHTML = `<div style="font-size:0.75rem;color:var(--muted);padding:10px;">No devices declared in include/robot-config.h yet.</div>`;
       return;
     }
 
@@ -2210,7 +2262,7 @@
       card.onclick = () => {
         if (item.snippet) {
           navigator.clipboard?.writeText(item.snippet);
-          showToast(`📋 Copied '${item.snippet}' to clipboard!`);
+          showToast(`Copied '${item.snippet}' to clipboard!`);
         }
       };
       container.appendChild(card);
@@ -2241,8 +2293,8 @@
 
     if (totalIssues === 0) {
       list.innerHTML = `
-        <div style="font-size:0.75rem;color:#22c55e;background:rgba(34,197,94,0.1);padding:10px;border-radius:6px;border:1px solid rgba(34,197,94,0.3);">
-          ✅ No syntax, missing semicolon, or bracket errors in <strong>${escapeHtml(currentAutonFile)}</strong>.
+        <div style="font-size:0.75rem;color:var(--green-text);background:var(--green-soft);padding:10px;border-radius:var(--radius);border:1px solid var(--green-line);">
+          No syntax, missing semicolon, or bracket errors in <strong>${escapeHtml(currentAutonFile)}</strong>.
         </div>
       `;
       return;
@@ -2325,7 +2377,7 @@
     if (chkMaster && typeof ScoringEngine !== "undefined") {
       chkMaster.addEventListener("change", (e) => {
         ScoringEngine.setEnabled(e.target.checked);
-        showToast(e.target.checked ? "🎯 Beta: Override Field Engine Enabled!" : "⚪ Beta: Override Field Engine Disabled");
+        showToast(e.target.checked ? "Beta: Override Field Engine Enabled!" : "Beta: Override Field Engine Disabled");
         drawField();
         updateScoringHUD();
       });
@@ -2352,7 +2404,7 @@
         const routine = activePaths[activeRoutineIndex] || activePaths[0];
         const p = routine ? routine.pose : { x: -60, y: -60 };
         ScoringEngine.collectNearestPin(p.x, p.y);
-        showToast("📌 Pin collected by robot (1 pin max).");
+        showToast("Pin collected by robot (1 pin max).");
         updateScoringHUD();
         drawField();
       });
@@ -2364,9 +2416,9 @@
         const p = routine ? routine.pose : { x: -60, y: -60 };
         const res = ScoringEngine.depositCarriedPin(p.x, p.y);
         if (res && res.goal) {
-          showToast(`🥅 Deposited pin into ${res.goal.name}!`);
+          showToast(`Deposited pin into ${res.goal.name}!`);
         } else {
-          showToast("⚠️ No pin carried by robot to deposit.");
+          showToast("No pin carried by robot to deposit.");
         }
         updateScoringHUD();
         drawField();
@@ -2378,7 +2430,7 @@
         const routine = activePaths[activeRoutineIndex] || activePaths[0];
         const p = routine ? routine.pose : { x: -60, y: -60 };
         const tog = ScoringEngine.turnToggle(p.x, p.y, "CW");
-        if (tog) showToast(`🔄 Turned ${tog.name} CW (${tog.state.toUpperCase()})!`);
+        if (tog) showToast(`Turned ${tog.name} CW (${tog.state.toUpperCase()})!`);
         updateScoringHUD();
         drawField();
       });
@@ -2389,7 +2441,7 @@
         const routine = activePaths[activeRoutineIndex] || activePaths[0];
         const p = routine ? routine.pose : { x: -60, y: -60 };
         const tog = ScoringEngine.turnToggle(p.x, p.y, "CCW");
-        if (tog) showToast(`🔁 Turned ${tog.name} CCW (${tog.state.toUpperCase()})!`);
+        if (tog) showToast(`Turned ${tog.name} CCW (${tog.state.toUpperCase()})!`);
         updateScoringHUD();
         drawField();
       });
@@ -2488,13 +2540,13 @@
       if (statusPill) {
         if (!collisionConfig.enabled) {
           statusPill.className = "collision-status-pill muted";
-          statusPill.textContent = "🛡️ Collision Engine Disabled";
+          statusPill.textContent = "Collision Engine Disabled";
         } else if (num === 0) {
           statusPill.className = "collision-status-pill clean";
-          statusPill.textContent = "🟢 Clean: No Collisions Detected";
+          statusPill.textContent = "No collisions";
         } else {
           statusPill.className = "collision-status-pill alert";
-          statusPill.textContent = `💥 Alert: ${num} Collision${num > 1 ? "s" : ""} in Routine`;
+          statusPill.textContent = `Alert: ${num} Collision${num > 1 ? "s" : ""} in Routine`;
         }
       }
 
@@ -2504,12 +2556,12 @@
       if (!diagTbody) return;
 
       if (!collisionConfig.enabled) {
-        diagTbody.innerHTML = `<tr><td colspan="6" class="collision-empty-row">⚠️ Collision detection is currently disabled. Toggle master switch above to activate checks.</td></tr>`;
+        diagTbody.innerHTML = `<tr><td colspan="6" class="collision-empty-row">Collision detection is currently disabled. Toggle master switch above to activate checks.</td></tr>`;
         return;
       }
 
       if (num === 0) {
-        diagTbody.innerHTML = `<tr><td colspan="6" class="collision-empty-row">✨ Path is 100% collision-free! Robot clears all walls, loaders, and goals.</td></tr>`;
+        diagTbody.innerHTML = `<tr><td colspan="6" class="collision-empty-row">No collisions along this path.</td></tr>`;
         return;
       }
 
@@ -2521,9 +2573,9 @@
             <td><strong>#${c.stepIdx + 1}</strong></td>
             <td><span class="badge ${badgeClass(c.actionType)}">${c.actionType}</span></td>
             <td><strong>${c.point ? c.point.t.toFixed(2) + "s" : "—"}</strong></td>
-            <td><span style="display:inline-block; padding:3px 8px; border-radius:4px; font-size:0.75rem; font-weight:700; ${sev.badgeCss}">${sev.label}</span></td>
+            <td><span style="display:inline-block; padding:3px 8px; border-radius:var(--radius); font-size:0.75rem; font-weight:700; ${sev.badgeCss}">${sev.label}</span></td>
             <td><code>(${c.point ? c.point.x.toFixed(1) : 0}", ${c.point ? c.point.y.toFixed(1) : 0}", ${c.point ? Math.round(c.point.theta) : 0}°)</code></td>
-            <td><strong style="color:#ef4444;">💥 ${escapeHtml(c.obstacle.name)}</strong></td>
+            <td><strong style="color:var(--red-text);">${escapeHtml(c.obstacle.name)}</strong></td>
           </tr>
         `;
       });
@@ -2749,14 +2801,9 @@
         btn.setAttribute("data-file", f);
         btn.style.cssText = `padding:4px 10px;font-size:0.74rem;display:inline-flex;align-items:center;gap:5px;${f === activeIdeFile ? 'color:#38bdf8;border-bottom:2px solid #38bdf8;' : 'color:var(--muted);'}`;
 
-        let icon = "📄";
-        if (f.endsWith(".cpp")) icon = "⚡";
-        else if (f.endsWith(".hpp") || f.endsWith(".h")) icon = "📑";
-        else if (f.endsWith(".json") || f === "project.pros") icon = "⚙️";
-        else if (f === "Makefile") icon = "📜";
 
         const baseName = f.includes("/") ? f.split("/").pop() : f;
-        btn.innerHTML = `<span>${icon}</span> <span>${escapeHtml(baseName)}</span>`;
+        btn.innerHTML = `<span>${escapeHtml(baseName)}</span>`;
         btn.onclick = () => renderIdeFile(f);
         tabsList.appendChild(btn);
       });
@@ -2784,26 +2831,20 @@
 
       if (folder !== "root") {
         const folderHead = document.createElement("div");
-        folderHead.style.cssText = "font-size:0.72rem;font-weight:700;color:var(--muted);padding:3px 6px;display:flex;align-items:center;gap:5px;text-transform:uppercase;letter-spacing:0.04em;";
-        folderHead.innerHTML = `<span>📁</span> <span>${escapeHtml(folder)}/</span>`;
+        folderHead.style.cssText = "font-size:0.72rem;font-weight:700;color:var(--muted);padding:3px 6px;display:flex;align-items:center;gap:5px;";
+        folderHead.innerHTML = ` <span>${escapeHtml(folder)}/</span>`;
         folderWrap.appendChild(folderHead);
       }
 
       folderMap[folder].sort().forEach(f => {
         const fileItem = document.createElement("div");
         const isActive = f === activeIdeFile;
-        fileItem.style.cssText = `display:flex;align-items:center;justify-content:space-between;padding:4px 8px;border-radius:4px;font-size:0.75rem;cursor:pointer;margin-bottom:2px;${isActive ? 'background:rgba(56,189,248,0.15);color:#38bdf8;font-weight:700;' : 'color:var(--text);'}`;
+        fileItem.style.cssText = `display:flex;align-items:center;justify-content:space-between;padding:4px 8px;border-radius:var(--radius);font-size:0.75rem;cursor:pointer;margin-bottom:2px;${isActive ? 'background:rgba(56,189,248,0.15);color:#38bdf8;font-weight:700;' : 'color:var(--text);'}`;
 
-        let icon = "📄";
-        if (f.endsWith(".cpp")) icon = "⚡";
-        else if (f.endsWith(".hpp") || f.endsWith(".h")) icon = "📑";
-        else if (f.endsWith(".json") || f === "project.pros") icon = "⚙️";
-        else if (f === "Makefile") icon = "📜";
 
         const fileName = f.includes("/") ? f.split("/").slice(1).join("/") : f;
         fileItem.innerHTML = `
           <div style="display:flex;align-items:center;gap:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
-            <span>${icon}</span>
             <span>${escapeHtml(fileName)}</span>
           </div>
         `;
@@ -2819,7 +2860,7 @@
   function renderIdeFile(fileToRender = activeIdeFile) {
     if (!currentTeam) return;
     currentTeam.projectFiles = currentTeam.projectFiles || getDefaultProjectFiles(currentTeam);
-    
+
     // Normalize file name lookup
     const files = currentTeam.projectFiles;
     let actualKey = fileToRender;
@@ -2854,7 +2895,7 @@
 
     const lineCount = content.split("\n").length;
     if (lblLines) lblLines.textContent = `Lines: ${lineCount}`;
-    if (lblStatus) lblStatus.textContent = `${activeIdeFile} · ${canCurrentUserEditCode() ? '✏️ Editable' : '💡 Suggestion Only'}`;
+    if (lblStatus) lblStatus.textContent = `${activeIdeFile} · ${canCurrentUserEditCode() ? 'Editable' : 'Suggestion Only'}`;
 
     renderTeamFileTree();
   }
@@ -2873,7 +2914,7 @@
 
   function syncTeamProjectToLocalPlanner() {
     if (!currentTeam) {
-      showToast("No active team workspace to sync.", "⚠️");
+      showToast("No active team workspace to sync.", "warning");
       return;
     }
     try {
@@ -2894,7 +2935,7 @@
         window.ProjectManager.project.rawCppPreserved = false;
         window.ProjectManager.saveLocal();
       }
-      showToast("📲 Team project & C++ routines synced to Local Planner & IDE!", "🎉");
+      showToast("Team project & C++ routines synced to Local Planner & IDE!");
     } catch (err) {
       alert("Error syncing to local: " + err.message);
     }
@@ -2931,8 +2972,8 @@
     let html = "";
     if (!canManage) {
       html += `
-        <div style="background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.25);border-radius:6px;padding:8px 12px;margin:8px;font-size:0.75rem;color:#94a3b8;line-height:1.4;">
-          🔒 <strong>Permissions View Only:</strong> Only team administrators and the team owner can modify roles, change editing permissions, or kick teammates.
+        <div style="background:var(--accent-soft);border:1px solid var(--accent-line);border-radius:var(--radius);padding:8px 12px;margin:8px;font-size:0.75rem;color:var(--muted);line-height:1.4;">
+          <strong>Permissions View Only:</strong> Only team administrators and the team owner can modify roles, change editing permissions, or kick teammates.
         </div>
       `;
     }
@@ -2940,7 +2981,7 @@
     html += `
       <table style="width:100%;border-collapse:collapse;font-size:0.78rem;text-align:left;">
         <thead>
-          <tr style="background:#090d16;color:#94a3b8;border-bottom:1px solid #1e293b;">
+          <tr style="background:var(--panel);color:var(--muted);border-bottom:1px solid var(--border);">
             <th style="padding:8px 12px;">Member</th>
             <th style="padding:8px 12px;">Role</th>
             <th style="padding:8px 12px;">Admin</th>
@@ -2974,33 +3015,33 @@
       let actionHtml = "";
       if (isOwner && isMe) {
         actionHtml = `
-          <button type="button" class="btn-self-leave-team" style="background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.35);color:#f87171;padding:3px 8px;border-radius:4px;font-size:0.72rem;cursor:pointer;font-weight:700;" title="Leave or switch team">
-            🚪 Leave / Switch
+          <button type="button" class="btn-self-leave-team" style="background:var(--red-soft);border:1px solid var(--red-line);color:var(--red-text);padding:3px 8px;border-radius:var(--radius);font-size:0.72rem;cursor:pointer;font-weight:700;" title="Leave or switch team">
+            Leave / Switch
           </button>
         `;
       } else if (isOwner) {
-        actionHtml = `<span style="font-size:0.72rem;color:#fbbf24;font-weight:700;">👑 Owner</span>`;
+        actionHtml = `<span style="font-size:0.72rem;color:var(--amber-text);font-weight:700;">Owner</span>`;
       } else if (isMe) {
         actionHtml = `
-          <button type="button" class="btn-self-leave-team" style="background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.35);color:#f87171;padding:3px 8px;border-radius:4px;font-size:0.72rem;cursor:pointer;font-weight:700;" title="Leave this team workspace">
-            🚪 Leave Team
+          <button type="button" class="btn-self-leave-team" style="background:var(--red-soft);border:1px solid var(--red-line);color:var(--red-text);padding:3px 8px;border-radius:var(--radius);font-size:0.72rem;cursor:pointer;font-weight:700;" title="Leave this team workspace">
+            Leave Team
           </button>
         `;
       } else if (canManage) {
         actionHtml = `
-          <button type="button" class="btn-team-kick" data-idx="${idx}" style="background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.35);color:#f87171;padding:3px 8px;border-radius:4px;font-size:0.72rem;cursor:pointer;font-weight:700;" title="Kick member from team">
-            👢 Kick
+          <button type="button" class="btn-team-kick" data-idx="${idx}" style="background:var(--red-soft);border:1px solid var(--red-line);color:var(--red-text);padding:3px 8px;border-radius:var(--radius);font-size:0.72rem;cursor:pointer;font-weight:700;" title="Kick member from team">
+            Kick
           </button>
         `;
       } else {
-        actionHtml = `<span style="color:#64748b;font-size:0.7rem;">—</span>`;
+        actionHtml = `<span style="color:var(--muted);font-size:0.75rem;">—</span>`;
       }
 
       html += `
-        <tr style="border-bottom:1px solid #1e293b;">
-          <td style="padding:8px 12px;color:#f8fafc;">
-            <div style="font-weight:700;">${escapeHtml(m.displayName || email.split("@")[0])} ${isOwner ? '👑 (Owner)' : ''}</div>
-            <div style="font-size:0.68rem;color:#64748b;">${escapeHtml(email)}</div>
+        <tr style="border-bottom:1px solid var(--border);">
+          <td style="padding:8px 12px;color:var(--text-heading);">
+            <div style="font-weight:700;">${escapeHtml(m.displayName || email.split("@")[0])} ${isOwner ? '(Owner)' : ''}</div>
+            <div style="font-size:0.75rem;color:var(--muted);">${escapeHtml(email)}</div>
           </td>
           <td style="padding:8px 12px;">
             ${roleSelectOrTag}
@@ -3008,13 +3049,13 @@
           <td style="padding:8px 12px;">
             <label style="${canManage && !isOwner ? 'cursor:pointer;' : 'cursor:not-allowed;'}display:inline-flex;align-items:center;gap:4px;">
               <input type="checkbox" class="chk-setting-admin" data-idx="${idx}" ${isAdmin ? 'checked' : ''} ${!canManage || isOwner ? 'disabled' : ''} />
-              <span style="font-size:0.72rem;color:${isAdmin ? '#f59e0b' : '#94a3b8'};">${isAdmin ? '👑 Admin' : 'Member'}</span>
+              <span style="font-size:0.72rem;color:${isAdmin ? 'var(--amber-text)' : 'var(--muted)'};">${isAdmin ? 'Admin' : 'Member'}</span>
             </label>
           </td>
           <td style="padding:8px 12px;">
             <select class="sel-setting-edit form-input" data-idx="${idx}" ${!canManage ? 'disabled' : ''} style="padding:2px 6px;font-size:0.72rem;width:auto;">
-              <option value="true" ${canEdit ? 'selected' : ''}>✏️ Can Edit Code</option>
-              <option value="false" ${!canEdit ? 'selected' : ''}>💡 Suggestion Only</option>
+              <option value="true" ${canEdit ? 'selected' : ''}>Can Edit Code</option>
+              <option value="false" ${!canEdit ? 'selected' : ''}>Suggestion Only</option>
             </select>
           </td>
           <td style="padding:8px 12px;text-align:center;">
@@ -3111,7 +3152,7 @@
           renderSettingsRosterTable();
           renderMemberList();
           renderVersionHistory();
-          showToast(`👢 Kicked ${kicked.displayName || kicked.email} from the team.`, "⚠️");
+          showToast(`Kicked ${kicked.displayName || kicked.email} from the team.`, "warning");
         });
       });
 
@@ -3167,8 +3208,8 @@
     let html = "";
     if (!canManage) {
       html += `
-        <div style="background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.35);border-radius:8px;padding:12px 16px;margin:12px;font-size:0.78rem;color:#f87171;line-height:1.45;">
-          🔒 <strong>Read-Only Mode:</strong> You are viewing this dashboard as a normal team member. Only team administrators and the workspace owner can modify member roles, change editing permissions, generate hex invitations, or kick members.
+        <div style="background:var(--red-soft);border:1px solid var(--red-line);border-radius:var(--radius);padding:12px 16px;margin:12px;font-size:0.78rem;color:var(--red-text);line-height:1.45;">
+          <strong>Read-Only Mode:</strong> You are viewing this dashboard as a normal team member. Only team administrators and the workspace owner can modify member roles, change editing permissions, generate hex invitations, or kick members.
         </div>
       `;
     }
@@ -3176,7 +3217,7 @@
     html += `
       <table style="width:100%;border-collapse:collapse;font-size:0.8rem;text-align:left;">
         <thead>
-          <tr style="background:#090d16;color:#94a3b8;border-bottom:1px solid #1e293b;">
+          <tr style="background:var(--panel);color:var(--muted);border-bottom:1px solid var(--border);">
             <th style="padding:10px 14px;">Member</th>
             <th style="padding:10px 14px;">Role</th>
             <th style="padding:10px 14px;">Admin Access</th>
@@ -3219,32 +3260,32 @@
 
         let actionHtml = "";
         if (isOwner) {
-          actionHtml = `<span style="font-size:0.75rem;color:#fbbf24;font-weight:800;">👑 Owner</span>`;
+          actionHtml = `<span style="font-size:0.75rem;color:var(--amber-text);font-weight:700;">Owner</span>`;
         } else if (isMe) {
-          actionHtml = `<span style="font-size:0.75rem;color:#94a3b8;font-weight:600;">(You)</span>`;
+          actionHtml = `<span style="font-size:0.75rem;color:var(--muted);font-weight:600;">(You)</span>`;
         } else if (canManage) {
           actionHtml = `
-            <button type="button" class="btn-admin-kick" data-email="${escapeHtml(email)}" data-name="${escapeHtml(m.displayName || email)}" style="background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.35);color:#f87171;padding:4px 10px;border-radius:6px;font-size:0.75rem;cursor:pointer;font-weight:700;transition:all 0.15s ease;" title="Kick member from team workspace">
-              👢 Kick
+            <button type="button" class="btn-admin-kick" data-email="${escapeHtml(email)}" data-name="${escapeHtml(m.displayName || email)}" style="background:var(--red-soft);border:1px solid var(--red-line);color:var(--red-text);padding:4px 10px;border-radius:var(--radius);font-size:0.75rem;cursor:pointer;font-weight:700;transition:all 0.15s ease;" title="Kick member from team workspace">
+              Kick
             </button>
           `;
         } else {
-          actionHtml = `<span style="color:#64748b;font-size:0.72rem;">—</span>`;
+          actionHtml = `<span style="color:var(--muted);font-size:0.72rem;">—</span>`;
         }
 
         html += `
-          <tr style="border-bottom:1px solid #1e293b;">
-            <td style="padding:10px 14px;color:#f8fafc;">
+          <tr style="border-bottom:1px solid var(--border);">
+            <td style="padding:10px 14px;color:var(--text-heading);">
               <div style="display:flex;align-items:center;gap:10px;">
-                <div style="width:32px;height:32px;border-radius:50%;background:${roleColor}25;border:1px solid ${roleColor}66;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:0.8rem;color:${roleColor};">
+                <div style="width:32px;height:32px;border-radius:50%;background:${roleColor}25;border:1px solid ${roleColor}66;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.8rem;color:${roleColor};">
                   ${escapeHtml((m.displayName || email)[0].toUpperCase())}
                 </div>
                 <div>
                   <div style="font-weight:700;display:flex;align-items:center;gap:6px;">
                     ${escapeHtml(m.displayName || email.split("@")[0])}
-                    ${isOwner ? '<span style="font-size:0.65rem;background:#fbbf24;color:#0b0f14;padding:1px 5px;border-radius:4px;font-weight:800;">OWNER</span>' : ''}
+                    ${isOwner ? '<span style="font-size:0.75rem;background:var(--amber);color:#fff;padding:1px 5px;border-radius:var(--radius);font-weight:700;">OWNER</span>' : ''}
                   </div>
-                  <div style="font-size:0.7rem;color:#64748b;">${escapeHtml(email)}</div>
+                  <div style="font-size:0.75rem;color:var(--muted);">${escapeHtml(email)}</div>
                 </div>
               </div>
             </td>
@@ -3254,13 +3295,13 @@
             <td style="padding:10px 14px;">
               <label style="${canManage && !isOwner ? 'cursor:pointer;' : 'cursor:not-allowed;'}display:inline-flex;align-items:center;gap:6px;">
                 <input type="checkbox" class="chk-admin-privilege" data-email="${escapeHtml(email)}" ${isAdmin ? 'checked' : ''} ${!canManage || isOwner ? 'disabled' : ''} />
-                <span style="font-size:0.75rem;font-weight:600;color:${isAdmin ? '#f59e0b' : '#94a3b8'};">${isAdmin ? '🛡️ Admin' : 'Teammate'}</span>
+                <span style="font-size:0.75rem;font-weight:600;color:${isAdmin ? 'var(--amber-text)' : 'var(--muted)'};">${isAdmin ? 'Admin' : 'Teammate'}</span>
               </label>
             </td>
             <td style="padding:10px 14px;">
               <select class="sel-admin-code-perm form-input" data-email="${escapeHtml(email)}" ${!canManage ? 'disabled' : ''} style="padding:4px 8px;font-size:0.75rem;width:auto;${!canManage ? 'opacity:0.7;cursor:not-allowed;' : ''}">
-                <option value="true" ${canEdit ? 'selected' : ''}>✏️ Can Edit Code</option>
-                <option value="false" ${!canEdit ? 'selected' : ''}>💡 Suggestion Only</option>
+                <option value="true" ${canEdit ? 'selected' : ''}>Can Edit Code</option>
+                <option value="false" ${!canEdit ? 'selected' : ''}>Suggestion Only</option>
               </select>
             </td>
             <td style="padding:10px 14px;text-align:center;">
@@ -3372,7 +3413,7 @@
             renderMemberList();
             renderSettingsRosterTable();
             renderVersionHistory();
-            showToast(`👢 Kicked ${targetName} from the workspace.`, "⚠️");
+            showToast(`Kicked ${targetName} from the workspace.`, "warning");
           }
         });
       });
@@ -3390,26 +3431,25 @@
     }
 
     let html = `
-      <div style="font-weight:700;font-size:0.78rem;color:var(--text);margin-bottom:4px;">Active Pending Invites (${invites.length}):</div>
+      <div style="font-weight:700;font-size:0.78rem;color:var(--text);margin-bottom:4px;">Pending invites (${invites.length}):</div>
       <div style="display:flex;flex-direction:column;gap:6px;">
     `;
 
     invites.forEach((inv) => {
       html += `
-        <div style="display:flex;align-items:center;justify-content:space-between;background:rgba(56,189,248,0.06);border:1px solid rgba(56,189,248,0.25);border-radius:8px;padding:8px 12px;flex-wrap:wrap;gap:8px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;background:var(--accent-soft);border:1px solid var(--accent-line);border-radius:var(--radius);padding:8px 12px;flex-wrap:wrap;gap:8px;">
           <div style="display:flex;align-items:center;gap:10px;">
-            <span style="font-size:0.9rem;">🔐</span>
             <div>
-              <div style="font-weight:700;font-size:0.78rem;color:#f8fafc;">${escapeHtml(inv.targetEmail)}</div>
-              <div style="font-size:0.68rem;color:var(--muted);">Invited by ${escapeHtml(inv.invitedBy || 'Admin')} · ${new Date(inv.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>
+              <div style="font-weight:700;font-size:0.78rem;color:var(--text-heading);">${escapeHtml(inv.targetEmail)}</div>
+              <div style="font-size:0.75rem;color:var(--muted);">Invited by ${escapeHtml(inv.invitedBy || 'Admin')} · ${new Date(inv.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>
             </div>
           </div>
           <div style="display:flex;align-items:center;gap:8px;">
             <span style="font-size:0.72rem;color:var(--text);">Share Code:</span>
-            <code style="font-family:ui-monospace, monospace;font-size:1.05rem;font-weight:900;letter-spacing:2px;color:#4ade80;background:#091220;border:1px solid rgba(34,197,94,0.4);padding:2px 8px;border-radius:6px;">${escapeHtml(inv.correctHex)}</code>
-            <button type="button" class="btn-copy-admin-hex btn-team-secondary" data-code="${escapeHtml(inv.correctHex)}" style="font-size:0.72rem;padding:3px 8px;">📋 Copy</button>
+            <code style="font-family:var(--font-mono);font-size:1.05rem;font-weight:700;color:var(--green-text);background:var(--panel);border:1px solid var(--green-line);padding:2px 8px;border-radius:var(--radius);">${escapeHtml(inv.correctHex)}</code>
+            <button type="button" class="btn-copy-admin-hex btn-team-secondary" data-code="${escapeHtml(inv.correctHex)}" style="font-size:0.72rem;padding:3px 8px;">Copy</button>
             ${isCurrentUserAdmin() ? `
-              <button type="button" class="btn-revoke-admin-hex btn-team-secondary" data-id="${escapeHtml(inv.id)}" style="font-size:0.72rem;padding:3px 8px;color:#f87171;border-color:rgba(239,68,68,0.3);">Revoke</button>
+              <button type="button" class="btn-revoke-admin-hex btn-team-secondary" data-id="${escapeHtml(inv.id)}" style="font-size:0.72rem;padding:3px 8px;color:var(--red-text);border-color:var(--red-line);">Revoke</button>
             ` : ''}
           </div>
         </div>
@@ -3424,7 +3464,7 @@
         const code = btn.getAttribute("data-code");
         if (code) {
           navigator.clipboard.writeText(code).then(() => {
-            showToast(`📋 Copied 6-digit hex code: ${code}! Share with your teammate.`, "✅");
+            showToast(`Copied 6-digit hex code: ${code}! Share with your teammate.`);
           }).catch(() => {
             prompt("Copy code:", code);
           });
@@ -3439,7 +3479,7 @@
         currentTeam.invites = (currentTeam.invites || []).filter(inv => inv.id !== id);
         await fsSaveTeamDoc(currentTeam);
         renderAdminPendingInvites();
-        showToast("Invitation revoked.", "ℹ️");
+        showToast("Invitation revoked.");
       });
     });
   }
@@ -3500,7 +3540,7 @@
 
         if (txtEmail) txtEmail.value = "";
         renderAdminPendingInvites();
-        showToast(`⚡ 6-Digit Hex Invite Code generated: ${correctHex}! Share with ${targetEmail}`, "🎉");
+        showToast(`6-Digit Hex Invite Code generated: ${correctHex}! Share with ${targetEmail}`);
       });
     }
 
@@ -3533,7 +3573,7 @@
         renderMemberList();
         renderSettingsRosterTable();
         renderVersionHistory();
-        showToast("💾 Team permissions and roles saved & synced across all teammates!", "✅");
+        showToast("Team permissions and roles saved & synced across all teammates!");
       });
     }
   }
@@ -3626,7 +3666,7 @@
         btn.type = "button";
         btn.className = "hex-option-card";
         btn.innerHTML = `
-          <span style="font-size:0.7rem;color:var(--muted);text-transform:uppercase;">Code Option</span>
+          <span style="font-size:0.75rem;color:var(--muted);">Code Option</span>
           <span class="hex-code-val">${escapeHtml(hex)}</span>
         `;
 
@@ -3688,8 +3728,8 @@
     if (isCorrect) {
       selectedBtn.classList.add("correct");
       if (feedback) {
-        feedback.textContent = "✅ Correct authorization code! Joining team workspace...";
-        feedback.style.color = "#4ade80";
+        feedback.textContent = "Correct authorization code! Joining team workspace...";
+        feedback.style.color = "var(--green-text)";
       }
 
       try {
@@ -3727,7 +3767,7 @@
         }
 
         if (loadedTeam) {
-          showLoadedTeam(loadedTeam, `🎉 Joined "${loadedTeam.teamName}" successfully!`);
+          showLoadedTeam(loadedTeam, `Joined "${loadedTeam.teamName}" successfully!`);
         } else {
           window.location.reload();
         }
@@ -3735,8 +3775,8 @@
     } else {
       selectedBtn.classList.add("incorrect");
       if (feedback) {
-        feedback.textContent = "❌ Incorrect verification code! Invitation declined.";
-        feedback.style.color = "#f87171";
+        feedback.textContent = "Incorrect verification code! Invitation declined.";
+        feedback.style.color = "var(--red-text)";
       }
 
       try {
@@ -3750,7 +3790,7 @@
       setTimeout(() => {
         const modal = document.getElementById("fullScreenInviteModal");
         if (modal) modal.style.display = "none";
-        showToast("❌ Incorrect verification code. Invitation was declined.", "⚠️");
+        showToast("Incorrect verification code. Invitation was declined.", "warning");
       }, 1500);
     }
   }
@@ -3776,7 +3816,7 @@
       }
     } catch (_) {}
 
-    showToast("Team invitation declined.", "ℹ️");
+    showToast("Team invitation declined.");
   }
 
   function proposeTeamSuggestion(summary, editType = "code_suggestion", codePayload = null) {
@@ -3800,7 +3840,7 @@
     currentTeam.updatedAt = now;
     fsSaveTeamDoc(currentTeam);
     renderSuggestions();
-    showToast("💡 Suggestion submitted to team for approval!", "✨");
+    showToast("Suggestion submitted to team for approval!");
   }
 
   function renderSuggestions() {
@@ -3813,15 +3853,15 @@
     if (badge) badge.textContent = String(pending.length);
 
     if (sugs.length === 0) {
-      container.innerHTML = `<div style="padding:20px;text-align:center;color:#64748b;font-size:0.8rem;">No team suggestions yet. Click "+ Propose Suggestion" above to suggest code or block changes.</div>`;
+      container.innerHTML = `<div style="padding:20px;text-align:center;color:var(--muted);font-size:0.8rem;">No team suggestions yet. Click "+ Propose Suggestion" above to suggest code or block changes.</div>`;
       return;
     }
 
     container.innerHTML = "";
     sugs.forEach(s => {
       const card = document.createElement("div");
-      card.style.background = "#090d16";
-      card.style.border = "1px solid #1e293b";
+      card.style.background = "var(--panel)";
+      card.style.border = "1px solid var(--border)";
       card.style.borderRadius = "8px";
       card.style.padding = "12px";
       card.style.marginBottom = "10px";
@@ -3831,16 +3871,16 @@
       card.innerHTML = `
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
           <div style="display:flex;align-items:center;gap:6px;">
-            <span style="font-size:0.75rem;font-weight:700;color:#38bdf8;">👤 ${escapeHtml(s.authorName)} (${escapeHtml(s.authorRole)})</span>
-            <span style="font-size:0.68rem;color:#64748b;">· ${escapeHtml(s.dateStr)}</span>
+            <span style="font-size:0.75rem;font-weight:700;color:var(--accent-text);">${escapeHtml(s.authorName)} (${escapeHtml(s.authorRole)})</span>
+            <span style="font-size:0.75rem;color:var(--muted);">· ${escapeHtml(s.dateStr)}</span>
           </div>
-          <span style="font-size:0.68rem;padding:2px 8px;border-radius:10px;font-weight:700;${s.status === 'pending' ? 'background:rgba(245,158,11,0.2);color:#f59e0b;' : s.status === 'accepted' ? 'background:rgba(34,197,94,0.2);color:#4ade80;' : 'background:rgba(239,68,68,0.2);color:#f87171;'}">${s.status.toUpperCase()}</span>
+          <span style="font-size:0.75rem;padding:2px 8px;border-radius:var(--radius);font-weight:700;${s.status === 'pending' ? 'background:rgba(245,158,11,0.2);color:#f59e0b;' : s.status === 'accepted' ? 'background:rgba(34,197,94,0.2);color:#4ade80;' : 'background:rgba(239,68,68,0.2);color:#f87171;'}">${s.status.toUpperCase()}</span>
         </div>
-        <div style="font-weight:700;font-size:0.85rem;color:#f8fafc;margin-bottom:6px;">${escapeHtml(s.title)}</div>
+        <div style="font-weight:700;font-size:0.85rem;color:var(--text-heading);margin-bottom:6px;">${escapeHtml(s.title)}</div>
         ${canApprove && s.status === 'pending' ? `
           <div style="display:flex;gap:8px;margin-top:10px;">
-            <button type="button" class="btn-xs-clean btn-accept-sug" style="background:#16a34a;color:#fff;border:none;padding:4px 12px;border-radius:6px;font-weight:700;cursor:pointer;font-size:0.75rem;">✅ Accept &amp; Merge</button>
-            <button type="button" class="btn-xs-clean btn-reject-sug" style="background:#ef4444;color:#fff;border:none;padding:4px 12px;border-radius:6px;font-weight:700;cursor:pointer;font-size:0.75rem;">✕ Reject</button>
+            <button type="button" class="btn-xs-clean btn-accept-sug" style="background:var(--green);color:#fff;border:none;padding:4px 12px;border-radius:var(--radius);font-weight:700;cursor:pointer;font-size:0.75rem;">Accept &amp; Merge</button>
+            <button type="button" class="btn-xs-clean btn-reject-sug" style="background:var(--red);color:#fff;border:none;padding:4px 12px;border-radius:var(--radius);font-weight:700;cursor:pointer;font-size:0.75rem;">✕ Reject</button>
           </div>
         ` : ''}
       `;
@@ -3856,7 +3896,7 @@
         drawField();
         fsSaveTeamDoc(currentTeam);
         renderSuggestions();
-        showToast("✅ Suggestion accepted and merged into team workspace!", "🎉");
+        showToast("Suggestion accepted and merged into team workspace!");
       });
 
       card.querySelector(".btn-reject-sug")?.addEventListener("click", () => {
@@ -3864,7 +3904,7 @@
         currentTeam.updatedAt = Date.now();
         fsSaveTeamDoc(currentTeam);
         renderSuggestions();
-        showToast("Suggestion rejected.", "ℹ️");
+        showToast("Suggestion rejected.");
       });
 
       container.appendChild(card);
@@ -4124,9 +4164,9 @@
     if (btnExecute) { btnExecute.disabled = true; btnExecute.textContent = "Pushing to GitHub..."; }
     if (statusBox) {
       statusBox.style.display = "block";
-      statusBox.style.background = "rgba(56, 189, 248, 0.1)";
-      statusBox.style.color = "#38bdf8";
-      statusBox.textContent = `⏳ Committing and pushing team C++ files to ${cleanRepo}@${branchVal}...`;
+      statusBox.style.background = "var(--accent-soft)";
+      statusBox.style.color = "var(--accent-text)";
+      statusBox.textContent = `Committing and pushing team C++ files to ${cleanRepo}@${branchVal}...`;
     }
 
     try {
@@ -4188,23 +4228,23 @@
       await fsSaveTeamDoc(currentTeam);
 
       if (statusBox) {
-        statusBox.style.background = "rgba(34, 197, 94, 0.15)";
-        statusBox.style.color = "#4ade80";
-        statusBox.textContent = `✅ Successfully synced team C++ files to GitHub (${cleanRepo})!`;
+        statusBox.style.background = "var(--green-soft)";
+        statusBox.style.color = "var(--green-text)";
+        statusBox.textContent = `Successfully synced team C++ files to GitHub (${cleanRepo})!`;
       }
 
-      showToast(`🐙 Successfully synced team C++ files to GitHub (${cleanRepo})!`, "🎉");
+      showToast(`Successfully synced team C++ files to GitHub (${cleanRepo})!`);
       setTimeout(() => {
         const modal = document.getElementById("modalGithubPush");
         if (modal) modal.style.display = "none";
-        if (btnExecute) { btnExecute.disabled = false; btnExecute.textContent = "🐙 Push & Sync to GitHub"; }
+        if (btnExecute) { btnExecute.disabled = false; btnExecute.textContent = "Push"; }
       }, 1200);
     } catch (err) {
-      if (btnExecute) { btnExecute.disabled = false; btnExecute.textContent = "🐙 Push & Sync to GitHub"; }
+      if (btnExecute) { btnExecute.disabled = false; btnExecute.textContent = "Push"; }
       if (statusBox) {
-        statusBox.style.background = "rgba(239, 68, 68, 0.15)";
-        statusBox.style.color = "#f87171";
-        statusBox.textContent = `❌ GitHub Sync Error: ${err.message}`;
+        statusBox.style.background = "var(--red-soft)";
+        statusBox.style.color = "var(--red-text)";
+        statusBox.textContent = `GitHub Sync Error: ${err.message}`;
       }
       alert("GitHub Sync Error: " + (err.message || err));
     }
@@ -4824,17 +4864,17 @@
         const elIcon = document.getElementById("syncBannerIcon");
 
         if (elIcon) elIcon.style.animation = "none";
-        if (elTitle) elTitle.innerHTML = `✅ <strong>${escapeHtml(syncLock.authorName || 'Teammate')}</strong> synchronized workspace from GitHub!`;
-        if (elPct) { elPct.textContent = "100%"; elPct.style.background = "rgba(34,197,94,0.3)"; elPct.style.color = "#4ade80"; }
+        if (elTitle) elTitle.innerHTML = `<strong>${escapeHtml(syncLock.authorName || 'Teammate')}</strong> synchronized workspace from GitHub!`;
+        if (elPct) { elPct.textContent = "100%"; elPct.style.background = "var(--green-soft)"; elPct.style.color = "var(--green-text)"; }
         if (elStage) elStage.textContent = "Workspace Up to Date";
         if (elDetail) elDetail.textContent = syncLock.detail || "All routines and files synced.";
-        if (elEta) elEta.textContent = "✅ Done";
-        if (elBar) { elBar.style.width = "100%"; elBar.style.background = "#22c55e"; }
+        if (elEta) elEta.textContent = "Done";
+        if (elBar) { elBar.style.width = "100%"; elBar.style.background = "var(--green)"; }
         if (elLockPill) {
-          elLockPill.textContent = "🔓 Edits Unlocked";
-          elLockPill.style.color = "#4ade80";
-          elLockPill.style.borderColor = "#22c55e";
-          elLockPill.style.background = "rgba(34,197,94,0.15)";
+          elLockPill.textContent = "Edits Unlocked";
+          elLockPill.style.color = "var(--green-text)";
+          elLockPill.style.borderColor = "var(--green)";
+          elLockPill.style.background = "var(--green-soft)";
         }
 
         if (activeSyncLockDismissTimeout) clearTimeout(activeSyncLockDismissTimeout);
@@ -4874,23 +4914,23 @@
     const authorStr = isMe ? "You are" : `<strong>${escapeHtml(syncLock.authorName || 'Teammate')}</strong> is`;
     const repoName = syncLock.repo ? syncLock.repo.split("/").slice(-2).join("/") : "repository";
 
-    if (elTitle) elTitle.innerHTML = `🔄 ${authorStr} importing GitHub <code>${escapeHtml(repoName)}</code>`;
+    if (elTitle) elTitle.innerHTML = `${authorStr} importing GitHub <code>${escapeHtml(repoName)}</code>`;
     if (elPct) elPct.textContent = `${pct}%`;
     if (elStage) elStage.textContent = syncLock.stage || "Connecting to GitHub...";
     if (elDetail) elDetail.textContent = syncLock.detail || "";
-    if (elEta) elEta.textContent = syncLock.eta ? (syncLock.eta.startsWith("⏱️") ? syncLock.eta : `⏱️ ${syncLock.eta}`) : "⏱️ Syncing...";
+    if (elEta) elEta.textContent = syncLock.eta ? syncLock.eta : "Syncing...";
     if (elBar) elBar.style.width = `${pct}%`;
     if (elLockPill) {
       if (isMe) {
-        elLockPill.textContent = "⚡ Sync in Progress (You)";
-        elLockPill.style.color = "#38bdf8";
-        elLockPill.style.borderColor = "#38bdf8";
-        elLockPill.style.background = "rgba(56,189,248,0.15)";
+        elLockPill.textContent = "Sync in Progress (You)";
+        elLockPill.style.color = "var(--accent-text)";
+        elLockPill.style.borderColor = "var(--accent)";
+        elLockPill.style.background = "var(--accent-soft)";
       } else {
-        elLockPill.textContent = "🔒 Workspace Locked to Prevent Overrides";
-        elLockPill.style.color = "#f87171";
-        elLockPill.style.borderColor = "#ef4444";
-        elLockPill.style.background = "rgba(239,68,68,0.15)";
+        elLockPill.textContent = "Workspace Locked to Prevent Overrides";
+        elLockPill.style.color = "var(--red-text)";
+        elLockPill.style.borderColor = "var(--red)";
+        elLockPill.style.background = "var(--red-soft)";
       }
     }
   }
@@ -4947,7 +4987,7 @@
                 firestoreUnsub = null;
                 currentTeam = null;
                 localStorage.removeItem("lemlib_active_team");
-                alert("⚠️ You have been removed from this team workspace by an administrator.");
+                alert("You have been removed from this team workspace by an administrator.");
                 window.location.reload();
                 return;
               }
@@ -5010,8 +5050,8 @@
         if (txtUserAccountEmail) txtUserAccountEmail.value = user.email;
         if (badgeAuthStatus) {
           badgeAuthStatus.textContent = "Google Verified";
-          badgeAuthStatus.style.background = "rgba(34,197,94,0.15)";
-          badgeAuthStatus.style.color = "#4ade80";
+          badgeAuthStatus.style.background = "var(--green-soft)";
+          badgeAuthStatus.style.color = "var(--green-text)";
         }
       } else {
         let rawSaved = (txtUserAccountEmail && txtUserAccountEmail.value.trim()) ||
@@ -5043,8 +5083,8 @@
           if (txtUserAccountEmail) txtUserAccountEmail.value = currentUser.email;
           if (badgeAuthStatus) {
             badgeAuthStatus.textContent = "Workspace Account";
-            badgeAuthStatus.style.background = "rgba(56,189,248,0.15)";
-            badgeAuthStatus.style.color = "#38bdf8";
+            badgeAuthStatus.style.background = "var(--accent-soft)";
+            badgeAuthStatus.style.color = "var(--accent-text)";
           }
         } else {
           currentUser = null;
@@ -5058,8 +5098,8 @@
           if (txtUserAccountEmail) txtUserAccountEmail.value = "";
           if (badgeAuthStatus) {
             badgeAuthStatus.textContent = "Not Signed In";
-            badgeAuthStatus.style.background = "rgba(148,163,184,0.15)";
-            badgeAuthStatus.style.color = "#94a3b8";
+            badgeAuthStatus.style.background = "var(--hover)";
+            badgeAuthStatus.style.color = "var(--muted)";
           }
         }
       }
@@ -5118,10 +5158,10 @@
       if (typeof firebase !== "undefined" && firebase.auth) {
         const provider = new firebase.auth.GoogleAuthProvider();
         firebase.auth().signInWithPopup(provider).catch((err) => {
-          showToast("Google sign-in popup closed or restricted in preview. You can enter your email directly.", "ℹ️");
+          showToast("Google sign-in popup closed or restricted in preview. You can enter your email directly.");
         });
       } else {
-        showToast("Firebase Auth not loaded; using direct workspace email.", "ℹ️");
+        showToast("Firebase Auth not loaded; using direct workspace email.");
       }
     };
 
@@ -5182,7 +5222,7 @@
     const modal = document.getElementById("modalDriveProjectSelector");
     if (!container || !modal) return false;
 
-    container.innerHTML = `<div style="padding:16px;text-align:center;color:#38bdf8;font-size:0.8rem;">⏳ Searching Google Drive &amp; Cloud for saved team workspaces...</div>`;
+    container.innerHTML = `<div style="padding:16px;text-align:center;color:var(--accent-text);font-size:0.8rem;">Searching Google Drive &amp; Cloud for saved team workspaces...</div>`;
 
     const cloudTeams = [];
 
@@ -5223,21 +5263,21 @@
     cloudTeams.forEach(ct => {
       const t = ct.team;
       const card = document.createElement("div");
-      card.style.cssText = "background:#090d16;border:1px solid #0284c7;border-radius:8px;padding:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;";
+      card.style.cssText = "background:var(--panel);border:1px solid var(--accent);border-radius:var(--radius);padding:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;";
       card.innerHTML = `
         <div style="flex:1;min-width:0;">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <strong style="font-size:0.9rem;color:#f8fafc;">${escapeHtml(t.teamName || 'VEX Team')}</strong>
-            <span style="font-size:0.72rem;color:#64748b;">(${escapeHtml(t.vexTeamNumber || 'VEX')})</span>
-            <span style="font-size:0.68rem;background:rgba(56,189,248,0.15);color:#38bdf8;padding:2px 8px;border-radius:6px;font-family:monospace;font-weight:700;">Code: ${escapeHtml(t.teamCode || '---')}</span>
+            <strong style="font-size:0.9rem;color:var(--text-heading);">${escapeHtml(t.teamName || 'VEX Team')}</strong>
+            <span style="font-size:0.72rem;color:var(--muted);">(${escapeHtml(t.vexTeamNumber || 'VEX')})</span>
+            <span style="font-size:0.75rem;background:var(--accent-soft);color:var(--accent-text);padding:2px 8px;border-radius:var(--radius);font-family:var(--font-mono);font-weight:700;">Code: ${escapeHtml(t.teamCode || '---')}</span>
           </div>
-          <div style="font-size:0.72rem;color:#94a3b8;margin-top:4px;">
-            <span>Source: <strong style="color:#4ade80;">${escapeHtml(ct.source)}</strong></span>
-            <span> · 👥 ${t.members ? t.members.length : 1} members</span>
+          <div style="font-size:0.72rem;color:var(--muted);margin-top:4px;">
+            <span>Source: <strong style="color:var(--green-text);">${escapeHtml(ct.source)}</strong></span>
+            <span> · ${t.members ? t.members.length : 1} members</span>
           </div>
         </div>
-        <button type="button" class="btn-team-primary btn-open-cloud-proj" style="padding:8px 14px;font-size:0.78rem;white-space:nowrap;background:#0284c7;border-color:#0369a1;cursor:pointer;">
-          🚀 Open Workspace
+        <button type="button" class="btn-team-primary btn-open-cloud-proj" style="padding:8px 14px;font-size:0.78rem;white-space:nowrap;background:var(--accent);border-color:var(--accent);cursor:pointer;">
+          Open Workspace
         </button>
       `;
 
@@ -5259,7 +5299,7 @@
         if (modal) modal.style.display = "none";
 
         onTeamLoaded();
-        showToast(`Successfully restored "${t.teamName}" from ${ct.source}!`, "🎉");
+        showToast(`Successfully restored "${t.teamName}" from ${ct.source}!`);
       };
 
       container.appendChild(card);
@@ -5278,7 +5318,7 @@
       if (wsView) wsView.style.display = "none";
       const lblTeam = document.getElementById("lblTeamName");
       const lblVex = document.getElementById("lblVexNumber");
-      if (lblTeam) lblTeam.textContent = "Team Setup Gateway";
+      if (lblTeam) lblTeam.textContent = "No team";
       if (lblVex) lblVex.textContent = "";
       document.body.classList.add("setup-mode");
       document.body.style.overflowY = "auto";
@@ -5473,19 +5513,19 @@
     listEl.innerHTML = "";
     teams.forEach(team => {
       const item = document.createElement("div");
-      item.style.cssText = "background:#090d16;border:1px solid #1e293b;border-radius:8px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;";
+      item.style.cssText = "background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;";
       item.innerHTML = `
         <div style="flex:1;min-width:0;">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <span style="font-weight:700;font-size:0.82rem;color:#f8fafc;">${escapeHtml(team.teamName)}</span>
-            <span style="font-size:0.7rem;color:#64748b;">(${escapeHtml(team.vexTeamNumber)})</span>
-            <span style="font-size:0.68rem;background:rgba(56,189,248,0.12);color:#38bdf8;padding:1px 6px;border-radius:6px;font-family:monospace;font-weight:700;">Code: ${escapeHtml(team.teamCode)}</span>
+            <span style="font-weight:700;font-size:0.82rem;color:var(--text-heading);">${escapeHtml(team.teamName)}</span>
+            <span style="font-size:0.75rem;color:var(--muted);">(${escapeHtml(team.vexTeamNumber)})</span>
+            <span style="font-size:0.75rem;background:var(--accent-soft);color:var(--accent-text);padding:1px 6px;border-radius:var(--radius);font-family:var(--font-mono);font-weight:700;">Code: ${escapeHtml(team.teamCode)}</span>
           </div>
-          <div style="display:flex;align-items:center;gap:8px;margin-top:3px;font-size:0.72rem;color:#94a3b8;">
-            <span>👥 ${team.memberCount || 1} member${team.memberCount === 1 ? '' : 's'}</span>
+          <div style="display:flex;align-items:center;gap:8px;margin-top:3px;font-size:0.72rem;color:var(--muted);">
+            <span>${team.memberCount || 1} member${team.memberCount === 1 ? '' : 's'}</span>
           </div>
         </div>
-        <button type="button" class="btn-xs-clean btn-quick-join" data-code="${escapeHtml(team.teamCode)}" style="background:rgba(56,189,248,0.15);color:#38bdf8;border:1px solid rgba(56,189,248,0.3);padding:6px 10px;border-radius:6px;font-size:0.74rem;font-weight:700;white-space:nowrap;cursor:pointer;">
+        <button type="button" class="btn-xs-clean btn-quick-join" data-code="${escapeHtml(team.teamCode)}" style="background:var(--accent-soft);color:var(--accent-text);border:1px solid var(--accent-line);padding:6px 10px;border-radius:var(--radius);font-size:0.74rem;font-weight:700;white-space:nowrap;cursor:pointer;">
           Use this code
         </button>
       `;
@@ -5756,7 +5796,7 @@
           renderRoutinesSelector(false);
           renderActionBlocks();
           drawField();
-          showToast(`⚡ ${data.authorName} (${data.authorRole}): ${data.changeSummary}`, "🔄");
+          showToast(`${data.authorName} (${data.authorRole}): ${data.changeSummary}`);
         }
         // Refresh version history count
         refreshTeamDataSilently();
@@ -5776,7 +5816,7 @@
           renderPinComments();
           drawField();
           if (data.newComment && data.newComment.authorEmail !== currentUser.email.toLowerCase()) {
-            showToast(`📍 New comment from ${data.newComment.authorName}: "${data.newComment.text.slice(0, 30)}..."`, "💬");
+            showToast(`New comment from ${data.newComment.authorName}: "${data.newComment.text.slice(0, 30)}..."`);
           }
         }
       });
@@ -5792,13 +5832,13 @@
       sseEventSource.addEventListener("member_joined", (e) => {
         const data = JSON.parse(e.data);
         if (data.member) {
-          showToast(`🎉 ${data.member.displayName} joined the team as ${data.member.role}!`, "👥");
+          showToast(`${data.member.displayName} joined the team as ${data.member.role}!`);
           refreshTeamDataSilently();
         }
       });
 
       sseEventSource.addEventListener("member_left", (e) => {
-        showToast("A team member updated their status", "ℹ️");
+        showToast("A team member updated their status");
         refreshTeamDataSilently();
       });
 
@@ -5817,13 +5857,13 @@
     if (!pill || !lbl) return;
     lbl.textContent = text;
     if (connected) {
-      pill.style.background = "rgba(34,197,94,0.1)";
-      pill.style.borderColor = "rgba(34,197,94,0.3)";
-      pill.style.color = "#4ade80";
+      pill.style.background = "var(--green-soft)";
+      pill.style.borderColor = "var(--green-line)";
+      pill.style.color = "var(--green-text)";
     } else {
-      pill.style.background = "rgba(239,68,68,0.1)";
-      pill.style.borderColor = "rgba(239,68,68,0.3)";
-      pill.style.color = "#f87171";
+      pill.style.background = "var(--red-soft)";
+      pill.style.borderColor = "var(--red-line)";
+      pill.style.color = "var(--red-text)";
     }
   }
 
@@ -5936,7 +5976,7 @@
     if (!currentTeam || !currentUser) return;
     if (isTeamSyncLocked()) {
       const lk = currentTeam.syncLock;
-      showToast(`🔒 Cannot edit: ${lk.authorName || 'Teammate'} is importing from GitHub (${lk.progress || 0}%). Edits are paused to prevent overwriting incoming changes.`, "⚠️");
+      showToast(`Cannot edit: ${lk.authorName || 'Teammate'} is importing from GitHub (${lk.progress || 0}%). Edits are paused to prevent overwriting incoming changes.`, "warning");
       return;
     }
     try {
@@ -6446,19 +6486,19 @@
 
     const tCur = (curTimeMs / 1000).toFixed(2);
     const tTot = (totalMs / 1000).toFixed(2);
-    if (chipTime) chipTime.textContent = `⏱️ ${tCur}s / ${tTot}s`;
-    if (chipSpeed) chipSpeed.textContent = `🏎️ ${(pose.vLin || 0).toFixed(1)} in/s`;
-    if (chipCoords) chipCoords.textContent = `📍 (${pose.x.toFixed(1)}", ${pose.y.toFixed(1)}") θ=${normalizeAngle(pose.theta).toFixed(0)}°`;
+    if (chipTime) chipTime.textContent = `${tCur}s / ${tTot}s`;
+    if (chipSpeed) chipSpeed.textContent = `${(pose.vLin || 0).toFixed(1)} in/s`;
+    if (chipCoords) chipCoords.textContent = `(${pose.x.toFixed(1)}", ${pose.y.toFixed(1)}") θ=${normalizeAngle(pose.theta).toFixed(0)}°`;
 
     if (chipCol) {
       if (colResult.isColliding) {
-        chipCol.textContent = `💥 ${colResult.obstacle}`;
-        chipCol.style.color = "#f87171";
-        chipCol.style.background = "rgba(239, 68, 68, 0.2)";
+        chipCol.textContent = `${colResult.obstacle}`;
+        chipCol.style.color = "var(--red-text)";
+        chipCol.style.background = "var(--red-soft)";
       } else {
-        chipCol.textContent = "🛡️ Clear";
-        chipCol.style.color = "#4ade80";
-        chipCol.style.background = "rgba(34, 197, 94, 0.15)";
+        chipCol.textContent = "Clear";
+        chipCol.style.color = "var(--green-text)";
+        chipCol.style.background = "var(--green-soft)";
       }
     }
 
@@ -6467,7 +6507,7 @@
 
     if (chipScore) {
       const score = calculateAutonScore();
-      chipScore.textContent = `🏆 ${score.points} pts · 🎚️ ${score.toggles} Toggles · 🥅 ${score.pins} Pins`;
+      chipScore.textContent = `${score.points} pts · ${score.toggles} Toggles · ${score.pins} Pins`;
     }
   }
 
@@ -6529,7 +6569,7 @@
 
       const cursorEl = document.createElement("div");
       cursorEl.className = "teammate-cursor";
-      
+
       let leftPct = 50;
       let topPct = 50;
       if (m.cursor.normX !== undefined && m.cursor.normY !== undefined) {
@@ -6553,7 +6593,7 @@
         <svg class="cursor-pointer-svg" viewBox="0 0 24 24" fill="${color}" style="filter: drop-shadow(0 2px 4px rgba(0,0,0,0.6));">
           <path d="M5.5 3.2L18.8 12.4C19.5 12.9 19.3 14 18.4 14.2L12.5 15.3L9.2 20.8C8.7 21.6 7.5 21.5 7.2 20.6L3.3 4.8C3.1 3.9 4.1 3.1 5.5 3.2Z" stroke="#ffffff" stroke-width="1.2" />
         </svg>
-        <span class="cursor-label" style="background:${color};box-shadow:0 2px 6px rgba(0,0,0,0.4);">
+        <span class="cursor-label" style="background:${color};box-shadow:none;">
           ${emoji} ${escapeHtml(m.displayName || m.email.split('@')[0])} (${escapeHtml(m.role || 'Member')})
         </span>
       `;
@@ -6615,7 +6655,7 @@
     canvas.addEventListener("mousedown", (e) => {
       if (isTeamSyncLocked()) {
         const lk = currentTeam.syncLock;
-        showToast(`🔒 Canvas edits paused: ${lk.authorName || 'Teammate'} is importing from GitHub (${lk.progress || 0}%). Edits paused to prevent conflicts.`, "⚠️");
+        showToast(`Canvas edits paused: ${lk.authorName || 'Teammate'} is importing from GitHub (${lk.progress || 0}%). Edits paused to prevent conflicts.`, "warning");
         return;
       }
       const rect = canvas.getBoundingClientRect();
@@ -6675,12 +6715,12 @@
     const btn = document.getElementById("btnTogglePinTool");
     const centerBtn = document.getElementById("btnCenterCanvasPinTool");
     if (btn) {
-      btn.style.background = active ? "#ef4444" : "#f59e0b";
+      btn.style.background = active ? "var(--red)" : "var(--amber)";
       btn.textContent = active ? "✕ Cancel Pin" : "+ Drop Pin";
     }
     if (centerBtn) {
-      centerBtn.style.background = active ? "#ef4444" : "#1e293b";
-      centerBtn.style.color = active ? "#fff" : "#cbd5e1";
+      centerBtn.style.background = active ? "var(--red)" : "var(--card)";
+      centerBtn.style.color = active ? "var(--text-heading)" : "var(--text)";
     }
     if (canvas) {
       canvas.style.cursor = active ? "crosshair" : "default";
@@ -6743,7 +6783,7 @@
     currentTeam.comments = updatedComments;
     renderPinComments();
     drawField();
-    showToast("📍 Field pin comment added", "💬");
+    showToast("Field pin comment added");
   }
 
   function openCommentPopover(cmt, px, py) {
@@ -6757,23 +6797,23 @@
     pop.style.top = `${Math.min(window.innerHeight - 300, py + 10)}px`;
 
     const repliesHtml = (cmt.replies || []).map(r => `
-      <div style="background:rgba(255,255,255,0.03);border:1px solid #1e293b;border-radius:6px;padding:6px 8px;margin-top:6px;">
-        <strong style="color:#38bdf8;">${escapeHtml(r.authorName)} (${escapeHtml(r.authorRole || 'Member')}):</strong>
-        <div style="color:#e2e8f0;margin-top:2px;">${escapeHtml(r.text)}</div>
+      <div style="background:var(--hover);border:1px solid var(--border);border-radius:var(--radius);padding:6px 8px;margin-top:6px;">
+        <strong style="color:var(--accent-text);">${escapeHtml(r.authorName)} (${escapeHtml(r.authorRole || 'Member')}):</strong>
+        <div style="color:var(--text);margin-top:2px;">${escapeHtml(r.text)}</div>
       </div>
     `).join("");
 
     pop.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-        <span style="font-weight:700;color:${cmt.authorColor || '#38bdf8'};">
+        <span style="font-weight:700;color:${cmt.authorColor || 'var(--accent-text)'};">
           ${getRoleEmoji(cmt.authorRole)} ${escapeHtml(cmt.authorName)} (${escapeHtml(cmt.authorRole)})
         </span>
-        <button type="button" class="btn-xs-clean" id="btnCloseCommentPop" style="color:#94a3b8;background:none;border:none;cursor:pointer;">✕</button>
+        <button type="button" class="btn-xs-clean" id="btnCloseCommentPop" style="color:var(--muted);background:none;border:none;cursor:pointer;">&times;</button>
       </div>
-      <div style="color:#f8fafc;font-size:0.85rem;line-height:1.4;margin-bottom:10px;">
+      <div style="color:var(--text-heading);font-size:0.85rem;line-height:1.4;margin-bottom:10px;">
         ${escapeHtml(cmt.text)}
       </div>
-      <div style="font-size:0.7rem;color:#64748b;margin-bottom:8px;">
+      <div style="font-size:0.75rem;color:var(--muted);margin-bottom:8px;">
         At field coordinates (${cmt.x.toFixed(1)}", ${cmt.y.toFixed(1)}")
       </div>
 
@@ -6786,12 +6826,12 @@
         <button type="button" id="btnSendReply" class="btn-team-primary" style="padding:4px 8px;font-size:0.75rem;">Reply</button>
       </div>
 
-      <div style="display:flex;align-items:center;justify-content:space-between;border-top:1px solid #1e293b;padding-top:6px;">
-        <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:0.72rem;color:#94a3b8;">
+      <div style="display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--border);padding-top:6px;">
+        <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:0.72rem;color:var(--muted);">
           <input type="checkbox" id="chkResolveComment" ${cmt.resolved ? 'checked' : ''} />
           <span>Mark as Resolved</span>
         </label>
-        <button type="button" id="btnDeleteComment" style="color:#ef4444;background:none;border:none;cursor:pointer;font-size:0.72rem;">Delete</button>
+        <button type="button" id="btnDeleteComment" style="color:var(--red-text);background:none;border:none;cursor:pointer;font-size:0.72rem;">Delete</button>
       </div>
     `;
 
@@ -6933,7 +6973,7 @@
 
     const comments = currentTeam?.comments || [];
     if (comments.length === 0) {
-      list.innerHTML = `<div style="font-size:0.75rem;color:#64748b;padding:8px 0;">No comments on field yet. Click <strong>+ Drop Pin</strong> to drop a strategy marker.</div>`;
+      list.innerHTML = `<div style="font-size:0.75rem;color:var(--muted);padding:8px 0;">No comments on field yet. Click <strong>+ Drop Pin</strong> to drop a strategy marker.</div>`;
       return;
     }
 
@@ -6944,12 +6984,12 @@
       item.innerHTML = `
         <div style="flex:1;">
           <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px;">
-            <span style="font-weight:700;color:${cmt.authorColor || '#38bdf8'};font-size:0.75rem;">
-              📍 #${idx + 1} ${escapeHtml(cmt.authorName)} (${escapeHtml(cmt.authorRole)})
+            <span style="font-weight:700;color:${cmt.authorColor || 'var(--accent-text)'};font-size:0.75rem;">
+              #${idx + 1} ${escapeHtml(cmt.authorName)} (${escapeHtml(cmt.authorRole)})
             </span>
-            ${cmt.resolved ? '<span style="color:#64748b;font-size:0.65rem;">[RESOLVED]</span>' : ''}
+            ${cmt.resolved ? '<span style="color:var(--muted);font-size:0.75rem;">[RESOLVED]</span>' : ''}
           </div>
-          <div style="color:#cbd5e1;font-size:0.75rem;line-height:1.3;">${escapeHtml(cmt.text)}</div>
+          <div style="color:var(--text);font-size:0.75rem;line-height:1.3;">${escapeHtml(cmt.text)}</div>
         </div>
       `;
       item.onclick = () => {
@@ -6971,7 +7011,7 @@
 
     const strategies = currentTeam?.strategies || [];
     if (strategies.length === 0) {
-      list.innerHTML = `<div style="font-size:0.75rem;color:#64748b;padding:8px 0;">No match strategies proposed yet. Click <strong>+ Propose</strong> to draft one.</div>`;
+      list.innerHTML = `<div style="font-size:0.75rem;color:var(--muted);padding:8px 0;">No match strategies proposed yet. Click <strong>+ Propose</strong> to draft one.</div>`;
       return;
     }
 
@@ -6988,17 +7028,17 @@
       card.innerHTML = `
         <div class="strategy-header">
           <span class="strategy-title">${escapeHtml(strat.title)}</span>
-          ${rocketCount + yesCount >= 2 ? '<span style="font-size:0.65rem;background:#16a34a;color:#fff;padding:1px 6px;border-radius:10px;font-weight:700;">APPROVED</span>' : ''}
+          ${rocketCount + yesCount >= 2 ? '<span style="font-size:0.75rem;background:var(--green);color:#fff;padding:1px 6px;border-radius:var(--radius);font-weight:700;">APPROVED</span>' : ''}
         </div>
         <div class="strategy-desc">${escapeHtml(strat.description || '')}</div>
         <div class="strategy-vote-row">
           <button type="button" class="btn-vote-pill ${myVote === 'rocket' ? 'active' : ''}" data-vote="rocket">
-            🚀 Ready (${rocketCount})
+            Ready (${rocketCount})
           </button>
           <button type="button" class="btn-vote-pill ${myVote === 'yes' ? 'active' : ''}" data-vote="yes">
-            👍 Agree (${yesCount})
+            Agree (${yesCount})
           </button>
-          <span style="font-size:0.68rem;color:#64748b;margin-left:auto;">By ${escapeHtml(strat.authorName)}</span>
+          <span style="font-size:0.75rem;color:var(--muted);margin-left:auto;">By ${escapeHtml(strat.authorName)}</span>
         </div>
       `;
 
@@ -7078,29 +7118,27 @@
     // 1. Top Bot Specs & PID summary banner
     const botBanner = document.createElement("div");
     botBanner.className = "action-flow-bot-banner";
-    botBanner.style.cssText = "margin-bottom:10px;background:rgba(15,23,42,0.92);border:1px solid #1e293b;border-radius:8px;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;";
+    botBanner.style.cssText = "margin-bottom:10px;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:8px 12px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;";
     botBanner.innerHTML = `
       <div style="display:flex;align-items:center;gap:8px;">
-        <span style="font-size:1.1rem;">🤖</span>
         <div style="display:flex;flex-direction:column;">
-          <span style="font-size:0.75rem;font-weight:700;color:#f1f5f9;">LemLib Bot: ${botConfig.robotW || 14}"x${botConfig.robotL || 14}" · ${botConfig.trackWidth || 12}" Track · ${botConfig.driveRpm || 600} RPM</span>
-          <span style="font-size:0.68rem;color:#94a3b8;">Lateral PID: (${botConfig.lateralKp || 8}, ${botConfig.lateralKd || 30}) · Angular PID: (${botConfig.angularKp || 2}, ${botConfig.angularKd || 10})</span>
+          <span style="font-size:0.75rem;font-weight:700;color:var(--text-heading);">LemLib Bot: ${botConfig.robotW || 14}"x${botConfig.robotL || 14}" · ${botConfig.trackWidth || 12}" Track · ${botConfig.driveRpm || 600} RPM</span>
+          <span style="font-size:0.75rem;color:var(--muted);">Lateral PID: (${botConfig.lateralKp || 8}, ${botConfig.lateralKd || 30}) · Angular PID: (${botConfig.angularKp || 2}, ${botConfig.angularKd || 10})</span>
         </div>
       </div>
-      <span style="font-size:0.68rem;color:#38bdf8;background:rgba(56,189,248,0.12);padding:2px 8px;border-radius:6px;font-weight:700;">PROS 4.1</span>
+      <span style="font-size:0.75rem;color:var(--accent-text);background:var(--accent-soft);padding:2px 8px;border-radius:var(--radius);font-weight:700;">PROS 4.1</span>
     `;
     container.appendChild(botBanner);
 
-    // 2. Hat Block ("🚩 when autonomous starts")
+    // 2. Hat Block ("when autonomous starts")
     const hatBlock = document.createElement("div");
     hatBlock.className = "hat-block";
-    hatBlock.style.cssText = "background:linear-gradient(135deg, #1e293b, #0f172a);border:1px solid #38bdf8;border-radius:8px;padding:8px 12px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 4px 12px rgba(0,0,0,0.4);";
+    hatBlock.style.cssText = "background:var(--card);border:1px solid var(--accent);border-radius:var(--radius);padding:8px 12px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;box-shadow:none;";
     hatBlock.innerHTML = `
       <div style="display:flex;align-items:center;gap:8px;">
-        <span style="font-size:1.1rem;">🚩</span>
-        <strong style="font-size:0.82rem;color:#f8fafc;">when autonomous starts (${escapeHtml(routine.name || 'Routine')})</strong>
+        <strong style="font-size:0.82rem;color:var(--text-heading);">when autonomous starts (${escapeHtml(routine.name || 'Routine')})</strong>
       </div>
-      <span style="font-size:0.7rem;background:rgba(56,189,248,0.2);color:#38bdf8;padding:2px 8px;border-radius:10px;font-weight:700;">
+      <span style="font-size:0.75rem;background:var(--accent-soft);color:var(--accent-text);padding:2px 8px;border-radius:var(--radius);font-weight:700;">
         ${actions.length} block${actions.length === 1 ? '' : 's'}
       </span>
     `;
@@ -7109,15 +7147,15 @@
     // 3. Start Pose Card
     const startCard = document.createElement("div");
     startCard.className = `action-card block-card cat-motion ${selectedActionId === 'start' ? 'selected' : ''}`;
-    startCard.style.cssText = `background:#0f172a;border:1px solid ${selectedActionId === 'start' ? '#38bdf8' : '#1e293b'};border-left:4px solid #38bdf8;border-radius:8px;padding:10px 12px;margin-bottom:8px;cursor:pointer;`;
+    startCard.style.cssText = `background:var(--panel);border:1px solid ${selectedActionId === 'start' ? 'var(--accent)' : 'var(--border)'};border-left:4px solid var(--accent);border-radius:var(--radius);padding:10px 12px;margin-bottom:8px;cursor:pointer;`;
     startCard.innerHTML = `
       <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
         <div style="display:flex;align-items:center;gap:8px;">
-          <span style="background:#38bdf8;color:#090d16;font-weight:800;font-size:0.7rem;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;">S</span>
-          <strong style="font-size:0.82rem;color:#f8fafc;">chassis.setPose (Odometry Origin)</strong>
+          <span style="background:var(--accent);color:#fff;font-weight:700;font-size:0.75rem;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;">S</span>
+          <strong style="font-size:0.82rem;color:var(--text-heading);">chassis.setPose (Odometry Origin)</strong>
         </div>
       </div>
-      <div style="font-size:0.75rem;color:#94a3b8;margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <div style="font-size:0.75rem;color:var(--muted);margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
         <span>X: <input type="number" class="sp-x form-input" value="${routine.pose.x}" style="width:52px;padding:2px 6px;font-size:0.72rem;display:inline-block;" />"</span>
         <span>Y: <input type="number" class="sp-y form-input" value="${routine.pose.y}" style="width:52px;padding:2px 6px;font-size:0.72rem;display:inline-block;" />"</span>
         <span>θ: <input type="number" class="sp-t form-input" value="${routine.pose.theta}" style="width:48px;padding:2px 6px;font-size:0.72rem;display:inline-block;" />°</span>
@@ -7146,8 +7184,8 @@
 
     if (actions.length === 0) {
       const emptyMsg = document.createElement("div");
-      emptyMsg.style.cssText = "padding:20px;text-align:center;color:#64748b;font-size:0.78rem;background:rgba(15,23,42,0.5);border-radius:8px;margin-top:10px;";
-      emptyMsg.innerHTML = `<span>✨ No actions in this routine yet. Use the <strong>Action Palette</strong> above to add waypoints, curves, or subsystem actions.</span>`;
+      emptyMsg.style.cssText = "padding:20px;text-align:center;color:var(--muted);font-size:0.78rem;background:var(--panel);border-radius:var(--radius);margin-top:10px;";
+      emptyMsg.innerHTML = `<span>No actions in this routine yet. Use the <strong>Action Palette</strong> above to add waypoints, curves, or subsystem actions.</span>`;
       container.appendChild(emptyMsg);
       syncIdeAutonsFromBlocks();
       return;
@@ -7156,7 +7194,7 @@
     // 4. Action Cards with Connectors
     actions.forEach((act, idx) => {
       const conn = document.createElement("div");
-      conn.style.cssText = "text-align:center;color:#475569;font-size:0.7rem;line-height:1;margin:2px 0;";
+      conn.style.cssText = "text-align:center;color:var(--muted);font-size:0.75rem;line-height:1;margin:2px 0;";
       conn.textContent = "▼";
       container.appendChild(conn);
 
@@ -7175,12 +7213,12 @@
       const card = document.createElement("div");
       const isSelected = selectedActionId === act.id;
       card.className = `action-card block-card ${catClass} ${isSelected ? 'selected' : ''}`;
-      card.style.cssText = `background:#0f172a;border:1px solid ${isSelected ? blockColor : '#1e293b'};border-left:4px solid ${blockColor};border-radius:8px;padding:10px 12px;cursor:pointer;transition:all 0.15s ease;`;
+      card.style.cssText = `background:var(--panel);border:1px solid ${isSelected ? blockColor : 'var(--border)'};border-left:4px solid ${blockColor};border-radius:var(--radius);padding:10px 12px;cursor:pointer;transition:all 0.15s ease;`;
 
       let paramsHtml = "";
       if (act.type === "moveToPoint" || act.type === "moveToPose") {
         paramsHtml = `
-          <div style="font-size:0.74rem;color:#cbd5e1;margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <div style="font-size:0.74rem;color:var(--text);margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
             <span>X: <input type="number" class="act-x form-input" value="${act.x || 0}" style="width:50px;padding:2px 5px;font-size:0.72rem;display:inline-block;" />"</span>
             <span>Y: <input type="number" class="act-y form-input" value="${act.y || 0}" style="width:50px;padding:2px 5px;font-size:0.72rem;display:inline-block;" />"</span>
             ${act.type === "moveToPose" ? `<span>θ: <input type="number" class="act-t form-input" value="${act.theta || 0}" style="width:46px;padding:2px 5px;font-size:0.72rem;display:inline-block;" />°</span>` : ''}
@@ -7190,27 +7228,27 @@
         `;
       } else if (act.type === "turnToPoint") {
         paramsHtml = `
-          <div style="font-size:0.74rem;color:#cbd5e1;margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <div style="font-size:0.74rem;color:var(--text);margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
             <span>Target X: <input type="number" class="act-x form-input" value="${act.x || 0}" style="width:50px;padding:2px 5px;font-size:0.72rem;display:inline-block;" />"</span>
             <span>Target Y: <input type="number" class="act-y form-input" value="${act.y || 0}" style="width:50px;padding:2px 5px;font-size:0.72rem;display:inline-block;" />"</span>
             <span>Timeout: <input type="number" class="act-time form-input" value="${act.timeout || 1500}" style="width:54px;padding:2px 5px;font-size:0.72rem;display:inline-block;" />ms</span>
             <span>Speed: <input type="number" class="act-speed form-input" value="${act.maxSpeed !== undefined ? act.maxSpeed : 115}" style="width:48px;padding:2px 5px;font-size:0.72rem;display:inline-block;" /></span>
-            <label style="display:inline-flex;align-items:center;gap:3px;font-size:0.7rem;cursor:pointer;"><input type="checkbox" class="act-forwards" ${act.forwards !== false ? 'checked' : ''} /> Front Facing</label>
+            <label style="display:inline-flex;align-items:center;gap:3px;font-size:0.75rem;cursor:pointer;"><input type="checkbox" class="act-forwards" ${act.forwards !== false ? 'checked' : ''} /> Front Facing</label>
           </div>
         `;
       } else if (act.type === "turnToHeading") {
         paramsHtml = `
-          <div style="font-size:0.74rem;color:#cbd5e1;margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <div style="font-size:0.74rem;color:var(--text);margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
             <span>Heading: <input type="number" class="act-t form-input" value="${act.theta !== undefined ? act.theta : (act.heading || 0)}" style="width:52px;padding:2px 5px;font-size:0.72rem;display:inline-block;" />°</span>
             <span>Timeout: <input type="number" class="act-time form-input" value="${act.timeout || 1500}" style="width:54px;padding:2px 5px;font-size:0.72rem;display:inline-block;" />ms</span>
           </div>
         `;
       } else if (act.type === "swingToHeading") {
         paramsHtml = `
-          <div style="font-size:0.74rem;color:#cbd5e1;margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <div style="font-size:0.74rem;color:var(--text);margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
             <span>Heading: <input type="number" class="act-t form-input" value="${act.theta !== undefined ? act.theta : (act.heading || 0)}" style="width:52px;padding:2px 5px;font-size:0.72rem;display:inline-block;" />°</span>
             <span>Pivot Side:
-              <select class="act-side form-input" style="padding:2px 4px;font-size:0.72rem;background:#1e293b;color:#f8fafc;border:1px solid #334155;border-radius:4px;">
+              <select class="act-side form-input" style="padding:2px 4px;font-size:0.72rem;background:var(--card);color:var(--text-heading);border:1px solid var(--border);border-radius:var(--radius);">
                 <option value="LEFT" ${(act.driveSide || 'LEFT') === 'LEFT' ? 'selected' : ''}>Left Side</option>
                 <option value="RIGHT" ${act.driveSide === 'RIGHT' ? 'selected' : ''}>Right Side</option>
               </select>
@@ -7221,7 +7259,7 @@
         `;
       } else if (act.type === "bezierCurve") {
         paramsHtml = `
-          <div style="font-size:0.74rem;color:#cbd5e1;margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <div style="font-size:0.74rem;color:var(--text);margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
             <span>End X: <input type="number" class="act-x form-input" value="${act.x || 0}" style="width:50px;padding:2px 5px;font-size:0.72rem;display:inline-block;" />"</span>
             <span>End Y: <input type="number" class="act-y form-input" value="${act.y || 0}" style="width:50px;padding:2px 5px;font-size:0.72rem;display:inline-block;" />"</span>
             <span>Timeout: <input type="number" class="act-time form-input" value="${act.timeout || 2500}" style="width:54px;padding:2px 5px;font-size:0.72rem;display:inline-block;" />ms</span>
@@ -7229,10 +7267,10 @@
         `;
       } else if (act.type === "ifElse" || act.type === "if_else") {
         paramsHtml = `
-          <div style="font-size:0.74rem;color:#cbd5e1;margin-top:6px;display:flex;flex-direction:column;gap:6px;">
+          <div style="font-size:0.74rem;color:var(--text);margin-top:6px;display:flex;flex-direction:column;gap:6px;">
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-              <span style="font-weight:700;color:#ea580c;">IF</span>
-              <select class="act-cond-preset form-input" style="padding:2px 4px;font-size:0.7rem;background:#1e293b;color:#f8fafc;border:1px solid #334155;border-radius:4px;">
+              <span style="font-weight:700;color:var(--amber-text);">IF</span>
+              <select class="act-cond-preset form-input" style="padding:2px 4px;font-size:0.75rem;background:var(--card);color:var(--text-heading);border:1px solid var(--border);border-radius:var(--radius);">
                 <option value="distance" ${(act.conditionType || 'distance') === 'distance' ? 'selected' : ''}>Distance Sensor < 100mm</option>
                 <option value="optical_ring" ${act.conditionType === 'optical_ring' ? 'selected' : ''}>Optical Ring Color Match</option>
                 <option value="bumper" ${act.conditionType === 'bumper' ? 'selected' : ''}>Bumper / Limit Switch Pressed</option>
@@ -7241,32 +7279,32 @@
               </select>
             </div>
             <div>
-              <input type="text" class="act-cond-expr form-input" value="${escapeHtml(act.conditionExpr || 'distance_sensor.get() < 100')}" placeholder="e.g. distance_sensor.get() < 100" style="width:100%;padding:2px 6px;font-size:0.72rem;font-family:monospace;" />
+              <input type="text" class="act-cond-expr form-input" value="${escapeHtml(act.conditionExpr || 'distance_sensor.get() < 100')}" placeholder="e.g. distance_sensor.get() < 100" style="width:100%;padding:2px 6px;font-size:0.72rem;font-family:var(--font-mono);" />
             </div>
             <div style="display:flex;flex-direction:column;gap:2px;">
-              <span style="font-size:0.68rem;color:#38bdf8;font-weight:700;">THEN ACTION (C++):</span>
-              <textarea class="act-then-code form-input" rows="2" style="width:100%;padding:3px 6px;font-size:0.7rem;font-family:monospace;background:#0f172a;" placeholder="intake.move(127);">${escapeHtml(act.thenCode || 'intake.move(127);')}</textarea>
+              <span style="font-size:0.75rem;color:var(--accent-text);font-weight:700;">THEN ACTION (C++):</span>
+              <textarea class="act-then-code form-input" rows="2" style="width:100%;padding:3px 6px;font-size:0.75rem;font-family:var(--font-mono);background:var(--panel);" placeholder="intake.move(127);">${escapeHtml(act.thenCode || 'intake.move(127);')}</textarea>
             </div>
             <div style="display:flex;align-items:center;justify-content:space-between;">
-              <label style="display:inline-flex;align-items:center;gap:4px;font-size:0.7rem;cursor:pointer;color:#f1f5f9;"><input type="checkbox" class="act-has-else" ${act.hasElse ? 'checked' : ''} /> Enable ELSE Branch</label>
+              <label style="display:inline-flex;align-items:center;gap:4px;font-size:0.75rem;cursor:pointer;color:var(--text-heading);"><input type="checkbox" class="act-has-else" ${act.hasElse ? 'checked' : ''} /> Enable ELSE Branch</label>
             </div>
             ${act.hasElse ? `
               <div style="display:flex;flex-direction:column;gap:2px;">
-                <span style="font-size:0.68rem;color:#f97316;font-weight:700;">ELSE ACTION (C++):</span>
-                <textarea class="act-else-code form-input" rows="2" style="width:100%;padding:3px 6px;font-size:0.7rem;font-family:monospace;background:#0f172a;" placeholder="intake.move(0);">${escapeHtml(act.elseCode || 'intake.move(0);')}</textarea>
+                <span style="font-size:0.75rem;color:var(--amber-text);font-weight:700;">ELSE ACTION (C++):</span>
+                <textarea class="act-else-code form-input" rows="2" style="width:100%;padding:3px 6px;font-size:0.75rem;font-family:var(--font-mono);background:var(--panel);" placeholder="intake.move(0);">${escapeHtml(act.elseCode || 'intake.move(0);')}</textarea>
               </div>
             ` : ''}
           </div>
         `;
       } else if (act.type === "loop") {
         paramsHtml = `
-          <div style="font-size:0.74rem;color:#cbd5e1;margin-top:6px;display:flex;flex-direction:column;gap:6px;">
+          <div style="font-size:0.74rem;color:var(--text);margin-top:6px;display:flex;flex-direction:column;gap:6px;">
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-              <span style="font-weight:700;color:#10b981;">LOOP MODE</span>
-              <select class="act-loop-type form-input" style="padding:2px 4px;font-size:0.7rem;background:#1e293b;color:#f8fafc;border:1px solid #334155;border-radius:4px;">
-                <option value="for" ${(act.loopType || 'for') === 'for' ? 'selected' : ''}>🔁 Repeat N Times (for)</option>
-                <option value="until" ${act.loopType === 'until' ? 'selected' : ''}>⏳ Until Condition (while !)</option>
-                <option value="forever" ${act.loopType === 'forever' ? 'selected' : ''}>♾️ Forever (while true)</option>
+              <span style="font-weight:700;color:var(--green-text);">LOOP MODE</span>
+              <select class="act-loop-type form-input" style="padding:2px 4px;font-size:0.75rem;background:var(--card);color:var(--text-heading);border:1px solid var(--border);border-radius:var(--radius);">
+                <option value="for" ${(act.loopType || 'for') === 'for' ? 'selected' : ''}>Repeat N Times (for)</option>
+                <option value="until" ${act.loopType === 'until' ? 'selected' : ''}>Until Condition (while !)</option>
+                <option value="forever" ${act.loopType === 'forever' ? 'selected' : ''}>Forever (while true)</option>
               </select>
             </div>
             ${(act.loopType || 'for') === 'for' ? `
@@ -7278,12 +7316,12 @@
             ${act.loopType === 'until' ? `
               <div>
                 <span>Stop Condition:</span>
-                <input type="text" class="act-loop-cond form-input" value="${escapeHtml(act.conditionExpr || 'distance_sensor.get() < 50')}" placeholder="e.g. distance_sensor.get() < 50" style="width:100%;padding:2px 6px;font-size:0.72rem;font-family:monospace;" />
+                <input type="text" class="act-loop-cond form-input" value="${escapeHtml(act.conditionExpr || 'distance_sensor.get() < 50')}" placeholder="e.g. distance_sensor.get() < 50" style="width:100%;padding:2px 6px;font-size:0.72rem;font-family:var(--font-mono);" />
               </div>
             ` : ''}
             <div style="display:flex;flex-direction:column;gap:2px;">
-              <span style="font-size:0.68rem;color:#34d399;font-weight:700;">LOOP BODY (C++):</span>
-              <textarea class="act-loop-code form-input" rows="2" style="width:100%;padding:3px 6px;font-size:0.7rem;font-family:monospace;background:#0f172a;" placeholder="intake.move(127);">${escapeHtml(act.loopCode || 'intake.move(127);')}</textarea>
+              <span style="font-size:0.75rem;color:var(--green-text);font-weight:700;">LOOP BODY (C++):</span>
+              <textarea class="act-loop-code form-input" rows="2" style="width:100%;padding:3px 6px;font-size:0.75rem;font-family:var(--font-mono);background:var(--panel);" placeholder="intake.move(127);">${escapeHtml(act.loopCode || 'intake.move(127);')}</textarea>
             </div>
             <div style="display:flex;align-items:center;gap:6px;">
               <span>Tick Delay:</span>
@@ -7293,14 +7331,14 @@
         `;
       } else if (act.type === "delay" || act.type === "wait") {
         paramsHtml = `
-          <div style="font-size:0.74rem;color:#cbd5e1;margin-top:6px;display:flex;gap:8px;align-items:center;">
+          <div style="font-size:0.74rem;color:var(--text);margin-top:6px;display:flex;gap:8px;align-items:center;">
             <span>Duration: <input type="number" class="act-time form-input" value="${act.timeout || act.duration || 500}" style="width:60px;padding:2px 5px;font-size:0.72rem;display:inline-block;" />ms</span>
           </div>
         `;
       } else if (act.type === "customCode" || act.type === "custom") {
         paramsHtml = `
-          <div style="font-size:0.74rem;color:#cbd5e1;margin-top:6px;">
-            <input type="text" class="act-code form-input" value="${escapeHtml(act.customCode || act.code || 'intake.move(127);')}" placeholder="e.g. intake.move(127);" style="width:100%;padding:3px 6px;font-size:0.72rem;font-family:ui-monospace,monospace;" />
+          <div style="font-size:0.74rem;color:var(--text);margin-top:6px;">
+            <input type="text" class="act-code form-input" value="${escapeHtml(act.customCode || act.code || 'intake.move(127);')}" placeholder="e.g. intake.move(127);" style="width:100%;padding:3px 6px;font-size:0.72rem;font-family:var(--font-mono);" />
           </div>
         `;
       }
@@ -7310,14 +7348,14 @@
       card.innerHTML = `
         <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
           <div style="display:flex;align-items:center;gap:8px;">
-            <span style="background:${blockColor};color:#fff;font-weight:800;font-size:0.7rem;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;">${idx + 1}</span>
-            <strong style="font-size:0.82rem;color:#f8fafc;">${escapeHtml(displayType)}</strong>
+            <span style="background:${blockColor};color:var(--text-heading);font-weight:700;font-size:0.75rem;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;">${idx + 1}</span>
+            <strong style="font-size:0.82rem;color:var(--text-heading);">${escapeHtml(displayType)}</strong>
           </div>
-          <button type="button" class="btn-xs-clean btn-del-act" style="color:#ef4444;background:none;border:none;cursor:pointer;padding:2px 6px;font-size:0.85rem;" title="Delete action">🗑️</button>
+          <button type="button" class="btn-xs-clean btn-del-act" style="color:var(--red-text);background:none;border:none;cursor:pointer;padding:2px 6px;font-size:0.85rem;" title="Delete action">Delete</button>
         </div>
         ${paramsHtml}
         <div style="margin-top:6px;">
-          <input type="text" class="act-comment form-input" value="${escapeHtml(act.comment || '')}" placeholder="// Comment note for this step..." style="width:100%;padding:2px 6px;font-size:0.68rem;color:#f59e0b;" />
+          <input type="text" class="act-comment form-input" value="${escapeHtml(act.comment || '')}" placeholder="// Comment note for this step..." style="width:100%;padding:2px 6px;font-size:0.75rem;color:var(--amber-text);" />
         </div>
       `;
 
@@ -7394,7 +7432,7 @@
         e.stopPropagation();
         if (isTeamSyncLocked()) {
           const lk = currentTeam.syncLock;
-          showToast(`🔒 Cannot delete action: ${lk.authorName || 'Teammate'} is importing from GitHub (${lk.progress || 0}%).`, "⚠️");
+          showToast(`Cannot delete action: ${lk.authorName || 'Teammate'} is importing from GitHub (${lk.progress || 0}%).`, "warning");
           return;
         }
         if (confirm(`Delete action #${idx + 1} (${act.type})?`)) {
@@ -7415,7 +7453,7 @@
   function addAction(type) {
     if (isTeamSyncLocked()) {
       const lk = currentTeam.syncLock;
-      showToast(`🔒 Cannot add action: ${lk.authorName || 'Teammate'} is importing from GitHub (${lk.progress || 0}%).`, "⚠️");
+      showToast(`Cannot add action: ${lk.authorName || 'Teammate'} is importing from GitHub (${lk.progress || 0}%).`, "warning");
       return;
     }
     const routine = activePaths[activeRoutineIndex];
@@ -7486,7 +7524,7 @@
     });
 
     if (filtered.length === 0) {
-      container.innerHTML = `<div style="padding:16px;text-align:center;color:#64748b;font-size:0.8rem;">No version history snapshots found.</div>`;
+      container.innerHTML = `<div style="padding:16px;text-align:center;color:var(--muted);font-size:0.8rem;">No version history snapshots found.</div>`;
       return;
     }
 
@@ -7501,16 +7539,15 @@
       card.innerHTML = `
         <div class="version-top-row">
           <div class="version-author-tag" style="color:${color};">
-            <span>👤</span>
             <strong>${escapeHtml(authorName)}</strong>
-            <span style="background:${color}22;color:${color};padding:1px 5px;border-radius:4px;font-size:0.65rem;">${escapeHtml(role)}</span>
+            <span style="background:${color}22;color:${color};padding:1px 5px;border-radius:var(--radius);font-size:0.75rem;">${escapeHtml(role)}</span>
           </div>
           <span class="version-time-tag">${escapeHtml(ver.dateStr)}</span>
         </div>
         <div class="version-summary-text">${escapeHtml(ver.actionSummary || 'Updated autonomous routine')}</div>
         <div class="version-actions-strip">
-          <button type="button" class="btn-team-secondary btn-inspect-ver" style="padding:3px 8px;font-size:0.72rem;">🔍 Inspect</button>
-          <button type="button" class="btn-team-primary btn-restore-ver" style="padding:3px 8px;font-size:0.72rem;background:#16a34a;border-color:#22c55e;">⏮️ Restore</button>
+          <button type="button" class="btn-team-secondary btn-inspect-ver" style="padding:3px 8px;font-size:0.72rem;">Inspect</button>
+          <button type="button" class="btn-team-primary btn-restore-ver" style="padding:3px 8px;font-size:0.72rem;background:var(--green);border-color:var(--green);">Restore</button>
         </div>
       `;
 
@@ -7542,12 +7579,12 @@
     if (attributionBox) {
       attributionBox.innerHTML = `
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
-          <span style="color:${ver.authorColor || '#38bdf8'};font-weight:700;font-size:0.85rem;">
-            👤 ${escapeHtml(ver.authorName || ver.authorEmail)} (${escapeHtml(ver.authorRole || 'Programmer')})
+          <span style="color:${ver.authorColor || 'var(--accent-text)'};font-weight:700;font-size:0.85rem;">
+            ${escapeHtml(ver.authorName || ver.authorEmail)} (${escapeHtml(ver.authorRole || 'Programmer')})
           </span>
-          <span style="color:#64748b;font-size:0.7rem;">&lt;${escapeHtml(ver.authorEmail)}&gt;</span>
+          <span style="color:var(--muted);font-size:0.75rem;">&lt;${escapeHtml(ver.authorEmail)}&gt;</span>
         </div>
-        <div style="color:#e2e8f0;">${escapeHtml(ver.actionSummary)}</div>
+        <div style="color:var(--text);">${escapeHtml(ver.actionSummary)}</div>
       `;
     }
 
@@ -7564,7 +7601,7 @@
 
   async function restoreVersionPrompt(ver) {
     if (!ver || !ver.snapshot) {
-      showToast("Cannot restore: snapshot payload not found", "⚠️");
+      showToast("Cannot restore: snapshot payload not found", "warning");
       return;
     }
 
@@ -7641,7 +7678,7 @@
         drawField();
       }
       renderVersionHistory();
-      showToast(`⏮️ Successfully restored version from ${ver.dateStr}!`, "✅");
+      showToast(`Successfully restored version from ${ver.dateStr}!`);
       const inspectModal = document.getElementById("modalVersionInspect");
       if (inspectModal) inspectModal.style.display = "none";
     }
@@ -7667,15 +7704,15 @@
 
       item.innerHTML = `
         <div class="member-info">
-          <div class="presence-avatar ${m.role.toLowerCase()}" style="border-color:${roleColor};width:24px;height:24px;font-size:0.65rem;">
+          <div class="presence-avatar ${m.role.toLowerCase()}" style="border-color:${roleColor};width:24px;height:24px;font-size:0.75rem;">
             ${m.displayName ? m.displayName.charAt(0).toUpperCase() : 'U'}
           </div>
           <div>
-            <div style="font-weight:700;color:#f8fafc;display:flex;align-items:center;gap:4px;">
+            <div style="font-weight:700;color:var(--text-heading);display:flex;align-items:center;gap:4px;">
               <span>${escapeHtml(m.displayName)}</span>
-              ${isOwner ? '<span title="Team Owner">👑</span>' : ''}
+              ${isOwner ? '<span title="Team Owner">Owner</span>' : ''}
             </div>
-            <div style="font-size:0.68rem;color:#64748b;">${escapeHtml(m.email)}</div>
+            <div style="font-size:0.75rem;color:var(--muted);">${escapeHtml(m.email)}</div>
           </div>
         </div>
         <span class="member-role-tag ${m.role.toLowerCase()}">${escapeHtml(m.role)}</span>
@@ -7747,10 +7784,10 @@
         cancelAnimationFrame(simAnimId);
         simAnimId = null;
       }
-      if (btn) btn.textContent = "▶ Play Sim";
+      if (btn) btn.textContent = "Play Sim";
     } else {
       isSimPlaying = true;
-      if (btn) btn.textContent = "⏸ Pause Sim";
+      if (btn) btn.textContent = "Pause Sim";
       if (simTimeMs >= totalMs) {
         simTimeMs = 0;
       }
@@ -7763,7 +7800,7 @@
           simTimeMs = totalMs;
           isSimPlaying = false;
           simAnimId = null;
-          if (btn) btn.textContent = "▶ Play Sim";
+          if (btn) btn.textContent = "Play Sim";
           updateSimScrubber();
           return;
         }
@@ -7844,9 +7881,9 @@
       btnCopyCode.onclick = () => {
         if (!currentTeam || !currentTeam.teamCode) return;
         navigator.clipboard.writeText(currentTeam.teamCode).then(() => {
-          showToast(`📋 Copied Team Code: ${currentTeam.teamCode}`, "✅");
+          showToast(`Copied Team Code: ${currentTeam.teamCode}`);
         }).catch(() => {
-          showToast(`Team Code: ${currentTeam.teamCode}`, "📋");
+          showToast(`Team Code: ${currentTeam.teamCode}`);
         });
       };
     }
@@ -7860,7 +7897,7 @@
         const curTimer = document.getElementById("lblTeamOtpTimer")?.textContent || "";
         const inviteText = `Join my VEX LemLib Team!\nTeam: ${currentTeam.teamName} (${currentTeam.vexTeamNumber || 'VEX'})\nTeam Code: ${currentTeam.teamCode}\nLive 5-Min Join OTP: ${curOtp} ${curTimer}\nJoin at: ${window.location.origin}/team.html`;
         navigator.clipboard.writeText(inviteText).then(() => {
-          showToast(`📋 Copied Team Invite & live OTP (${curOtp})!`, "✅");
+          showToast(`Copied Team Invite & live OTP (${curOtp})!`);
         }).catch(() => {
           prompt("Copy team invite with 5-minute OTP:", inviteText);
         });
@@ -7875,22 +7912,22 @@
 
     if (tabGateCreate && tabGateJoin) {
       tabGateCreate.onclick = () => {
-        tabGateCreate.style.background = "rgba(56,189,248,0.12)";
-        tabGateCreate.style.color = "#38bdf8";
-        tabGateCreate.style.borderBottom = "2px solid #38bdf8";
+        tabGateCreate.style.background = "var(--accent-soft)";
+        tabGateCreate.style.color = "var(--accent-text)";
+        tabGateCreate.style.borderBottom = "2px solid var(--accent)";
         tabGateJoin.style.background = "transparent";
-        tabGateJoin.style.color = "#94a3b8";
+        tabGateJoin.style.color = "var(--muted)";
         tabGateJoin.style.borderBottom = "2px solid transparent";
         if (paneGateCreate) paneGateCreate.style.display = "block";
         if (paneGateJoin) paneGateJoin.style.display = "none";
       };
 
       tabGateJoin.onclick = () => {
-        tabGateJoin.style.background = "rgba(56,189,248,0.12)";
-        tabGateJoin.style.color = "#38bdf8";
-        tabGateJoin.style.borderBottom = "2px solid #38bdf8";
+        tabGateJoin.style.background = "var(--accent-soft)";
+        tabGateJoin.style.color = "var(--accent-text)";
+        tabGateJoin.style.borderBottom = "2px solid var(--accent)";
         tabGateCreate.style.background = "transparent";
-        tabGateCreate.style.color = "#94a3b8";
+        tabGateCreate.style.color = "var(--muted)";
         tabGateCreate.style.borderBottom = "2px solid transparent";
         if (paneGateJoin) paneGateJoin.style.display = "block";
         if (paneGateCreate) paneGateCreate.style.display = "none";
@@ -7902,7 +7939,7 @@
     if (btnRefresh) {
       btnRefresh.onclick = () => {
         loadAvailableTeams();
-        showToast("Refreshed available teams list", "🔄");
+        showToast("Refreshed available teams list");
       };
     }
 
@@ -7910,10 +7947,10 @@
       const box = document.getElementById("joinAlertBox");
       if (!box) return;
       box.style.display = "block";
-      box.style.background = isError ? "rgba(239,68,68,0.15)" : "rgba(34,197,94,0.15)";
-      box.style.border = isError ? "1px solid rgba(239,68,68,0.4)" : "1px solid rgba(34,197,94,0.4)";
-      box.style.color = isError ? "#fca5a5" : "#86efac";
-      box.innerHTML = `<div>${(isError ? "⚠️ " : "✅ ") + escapeHtml(msg)}</div>${extraHtml || ""}`;
+      box.style.background = isError ? "var(--red-soft)" : "var(--green-soft)";
+      box.style.border = isError ? "1px solid var(--red-line)" : "1px solid var(--green-line)";
+      box.style.color = isError ? "var(--red-text)" : "var(--green-text)";
+      box.innerHTML = `<div>${(isError ? "" : "") + escapeHtml(msg)}</div>${extraHtml || ""}`;
       try { box.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (_) {}
     }
 
@@ -7921,10 +7958,10 @@
       const box = document.getElementById("createAlertBox");
       if (!box) return;
       box.style.display = "block";
-      box.style.background = isError ? "rgba(239,68,68,0.15)" : "rgba(34,197,94,0.15)";
-      box.style.border = isError ? "1px solid rgba(239,68,68,0.4)" : "1px solid rgba(34,197,94,0.4)";
-      box.style.color = isError ? "#fca5a5" : "#86efac";
-      box.innerHTML = `<div>${(isError ? "⚠️ " : "✅ ") + escapeHtml(msg)}</div>${extraHtml || ""}`;
+      box.style.background = isError ? "var(--red-soft)" : "var(--green-soft)";
+      box.style.border = isError ? "1px solid var(--red-line)" : "1px solid var(--green-line)";
+      box.style.color = isError ? "var(--red-text)" : "var(--green-text)";
+      box.innerHTML = `<div>${(isError ? "" : "") + escapeHtml(msg)}</div>${extraHtml || ""}`;
       try { box.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (_) {}
     }
 
@@ -7935,7 +7972,7 @@
       const gate = document.getElementById("modalTeamGate");
       if (gate) gate.style.display = "none";
       setSetupViewVisible(false);
-      showToast(toastMsg || `Team "${teamObj.teamName}" loaded!`, "🎉");
+      showToast(toastMsg || `Team "${teamObj.teamName}" loaded!`);
       onTeamLoaded();
     }
 
@@ -7972,11 +8009,11 @@
             showCreateAlert("Please enter a valid Gmail address above.");
             if (emailInput) {
               emailInput.focus();
-              emailInput.style.borderColor = "#ef4444";
+              emailInput.style.borderColor = "var(--red)";
             }
             return;
           }
-          if (emailInput) emailInput.style.borderColor = "#334155";
+          if (emailInput) emailInput.style.borderColor = "var(--border)";
 
           currentUser = {
             email: emailVal.toLowerCase(),
@@ -8034,7 +8071,7 @@
 
               if (!cloneData) {
                 cloneData = await fetchGithubRepositoryFiles(repoVal, branchVal, tokenVal, (msg) => {
-                  btnSubmitCreate.textContent = "⚙️ " + msg;
+                  btnSubmitCreate.textContent = "" + msg;
                 });
               }
 
@@ -8048,7 +8085,7 @@
               repoInfo = { repo: repoVal, branch: cloneData.branch, fileCount: cloneData.fileCount };
             } catch (err) {
               btnSubmitCreate.disabled = false;
-              btnSubmitCreate.textContent = "🚀 Create Team & Start Collaborating";
+              btnSubmitCreate.textContent = "Create team";
               showCreateAlert("GitHub clone failed: " + err.message);
               return;
             }
@@ -8079,32 +8116,32 @@
               teamCreated = srvRes.data.team;
             } else if (!srvRes.ok && !srvRes.isHtml && srvRes.status !== 404 && srvRes.status !== 405) {
               btnSubmitCreate.disabled = false;
-              btnSubmitCreate.textContent = "🚀 Create Team & Start Collaborating";
+              btnSubmitCreate.textContent = "Create team";
 
               const errData = srvRes.data || {};
               if (errData.code === "ALREADY_IN_TEAM" || (srvRes.error && srvRes.error.includes("already belongs to team"))) {
                 const existingName = errData.currentTeamName || "Existing Team";
                 const extra = `
                   <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
-                    <button type="button" id="btnAlertOpenExisting" class="btn-team-primary" style="padding:6px 12px;font-size:0.76rem;background:#0284c7;border-color:#38bdf8;">
-                      🚀 Open "${escapeHtml(existingName)}" Workspace
+                    <button type="button" id="btnAlertOpenExisting" class="btn-team-primary" style="padding:6px 12px;font-size:0.76rem;background:var(--accent);border-color:var(--accent);">
+                      Open "${escapeHtml(existingName)}" Workspace
                     </button>
-                    <button type="button" id="btnAlertLeaveAndCreate" class="btn-team-secondary" style="padding:6px 12px;font-size:0.76rem;border-color:#ef4444;color:#fca5a5;">
-                      🔄 Leave Old Team & Register "${escapeHtml(name)}"
+                    <button type="button" id="btnAlertLeaveAndCreate" class="btn-team-secondary" style="padding:6px 12px;font-size:0.76rem;border-color:var(--red);color:var(--red-text);">
+                      Leave Old Team & Register "${escapeHtml(name)}"
                     </button>
                   </div>
                 `;
                 showCreateAlert(srvRes.error, true, extra);
 
                 document.getElementById("btnAlertOpenExisting")?.addEventListener("click", async () => {
-                  showToast("Loading your team workspace...", "⏳");
+                  showToast("Loading your team workspace...");
                   await checkUserTeam();
                 });
 
                 document.getElementById("btnAlertLeaveAndCreate")?.addEventListener("click", async () => {
                   btnSubmitCreate.disabled = true;
                   btnSubmitCreate.textContent = "Overwriting Team...";
-                  showToast("Leaving previous team and registering new team...", "🔄");
+                  showToast("Leaving previous team and registering new team...");
                   const recreateRes = await safeFetchJson(apiRoute, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
@@ -8125,7 +8162,7 @@
                     finalizeTeamLoaded(recreateRes.data.team, `Team "${recreateRes.data.team.teamName}" registered!`);
                   } else {
                     btnSubmitCreate.disabled = false;
-                    btnSubmitCreate.textContent = "🚀 Create Team & Start Collaborating";
+                    btnSubmitCreate.textContent = "Create team";
                     showCreateAlert(recreateRes.error || "Failed to recreate team");
                   }
                 });
@@ -8199,7 +8236,7 @@
                   id: "cmt_welcome",
                   x: -24,
                   y: -24,
-                  text: "📍 Strategy Tip: Clamp preload here before 12s mark. Drop pin comments anywhere on field to discuss routines!",
+                  text: "Strategy Tip: Clamp preload here before 12s mark. Drop pin comments anywhere on field to discuss routines!",
                   authorEmail: currentUser.email,
                   authorName: currentUser.displayName,
                   authorRole: role,
@@ -8240,12 +8277,12 @@
           }
 
           btnSubmitCreate.disabled = false;
-          btnSubmitCreate.textContent = "🚀 Create Team & Start Collaborating";
+          btnSubmitCreate.textContent = "Create team";
           finalizeTeamLoaded(teamCreated, `Team "${teamCreated.teamName}" created!`);
         } catch (submitErr) {
           console.error("Team registration error:", submitErr);
           btnSubmitCreate.disabled = false;
-          btnSubmitCreate.textContent = "🚀 Create Team & Start Collaborating";
+          btnSubmitCreate.textContent = "Create team";
           showCreateAlert("Error while registering team: " + (submitErr.message || submitErr));
         }
       };
@@ -8262,11 +8299,11 @@
             showJoinAlert("Please enter a valid Gmail address above.");
             if (emailInput) {
               emailInput.focus();
-              emailInput.style.borderColor = "#ef4444";
+              emailInput.style.borderColor = "var(--red)";
             }
             return;
           }
-          if (emailInput) emailInput.style.borderColor = "#334155";
+          if (emailInput) emailInput.style.borderColor = "var(--border)";
 
           currentUser = {
             email: emailVal.toLowerCase(),
@@ -8313,17 +8350,17 @@
               teamJoined = srvRes.data.team;
             } else if (!srvRes.ok && !srvRes.isHtml && srvRes.status !== 404 && srvRes.status !== 405) {
               btnSubmitJoin.disabled = false;
-              btnSubmitJoin.textContent = "🔗 Verify 5-Min OTP & Join Team Workspace";
+              btnSubmitJoin.textContent = "Join team";
 
               const errData = srvRes.data || {};
               if (errData.code === "ALREADY_IN_TEAM" || (srvRes.error && srvRes.error.includes("already belongs to team"))) {
                 const extra = `
                   <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
-                    <button type="button" id="btnJoinAlertOpenExisting" class="btn-team-primary" style="padding:6px 12px;font-size:0.76rem;background:#0284c7;border-color:#38bdf8;">
-                      🚀 Open My Current Team
+                    <button type="button" id="btnJoinAlertOpenExisting" class="btn-team-primary" style="padding:6px 12px;font-size:0.76rem;background:var(--accent);border-color:var(--accent);">
+                      Open My Current Team
                     </button>
-                    <button type="button" id="btnJoinAlertLeaveAndJoin" class="btn-team-secondary" style="padding:6px 12px;font-size:0.76rem;border-color:#ef4444;color:#fca5a5;">
-                      🔄 Leave Old Team & Join "${escapeHtml(code)}"
+                    <button type="button" id="btnJoinAlertLeaveAndJoin" class="btn-team-secondary" style="padding:6px 12px;font-size:0.76rem;border-color:var(--red);color:var(--red-text);">
+                      Leave Old Team & Join "${escapeHtml(code)}"
                     </button>
                   </div>
                 `;
@@ -8336,7 +8373,7 @@
                 document.getElementById("btnJoinAlertLeaveAndJoin")?.addEventListener("click", async () => {
                   btnSubmitJoin.disabled = true;
                   btnSubmitJoin.textContent = "Transferring...";
-                  showToast("Leaving old team and joining new team...", "🔄");
+                  showToast("Leaving old team and joining new team...");
                   const transferRes = await safeFetchJson(apiRoute, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
@@ -8354,7 +8391,7 @@
                     finalizeTeamLoaded(transferRes.data.team, `Joined team "${transferRes.data.team.teamName}"!`);
                   } else {
                     btnSubmitJoin.disabled = false;
-                    btnSubmitJoin.textContent = "🔗 Verify 5-Min OTP & Join Team Workspace";
+                    btnSubmitJoin.textContent = "Join team";
                     showJoinAlert(transferRes.error || "Failed to transfer to new team");
                   }
                 });
@@ -8371,7 +8408,7 @@
             const fsRes = await fsJoinTeam(code, otp, { ...currentUser, role });
             if (fsRes.error) {
               btnSubmitJoin.disabled = false;
-              btnSubmitJoin.textContent = "🔗 Verify 5-Min OTP & Join Team Workspace";
+              btnSubmitJoin.textContent = "Join team";
               showJoinAlert(fsRes.error);
               return;
             }
@@ -8379,12 +8416,12 @@
           }
 
           btnSubmitJoin.disabled = false;
-          btnSubmitJoin.textContent = "🔗 Verify 5-Min OTP & Join Team Workspace";
+          btnSubmitJoin.textContent = "Join team";
           finalizeTeamLoaded(teamJoined, `Joined team "${teamJoined.teamName}"! You are authorized across sessions.`);
         } catch (joinErr) {
           console.error("Team join error:", joinErr);
           btnSubmitJoin.disabled = false;
-          btnSubmitJoin.textContent = "🔗 Verify 5-Min OTP & Join Team Workspace";
+          btnSubmitJoin.textContent = "Join team";
           showJoinAlert("Error while joining team: " + (joinErr.message || joinErr));
         }
       };
@@ -8406,7 +8443,7 @@
           if (txtOtp) txtOtp.value = otpMatch[1];
         }
         if (codeMatch && otpMatch) {
-          showToast("✨ Auto-filled Team Code and 5-min OTP from copied invite!", "📋");
+          showToast("Auto-filled Team Code and 5-min OTP from copied invite!");
         }
       }
     };
@@ -8505,16 +8542,16 @@
         bBatt.classList.toggle("disconnected", !isConn);
         const hasBrainBatt = (isConn && status.brainLinked !== false && status.batteryPct !== null && status.batteryPct !== undefined && status.batteryPct > 0);
         if (hasBrainBatt) {
-          bBatt.textContent = `⚡ ${status.batteryPct}%`;
+          bBatt.textContent = `${status.batteryPct}%`;
         } else if (isConn && status.controllerConnected) {
-          bBatt.textContent = "⚡ 🎮 USB Bridge";
+          bBatt.textContent = "USB Bridge";
         } else {
-          bBatt.textContent = "⚡ --%";
+          bBatt.textContent = "--%";
         }
       }
       if (bConnect) {
         bConnect.classList.toggle("connected", isConn);
-        bConnect.textContent = isConn ? `🔌 ${status.name}` : "Connect";
+        bConnect.textContent = isConn ? `${status.name}` : "Connect";
       }
       if (bUpload) bUpload.style.display = isConn ? "inline-flex" : "none";
 
@@ -8530,7 +8567,7 @@
 
       if (dDot) dDot.className = `brain-status-dot ${isConn ? 'connected' : 'disconnected'}`;
       if (dName) dName.textContent = isConn ? (status.controllerConnected ? "VEX V5: Controller USB Bridge" : `VEX V5 Brain: ${status.name}`) : "VEX V5 Brain: Disconnected";
-      if (btnDebugConnect) btnDebugConnect.textContent = isConn ? "Disconnect" : "🔌 Connect USB";
+      if (btnDebugConnect) btnDebugConnect.textContent = isConn ? "Disconnect" : "Connect USB";
       if (dBatt) {
         const hasBatt = (isConn && status.brainLinked !== false && status.batteryPct !== null && status.batteryMv >= 9000);
         dBatt.textContent = hasBatt ? `${status.batteryPct}% (${(status.batteryMv / 1000).toFixed(2)}V)` : (isConn && status.controllerConnected ? "Controller USB (5.0V)" : "--% (-- V)");
@@ -8557,17 +8594,17 @@
       if (window.V5BrainSerial && typeof window.V5BrainSerial.connect === "function") {
         try {
           await window.V5BrainSerial.connect();
-          showToast("🔌 Connected to VEX V5 Brain via USB Serial CDC!", "⚡");
+          showToast("Connected to VEX V5 Brain via USB Serial CDC!");
         } catch (e) {
-          showToast("V5 Brain connection error: " + e.message, "⚠️");
+          showToast("V5 Brain connection error: " + e.message, "warning");
         }
       } else {
-        showToast("🔌 Connecting to VEX V5 Brain via Web Serial CDC...", "⚡");
+        showToast("Connecting to VEX V5 Brain via Web Serial CDC...");
       }
     });
 
     document.getElementById("btnUploadAndRun")?.addEventListener("click", async () => {
-      showToast("🚀 Compiling C++ auton code and flashing to V5 Brain...", "⚡");
+      showToast("Compiling C++ auton code and flashing to V5 Brain...");
     });
 
     // 6b. Center Column View Mode Switcher (Field & Sim vs Integrated C++ IDE vs Suggestions vs Match Replay vs Admin Dashboard)
@@ -8589,9 +8626,9 @@
       [btnViewModeField, btnViewModeIde, btnViewModeSuggestions, btnViewModeReplay, btnViewModeAdmin].forEach(btn => {
         if (btn) {
           btn.classList.remove("active");
-          btn.style.background = "#1e293b";
-          btn.style.color = "#cbd5e1";
-          btn.style.borderColor = "#334155";
+          btn.style.background = "var(--card)";
+          btn.style.color = "var(--text)";
+          btn.style.borderColor = "var(--border)";
         }
       });
 
@@ -8604,9 +8641,9 @@
       if (mode === "field") {
         if (btnViewModeField) {
           btnViewModeField.classList.add("active");
-          btnViewModeField.style.background = "#0284c7";
-          btnViewModeField.style.color = "#fff";
-          btnViewModeField.style.borderColor = "#0369a1";
+          btnViewModeField.style.background = "var(--accent)";
+          btnViewModeField.style.color = "var(--text-heading)";
+          btnViewModeField.style.borderColor = "var(--accent)";
         }
         if (viewFieldContainer) viewFieldContainer.style.display = "flex";
         drawField();
@@ -8616,9 +8653,9 @@
       } else if (mode === "ide") {
         if (btnViewModeIde) {
           btnViewModeIde.classList.add("active");
-          btnViewModeIde.style.background = "#0284c7";
-          btnViewModeIde.style.color = "#fff";
-          btnViewModeIde.style.borderColor = "#0369a1";
+          btnViewModeIde.style.background = "var(--accent)";
+          btnViewModeIde.style.color = "var(--text-heading)";
+          btnViewModeIde.style.borderColor = "var(--accent)";
         }
         if (viewIdeContainer) viewIdeContainer.style.display = "flex";
         renderIdeFile(activeIdeFile || "src/autons.cpp");
@@ -8638,27 +8675,27 @@
       } else if (mode === "suggestions") {
         if (btnViewModeSuggestions) {
           btnViewModeSuggestions.classList.add("active");
-          btnViewModeSuggestions.style.background = "#0284c7";
-          btnViewModeSuggestions.style.color = "#fff";
-          btnViewModeSuggestions.style.borderColor = "#0369a1";
+          btnViewModeSuggestions.style.background = "var(--accent)";
+          btnViewModeSuggestions.style.color = "var(--text-heading)";
+          btnViewModeSuggestions.style.borderColor = "var(--accent)";
         }
         if (viewSuggestionsContainer) viewSuggestionsContainer.style.display = "flex";
         renderSuggestions();
       } else if (mode === "replay") {
         if (btnViewModeReplay) {
           btnViewModeReplay.classList.add("active");
-          btnViewModeReplay.style.background = "#0284c7";
-          btnViewModeReplay.style.color = "#fff";
-          btnViewModeReplay.style.borderColor = "#0369a1";
+          btnViewModeReplay.style.background = "var(--accent)";
+          btnViewModeReplay.style.color = "var(--text-heading)";
+          btnViewModeReplay.style.borderColor = "var(--accent)";
         }
         if (viewReplayContainer) viewReplayContainer.style.display = "flex";
         renderTeamReplayStudio();
       } else if (mode === "admin") {
         if (btnViewModeAdmin) {
           btnViewModeAdmin.classList.add("active");
-          btnViewModeAdmin.style.background = "#0284c7";
-          btnViewModeAdmin.style.color = "#fff";
-          btnViewModeAdmin.style.borderColor = "#0369a1";
+          btnViewModeAdmin.style.background = "var(--accent)";
+          btnViewModeAdmin.style.color = "var(--text-heading)";
+          btnViewModeAdmin.style.borderColor = "var(--accent)";
         }
         if (viewAdminContainer) viewAdminContainer.style.display = "flex";
         renderTeamAdminView();
@@ -8745,8 +8782,8 @@
         item.className = `diagnostic-item ${d.status}`;
         item.innerHTML = `
           <div class="diagnostic-head">
-            <span class="diagnostic-title">${d.icon} Step #${d.stepIndex} (${escapeHtml(d.actionType)})</span>
-            <span style="font-weight:700;font-size:0.68rem;color:${d.status === 'critical' ? '#ef4444' : (d.status === 'warning' ? '#f59e0b' : '#22c55e')};">${d.maxErrorInches}" err</span>
+            <span class="diagnostic-title">Step #${d.stepIndex} (${escapeHtml(d.actionType)})</span>
+            <span style="font-weight:700;font-size:0.75rem;color:${d.status === 'critical' ? 'var(--red-text)' : (d.status === 'warning' ? 'var(--amber-text)' : 'var(--green-text)')};">${d.maxErrorInches}" err</span>
           </div>
           <div class="diagnostic-body">${escapeHtml(d.cause)}</div>
           <div class="diagnostic-fix"><strong>Fix:</strong> ${escapeHtml(d.fix)}</div>
@@ -8857,7 +8894,7 @@
       if (isTeamReplayPlaying) return;
       isTeamReplayPlaying = true;
       const btn = document.getElementById("btnTeamReplayPlay");
-      if (btn) btn.textContent = "⏸ Pause";
+      if (btn) btn.textContent = "Pause";
       teamReplayLastTime = performance.now();
 
       function step(now) {
@@ -8883,7 +8920,7 @@
     function pauseTeamReplay() {
       isTeamReplayPlaying = false;
       const btn = document.getElementById("btnTeamReplayPlay");
-      if (btn) btn.textContent = "▶ Play";
+      if (btn) btn.textContent = "Play";
       if (teamReplayRaf) cancelAnimationFrame(teamReplayRaf);
     }
 
@@ -8920,7 +8957,7 @@
 
     document.getElementById("btnTeamReplayLoadSample")?.addEventListener("click", () => {
       renderTeamReplayStudio("slip");
-      showToast("📥 Loaded sample match run with wheel slip!", "📊");
+      showToast("Loaded sample match run with wheel slip!");
     });
 
     const teamFileInput = document.getElementById("teamReplayFileInput");
@@ -8936,7 +8973,7 @@
           if (parsed && parsed.length > 0) {
             teamReplaySamples = parsed;
             renderTeamReplayStudio(null);
-            showToast(`📂 Imported ${parsed.length} odometry samples!`, "✅");
+            showToast(`Imported ${parsed.length} odometry samples!`);
           } else {
             alert("Could not parse odometry points from file.");
           }
@@ -8949,7 +8986,7 @@
       if (!teamReplayAnalysis) return;
       const rep = `Team Match Replay Analysis (ALPHA)\nAccuracy: ${teamReplayAnalysis.trackingAccuracyPct}%\nMax Drift: ${teamReplayAnalysis.maxErrorInches}"\nAvg Drift: ${teamReplayAnalysis.avgErrorInches}"`;
       navigator.clipboard?.writeText(rep);
-      showToast("📋 Replay summary copied to clipboard!", "✅");
+      showToast("Replay summary copied to clipboard!");
     });
 
     // 6c. Integrated IDE File Tabs & Code Actions
@@ -8974,14 +9011,14 @@
 
     document.getElementById("btnSyncCppFromBlocks")?.addEventListener("click", () => {
       syncIdeAutonsFromBlocks();
-      showToast("⚡ Regenerated autons.cpp from active action blocks!", "✨");
+      showToast("Regenerated autons.cpp from active action blocks!");
     });
 
     document.getElementById("btnSaveCppCode")?.addEventListener("click", async () => {
       if (!currentTeam) return;
       if (isTeamSyncLocked()) {
         const lk = currentTeam.syncLock;
-        showToast(`🔒 Cannot save code: ${lk.authorName || 'Teammate'} is importing from GitHub (${lk.progress || 0}%). Edits paused to prevent conflicts.`, "⚠️");
+        showToast(`Cannot save code: ${lk.authorName || 'Teammate'} is importing from GitHub (${lk.progress || 0}%). Edits paused to prevent conflicts.`, "warning");
         return;
       }
       if (!canCurrentUserEditCode()) {
@@ -8992,7 +9029,7 @@
       currentTeam.updatedAt = Date.now();
       await fsSaveTeamDoc(currentTeam);
       broadcastEdit(`Updated C++ file "${activeIdeFile}"`, "code_edit", true);
-      showToast(`💾 Saved C++ code (${activeIdeFile}) to team project!`, "✅");
+      showToast(`Saved C++ code (${activeIdeFile}) to team project!`);
     });
 
     document.getElementById("btnProposeCodeSuggestion")?.addEventListener("click", () => {
@@ -9046,7 +9083,7 @@
       if (modalSettings) modalSettings.style.display = "none";
       renderMemberList();
       renderVersionHistory();
-      showToast("💾 Saved team roles and code edit permissions!", "✅");
+      showToast("Saved team roles and code edit permissions!");
     });
     document.getElementById("btnSettingsExitTeam")?.addEventListener("click", () => {
       if (modalSettings) modalSettings.style.display = "none";
@@ -9062,7 +9099,7 @@
       if (modalDiff) modalDiff.style.display = "none";
       const banner = document.getElementById("teamDiffBanner");
       if (banner) banner.style.display = "none";
-      showToast("Kept current local version.", "ℹ️");
+      showToast("Kept current local version.");
     });
     document.getElementById("btnAcceptDiff")?.addEventListener("click", () => {
       if (pendingRemoteState) {
@@ -9073,7 +9110,7 @@
         renderActionBlocks();
         renderIdeFile();
         drawField();
-        showToast("✅ Merged teammate changes into local workspace!", "🎉");
+        showToast("Merged teammate changes into local workspace!");
       }
       if (modalDiff) modalDiff.style.display = "none";
       const banner = document.getElementById("teamDiffBanner");
@@ -9097,7 +9134,7 @@
       const note = prompt("Enter checkpoint description / commit note:", "Tuned routine for Match 14");
       if (!note) return;
       broadcastEdit(note.trim(), "manual_checkpoint", true);
-      showToast("💾 Team checkpoint saved with author attribution!", "✅");
+      showToast("Team checkpoint saved with author attribution!");
     });
 
     // 8. Field Pin toggle
@@ -9176,7 +9213,7 @@
       const modalStrat = document.getElementById("modalProposeStrategy");
       if (modalStrat) modalStrat.style.display = "none";
       renderStrategies();
-      showToast("🗳️ Match strategy proposed to team", "✨");
+      showToast("Match strategy proposed to team");
     });
 
     // 10. Version Inspect Modal Close & Confirm Restore
@@ -9199,20 +9236,20 @@
     if (btnDriveSync) {
       btnDriveSync.onclick = async () => {
         if (!currentTeam) {
-          showToast("No active team to sync.", "⚠️");
+          showToast("No active team to sync.", "warning");
           return;
         }
-        btnDriveSync.textContent = "☁️ Syncing...";
+        btnDriveSync.textContent = "Syncing...";
         try {
           if (!window.GoogleDriveSync) {
             throw new Error("Google Drive module not loaded.");
           }
           await syncTeamToGoogleDrive(currentTeam);
-          showToast("Successfully synced active team to your Google Drive!", "☁️");
+          showToast("Successfully synced active team to your Google Drive!");
         } catch (err) {
-          showToast("Google Drive Sync: " + (err.message || err), "⚠️");
+          showToast("Google Drive Sync: " + (err.message || err), "warning");
         } finally {
-          btnDriveSync.textContent = "☁️ Drive Sync";
+          btnDriveSync.textContent = "Drive Sync";
         }
       };
     }
@@ -9221,27 +9258,27 @@
     const btnRestoreFromDrive = document.getElementById("btnRestoreFromDrive");
     if (btnRestoreFromDrive) {
       btnRestoreFromDrive.onclick = async () => {
-        btnRestoreFromDrive.textContent = "☁️ Restoring...";
+        btnRestoreFromDrive.textContent = "Restoring...";
         try {
           if (!window.GoogleDriveSync) {
             throw new Error("Google Drive module not loaded.");
           }
           // Force authorization with popup picker so we have access to fetch files
           await window.GoogleDriveSync.getAccessToken(true);
-          
-          showToast("Searching your Google Drive for team files...", "⏳");
+
+          showToast("Searching your Google Drive for team files...");
           const team = await restoreTeamFromGoogleDrive();
           if (!team) {
             throw new Error("No VEX team file found in your Google Drive 'VEX Path Planner' folder.");
           }
 
-          showToast(`Found team "${team.teamName || 'VEX Team'}"! Restoring workspace...`, "⏳");
-          
+          showToast(`Found team "${team.teamName || 'VEX Team'}"! Restoring workspace...`);
+
           // Save locally
           currentTeam = team;
           localStorage.setItem("lemlib_active_team", JSON.stringify(team));
           localStorage.setItem("lemlib_user_team_id", team.teamId);
-          
+
           const uTeams = JSON.parse(localStorage.getItem("lemlib_user_teams") || "{}");
           if (currentUser && currentUser.email) {
             const cleanKeys = getCleanEmailKeys(currentUser.email);
@@ -9256,12 +9293,12 @@
           setSetupViewVisible(false);
 
           onTeamLoaded();
-          showToast(`Successfully restored team workspace: ${team.teamName}!`, "🎉");
+          showToast(`Successfully restored team workspace: ${team.teamName}!`);
         } catch (err) {
           alert("Google Drive Restore Error: " + (err.message || err));
-          showToast("Restore failed: " + (err.message || err), "⚠️");
+          showToast("Restore failed: " + (err.message || err), "warning");
         } finally {
-          btnRestoreFromDrive.textContent = "☁️ Restore from Drive";
+          btnRestoreFromDrive.textContent = "Restore from Drive";
         }
       };
     }
@@ -9288,17 +9325,17 @@
       if (lblPrompt) lblPrompt.textContent = currentExitChallengeCode;
       if (txtInput) {
         txtInput.value = "";
-        txtInput.style.borderColor = "#334155";
+        txtInput.style.borderColor = "var(--border)";
       }
       if (lblFeedback) {
         lblFeedback.textContent = "Type the verification code above to unlock the exit button.";
-        lblFeedback.style.color = "#f87171";
+        lblFeedback.style.color = "var(--red-text)";
       }
       if (btnConfirm) {
         btnConfirm.disabled = true;
         btnConfirm.style.opacity = "0.5";
         btnConfirm.style.cursor = "not-allowed";
-        btnConfirm.textContent = "🚪 Confirm & Exit Team";
+        btnConfirm.textContent = "Confirm & Exit Team";
       }
 
       modal.style.display = "flex";
@@ -9313,8 +9350,8 @@
         const btnConfirm = document.getElementById("btnConfirmExitTeam");
         if (val === currentExitChallengeCode) {
           if (lblFeedback) {
-            lblFeedback.textContent = "✅ Challenge verified! You may now confirm exit.";
-            lblFeedback.style.color = "#4ade80";
+            lblFeedback.textContent = "Challenge verified! You may now confirm exit.";
+            lblFeedback.style.color = "var(--green-text)";
           }
           if (btnConfirm) {
             btnConfirm.disabled = false;
@@ -9324,7 +9361,7 @@
         } else {
           if (lblFeedback) {
             lblFeedback.textContent = "Code does not match yet. Type: " + currentExitChallengeCode;
-            lblFeedback.style.color = "#f87171";
+            lblFeedback.style.color = "var(--red-text)";
           }
           if (btnConfirm) {
             btnConfirm.disabled = true;
@@ -9381,7 +9418,7 @@
 
         setSetupViewVisible(true);
 
-        showToast("🚪 Exited team successfully. Select or create a workspace.", "ℹ️");
+        showToast("Exited team successfully. Select or create a workspace.");
       });
     }
 
@@ -9454,7 +9491,7 @@
       if (!currentTeam || !currentUser) return;
       if (isTeamSyncLocked()) {
         const lk = currentTeam.syncLock;
-        showToast(`🔒 Cannot delete routine: ${lk.authorName || 'Teammate'} is importing from GitHub (${lk.progress || 0}%).`, "⚠️");
+        showToast(`Cannot delete routine: ${lk.authorName || 'Teammate'} is importing from GitHub (${lk.progress || 0}%).`, "warning");
         return;
       }
       if (activePaths.length <= 1) {
@@ -9474,12 +9511,12 @@
       drawField();
       syncIdeAutonsFromBlocks();
       broadcastEdit(`Deleted routine "${deletedName}"`, "routine_delete", true);
-      showToast(`🗑️ Deleted routine "${deletedName}"`, "ℹ️");
+      showToast(`Deleted routine "${deletedName}"`);
     });
 
     // Auto-smooth path button
     document.getElementById("btnAutoTuneCurve")?.addEventListener("click", () => {
-      showToast("⚡ Auto-smoothed trajectory curvature for LemLib pure pursuit!", "✨");
+      showToast("Auto-smoothed trajectory curvature for LemLib pure pursuit!");
     });
 
     // 15. Owner Project Import Dropdown & Modals (Visual Planner vs GitHub)
@@ -9502,7 +9539,7 @@
       });
     }
 
-    // Modal: Import from Visual Planner
+    // Modal: Import from planner
     const modalPlannerImport = document.getElementById("modalPlannerImportConfirm");
     const btnClosePlannerModal = document.getElementById("btnClosePlannerImportModal");
     const btnCancelPlannerModal = document.getElementById("btnCancelPlannerImport");
@@ -9523,14 +9560,14 @@
           if (local.paths && local.paths.length > 0) {
             const routineList = local.paths.map(p => `<li><strong>${escapeHtml(p.name)}</strong> (${(p.actions || []).length} waypoints)</li>`).join("");
             plannerPreviewBox.innerHTML = `
-              <div style="font-weight:700;color:#38bdf8;margin-bottom:6px;">📁 Active Project: ${escapeHtml(local.project?.name || "Local Planner Project")}</div>
-              <div style="color:#cbd5e1;margin-bottom:4px;">📍 Detected ${local.paths.length} Autonomous Routine${local.paths.length === 1 ? '' : 's'}:</div>
-              <ul style="margin:0 0 10px 18px;padding:0;color:#94a3b8;font-size:0.75rem;">${routineList}</ul>
-              <div style="font-size:0.72rem;color:#10b981;">✅ Ready to sync to your team workspace</div>
+              <div style="font-weight:700;color:var(--accent-text);margin-bottom:6px;">Active Project: ${escapeHtml(local.project?.name || "Local Planner Project")}</div>
+              <div style="color:var(--text);margin-bottom:4px;">Detected ${local.paths.length} Autonomous Routine${local.paths.length === 1 ? '' : 's'}:</div>
+              <ul style="margin:0 0 10px 18px;padding:0;color:var(--muted);font-size:0.75rem;">${routineList}</ul>
+              <div style="font-size:0.72rem;color:var(--green-text);">Ready to sync to your team workspace</div>
             `;
           } else {
             plannerPreviewBox.innerHTML = `
-              <div style="color:#f59e0b;">⚠️ No custom autonomous routines found in local visual planner storage. Default starter template will be used.</div>
+              <div style="color:var(--amber-text);">No custom autonomous routines found in local visual planner storage. Default starter template will be used.</div>
             `;
           }
         }
@@ -9554,9 +9591,9 @@
         btnExecutePlannerImport.textContent = "Importing...";
         if (plannerImportStatus) {
           plannerImportStatus.style.display = "block";
-          plannerImportStatus.style.background = "rgba(56, 189, 248, 0.1)";
-          plannerImportStatus.style.color = "#38bdf8";
-          plannerImportStatus.textContent = "⏳ Synchronizing visual planner routines with team workspace...";
+          plannerImportStatus.style.background = "var(--accent-soft)";
+          plannerImportStatus.style.color = "var(--accent-text)";
+          plannerImportStatus.textContent = "Synchronizing visual planner routines with team workspace...";
         }
 
         try {
@@ -9611,7 +9648,7 @@
           }
 
           btnExecutePlannerImport.disabled = false;
-          btnExecutePlannerImport.textContent = "🗺️ Confirm & Import to Team";
+          btnExecutePlannerImport.textContent = "Import to team";
 
           currentTeam = updatedTeam;
           if (currentTeam.pathPayload?.paths) {
@@ -9623,10 +9660,10 @@
           renderActionBlocks();
           renderVersionHistory();
           drawField();
-          showToast("🚀 Successfully imported project from Visual Planner!", "🎉");
+          showToast("Successfully imported project from Visual Planner!");
         } catch (err) {
           btnExecutePlannerImport.disabled = false;
-          btnExecutePlannerImport.textContent = "🗺️ Confirm & Import to Team";
+          btnExecutePlannerImport.textContent = "Import to team";
           alert("Import failed: " + (err.message || err));
         }
       });
@@ -9656,24 +9693,24 @@
         }
         if (githubImportStatus) {
           githubImportStatus.style.display = "none";
-          githubImportStatus.style.background = "rgba(15, 23, 42, 0.75)";
-          githubImportStatus.style.border = "1px solid rgba(56, 189, 248, 0.3)";
+          githubImportStatus.style.background = "var(--panel)";
+          githubImportStatus.style.border = "1px solid var(--accent-line)";
         }
         const elSpinner = document.getElementById("githubImportSpinner");
         if (elSpinner) elSpinner.style.display = "inline-block";
         const elStage = document.getElementById("githubImportStageText");
-        if (elStage) { elStage.textContent = "Connecting to GitHub..."; elStage.style.color = "#38bdf8"; }
+        if (elStage) { elStage.textContent = "Connecting to GitHub..."; elStage.style.color = "var(--accent-text)"; }
         const elPct = document.getElementById("githubImportPct");
-        if (elPct) { elPct.textContent = "0%"; elPct.style.color = "#4ade80"; }
+        if (elPct) { elPct.textContent = "0%"; elPct.style.color = "var(--green-text)"; }
         const elBar = document.getElementById("githubImportBar");
-        if (elBar) { elBar.style.width = "0%"; elBar.style.background = "linear-gradient(90deg, #38bdf8, #22c55e)"; }
+        if (elBar) { elBar.style.width = "0%"; elBar.style.background = "linear-gradient(90deg, var(--accent), var(--green))"; }
         const elDetail = document.getElementById("githubImportDetail");
         if (elDetail) elDetail.textContent = "Downloading repository and extracting C++ sources...";
         const elEta = document.getElementById("githubImportEta");
-        if (elEta) elEta.textContent = "⏱️ Calculating...";
+        if (elEta) elEta.textContent = "Calculating...";
         if (btnExecuteGithubImport) {
           btnExecuteGithubImport.disabled = false;
-          btnExecuteGithubImport.textContent = "🚀 Clone & Import Repository";
+          btnExecuteGithubImport.textContent = "Import repository";
         }
         if (modalGithubImport) modalGithubImport.style.display = "flex";
       });
@@ -9736,8 +9773,8 @@
         const updateProgressUI = (pct, stage, detail, etaStr) => {
           if (githubImportStatus) {
             githubImportStatus.style.display = "block";
-            githubImportStatus.style.background = "rgba(15, 23, 42, 0.75)";
-            githubImportStatus.style.border = "1px solid rgba(56, 189, 248, 0.3)";
+            githubImportStatus.style.background = "var(--panel)";
+            githubImportStatus.style.border = "1px solid var(--accent-line)";
           }
 
           if (pct !== undefined && pct !== null && !isNaN(pct)) {
@@ -9757,11 +9794,11 @@
           if (elSpinner) elSpinner.style.display = currentProgressPct >= 100 ? "none" : "inline-block";
           if (elStage) {
             elStage.textContent = currentStage;
-            elStage.style.color = currentProgressPct >= 100 ? "#4ade80" : "#38bdf8";
+            elStage.style.color = currentProgressPct >= 100 ? "var(--green-text)" : "var(--accent-text)";
           }
           if (elPct) {
             elPct.textContent = `${currentProgressPct}%`;
-            elPct.style.color = currentProgressPct >= 100 ? "#4ade80" : (currentProgressPct >= 80 ? "#38bdf8" : "#fbbf24");
+            elPct.style.color = currentProgressPct >= 100 ? "var(--green-text)" : (currentProgressPct >= 80 ? "var(--accent-text)" : "var(--amber-text)");
           }
           if (elBar) {
             elBar.style.width = `${currentProgressPct}%`;
@@ -9771,8 +9808,8 @@
           }
           if (elDetail) elDetail.textContent = currentDetail;
           if (elEta) {
-            const formatted = currentEta.startsWith("⏱️") ? currentEta : `⏱️ ${currentEta}`;
-            elEta.textContent = currentProgressPct >= 100 ? "✅ Done!" : formatted;
+            const formatted = currentEta;
+            elEta.textContent = currentProgressPct >= 100 ? "Done!" : formatted;
           }
 
           // Broadcast sync progress to other user sessions so teammates see live progress & cannot override!
@@ -9856,7 +9893,7 @@
           await new Promise(r => setTimeout(r, 120));
 
           const detectedPaths = parseGithubAutonFiles(cloneData.files, cloneData.repoName);
-          updateProgressUI(95, "Building Autonomous Routines", `Constructed ${detectedPaths.length} autonomous routines. Finalizing workspace...`, "⚡ Almost done");
+          updateProgressUI(95, "Building Autonomous Routines", `Constructed ${detectedPaths.length} autonomous routines. Finalizing workspace...`, "Almost done");
           await new Promise(r => setTimeout(r, 150));
 
           const now = Date.now();
@@ -9921,7 +9958,7 @@
           await broadcastSyncLock(myLock);
 
           btnExecuteGithubImport.disabled = false;
-          btnExecuteGithubImport.textContent = "🚀 Clone & Import Repository";
+          btnExecuteGithubImport.textContent = "Import repository";
 
           updateProgressUI(100, "Workspace Synchronized!", "All C++ files and autonomous routines ready.", "Complete!");
           await new Promise(r => setTimeout(r, 450));
@@ -9936,7 +9973,7 @@
           renderActionBlocks();
           renderVersionHistory();
           drawField();
-          showToast(`🚀 Successfully imported ${repoVal} into team workspace!`, "🎉");
+          showToast(`Successfully imported ${repoVal} into team workspace!`);
         } catch (err) {
           if (cloneProgressTimer) {
             clearInterval(cloneProgressTimer);
@@ -9948,11 +9985,11 @@
           broadcastSyncLock(myLock);
 
           btnExecuteGithubImport.disabled = false;
-          btnExecuteGithubImport.textContent = "🚀 Clone & Import Repository";
+          btnExecuteGithubImport.textContent = "Import repository";
           if (githubImportStatus) {
             githubImportStatus.style.display = "block";
-            githubImportStatus.style.background = "rgba(239, 68, 68, 0.15)";
-            githubImportStatus.style.border = "1px solid rgba(239, 68, 68, 0.35)";
+            githubImportStatus.style.background = "var(--red-soft)";
+            githubImportStatus.style.border = "1px solid var(--red-line)";
           }
           const elStage = document.getElementById("githubImportStageText");
           const elSpinner = document.getElementById("githubImportSpinner");
@@ -9961,9 +9998,9 @@
           const elDetail = document.getElementById("githubImportDetail");
           const elEta = document.getElementById("githubImportEta");
           if (elSpinner) elSpinner.style.display = "none";
-          if (elStage) { elStage.textContent = "Import Failed"; elStage.style.color = "#f87171"; }
-          if (elPct) { elPct.textContent = "Error"; elPct.style.color = "#f87171"; }
-          if (elBar) { elBar.style.width = "100%"; elBar.style.background = "#ef4444"; }
+          if (elStage) { elStage.textContent = "Import Failed"; elStage.style.color = "var(--red-text)"; }
+          if (elPct) { elPct.textContent = "Error"; elPct.style.color = "var(--red-text)"; }
+          if (elBar) { elBar.style.width = "100%"; elBar.style.background = "var(--red)"; }
           if (elDetail) elDetail.textContent = err.message || "Failed to clone repository.";
           if (elEta) elEta.textContent = "Failed";
           alert("GitHub import failed: " + (err.message || err));

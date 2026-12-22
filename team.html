@@ -19,9 +19,9 @@
   <meta property="og:description" content="Multi-user real-time path planning, live cursors, strategy voting, and 500-entry version history for VEX robotics teams." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..800;1,9..144,300..700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs/editor/editor.main.css" />
-  <link rel="stylesheet" href="style.css?v=20261113.k2" />
+  <link rel="stylesheet" href="style.css?v=20261222.k1" />
   <script>
     (function () {
       try {
@@ -72,128 +72,110 @@
 <body class="team-page-body setup-mode" style="min-height:100vh;height:auto;overflow-y:auto;">
   <div id="app" class="team-app-container setup-active" style="min-height:100vh;height:auto;overflow-y:auto;">
     <!-- Top Unified Navigation Bar -->
-    <header class="neat-planner-header">
-      <!-- Left: Hub / Back & Header Titles -->
-      <div class="header-left">
-        <a href="index.html" class="btn-nav-home" title="View Competition Dashboard Hub">
-          Hub
-        </a>
-        <div class="header-titles">
-          <h1 style="font-family:var(--font-display); letter-spacing:-0.01em;">LemLib Collaborative Workspace</h1>
-          <span class="header-project-pill" id="lblTeamHeaderBadge" title="Current Active Team Workspace">
-            <span id="lblTeamName">Loading Team...</span> <span id="lblVexNumber" style="opacity:0.8;"></span>
-          </span>
+    <header class="suite-header">
+      <a href="index.html#home" class="suite-brand" title="Home">VEX LemLib</a>
+      <nav class="suite-nav" aria-label="Main">
+        <a href="index.html" class="suite-nav-link">Planner</a>
+        <a href="ide.html" class="suite-nav-link">IDE</a>
+        <a href="translator.html" class="suite-nav-link">Translator</a>
+        <a href="tools.html" class="suite-nav-link">Tools</a>
+        <a href="tm.html" class="suite-nav-link">Competition</a>
+        <a href="team.html" class="suite-nav-link active" aria-current="page">Team</a>
+        <a href="documentation.html" class="suite-nav-link">Docs</a>
+      </nav>
+      <div class="suite-header-right">
+        <button type="button" id="btnTeamThemeToggle" class="btn-theme-toggle" aria-label="Toggle theme">
+          <span class="theme-toggle-icon"></span>
+          <span class="theme-toggle-text">Theme</span>
+        </button>
+        <div id="authArea" class="auth-area">
+          <span id="cloudStatus" class="cloud-status" title="Cloud sync status"></span>
+          <span id="authUser" class="auth-user" hidden></span>
+          <button id="btnGoogleSignIn" type="button" title="Sign in with Google">Sign in</button>
+          <button id="btnSwitchAccount" type="button" class="switch-account-btn" hidden title="Switch Google account">Switch</button>
+          <button id="btnSignOut" type="button" hidden title="Sign out of Google account">Sign out</button>
         </div>
       </div>
-
-      <!-- Center: Navigation Modes (Pill Bar) -->
-      <div class="header-center-modes">
-        <nav class="header-mode-nav">
-          <a href="index.html" class="mode-nav-btn" title="2D Simulation &amp; Visual Path Planner">Planner &amp; Sim</a>
-          <a href="ide.html" class="mode-nav-btn" title="Full PROS C++ IDE with Syntax Highlighting">PROS IDE</a>
-          <a href="tm.html" class="mode-nav-btn" title="VEX Competition &amp; Tournament Manager">Comp TM</a>
-          <a href="team.html" class="mode-nav-btn active" title="Real-Time Team Collaboration &amp; Cloud Sync">Team Collab</a>
-          <a href="admin.html" class="mode-nav-btn" title="Team Administration &amp; Member Permissions">Admin</a>
-          <a href="tools.html" class="mode-nav-btn" title="Full Engineering Tools Suite">Tools Suite</a>
-          <a href="documentation.html" class="mode-nav-btn" title="VEX &amp; LemLib Documentation &amp; API Guide">Documentation</a>
-          <a href="translator.html" class="mode-nav-btn" title="Raw C++ Auton to Visual Blocks Translator">C++ Translator</a>
-          <a href="stats.html" class="mode-nav-btn" title="Site &amp; User Visitor Analytics">Stats</a>
-        </nav>
+    </header>
+    <div class="page-toolbar">
+      <div class="page-toolbar-left">
+        <h1 class="page-title">Team</h1>
+        <span class="toolbar-project" id="lblTeamHeaderBadge"><span id="lblTeamName">No team</span> <span id="lblVexNumber"></span></span>
       </div>
-
-      <!-- Right: Hardware Brain Link, Tools, Theme & Google Auth -->
-      <div class="header-actions">
-        <!-- Hardware Brain Link & Quick Connect -->
-        <div id="bannerBrainStatus" class="banner-brain-pill" title="Click to view VEX V5 Brain telemetry or connect via USB" style="border-radius: 4px; font-family:var(--font-mono);">
+      <div class="page-toolbar-right">
+        <div id="bannerBrainStatus" class="banner-brain-pill" title="Click to view VEX V5 Brain telemetry or connect via USB">
           <span class="brain-status-dot disconnected" id="bannerBrainDot"></span>
           <span class="brain-status-text" id="bannerBrainText">Brain: Disconnected</span>
           <span class="brain-battery-pill disconnected" id="bannerBrainBatt">--%</span>
-          <button id="btnConnectBrain" type="button" class="btn-xs-connect" title="Connect to VEX V5 Brain via USB Web Serial CDC" style="border-radius: 4px;">Connect</button>
-          <button id="btnUploadAndRun" type="button" class="btn-xs-upload-run" title="Unified 1-Click: Compiles, Flashes Current Auton, and Runs on Connected Brain" style="display:none; border-radius: 4px;">Upload &amp; Run</button>
+          <button id="btnConnectBrain" type="button" class="btn-xs-connect" title="Connect to VEX V5 Brain via USB Web Serial CDC">Connect</button>
+          <button id="btnUploadAndRun" style="display:none;" type="button" class="btn-xs-upload-run" title="Upload a compiled .bin and run it">Upload &amp; Run</button>
         </div>
-
-        <!-- Consolidated Tools & Project Menu -->
         <div class="tools-dropdown-wrap">
           <button type="button" id="btnToolsDropdown" class="btn-nav-tools" title="Project, Engineering Tools &amp; Guides">
-            Workspace Menu ▾
+            Menu ▾
           </button>
-          <div class="tools-dropdown-menu" id="toolsDropdownMenu" hidden style="border-radius: 4px; box-shadow:none; border:1px solid var(--border);">
-            <div class="tools-menu-header" style="font-family:var(--font-mono); text-transform:uppercase; font-size:0.68rem;">Team Operations</div>
+          <div class="tools-dropdown-menu" id="toolsDropdownMenu" hidden>
+            <div class="tools-menu-header">Team Operations</div>
             <button type="button" id="btnMenuManageTeam" class="tools-menu-item">Team Settings &amp; Permissions</button>
-            <button type="button" id="btnMenuMatchReplay" class="tools-menu-item" style="color:#f59e0b;font-weight:700;">Match Replay Diagnostics</button>
+            <button type="button" id="btnMenuMatchReplay" class="tools-menu-item">Match Replay Diagnostics</button>
             <button type="button" id="btnMenuDriveSync" class="tools-menu-item">Google Drive Cloud Sync</button>
             <button type="button" id="btnMenuGithubSync" class="tools-menu-item">GitHub Repository Sync</button>
             <button type="button" id="btnMenuSyncLocal" class="tools-menu-item">Sync to Local Planner</button>
             <div class="tools-menu-divider"></div>
-            <div class="tools-menu-header" style="font-family:var(--font-mono); text-transform:uppercase; font-size:0.68rem;">Diagnostics &amp; Docs</div>
-            <a href="tm.html" class="tools-menu-item">Competition Manager (TM)</a>
-            <a href="documentation.html" class="tools-menu-item" style="color:#38bdf8; font-weight:700;">Documentation &amp; API</a>
-            <a href="tools.html" class="tools-menu-item" style="color:#38bdf8; font-weight:700;">Engineering Tools Suite</a>
-            <a href="translator.html" class="tools-menu-item">C++ Code Translator</a>
-            <a href="stats.html" class="tools-menu-item">Visitor Telemetry Stats</a>
+            <a href="admin.html" class="tools-menu-item">Team admin</a>
+
+
+
+
+
           </div>
         </div>
-
-        <!-- Theme Switcher -->
-        <button type="button" id="btnTeamThemeToggle" class="btn-theme-toggle" data-theme-toggle aria-label="Toggle theme" title="Toggle Light/Dark Theme">
-          <span class="theme-toggle-icon"></span>
-          <span class="theme-toggle-text">Theme</span>
-        </button>
-
-        <!-- Google Auth Area -->
-        <div id="authArea" class="auth-area">
-          <button id="btnGoogleSignIn" type="button" class="primary" title="Sign in with Google (saved across sessions)">Sign in with Google</button>
-          <span id="authUser" class="auth-user" hidden></span>
-          <button id="btnSwitchAccount" type="button" class="switch-account-btn" hidden title="Switch Google account">Switch</button>
-          <button id="btnSignOut" type="button" hidden title="Sign out of Google account">Sign out</button>
-          <span id="cloudStatus" class="cloud-status" title="Cloud sync status"></span>
-        </div>
       </div>
-    </header>
+    </div>
 
     <!-- Project Status Ribbon for Active Team -->
     <div class="project-banner" id="projectBanner">
       <div class="project-banner-left">
         <strong class="project-name-label" id="lblTeamNameRibbon">Override_LemLib_Team</strong>
         <span class="project-file-label">Code: <code id="btnCopyTeamCode" class="team-code-badge" style="cursor:pointer;" title="Click to copy team code"><span id="lblTeamCode">---</span> (Copy)</code></span>
-        <span class="project-variable-pill" id="btnCopyTeamOtp" style="cursor:pointer;" title="Live 5-minute rolling OTP for authorizing new teammates. Click to copy full invite.">🔐 5-Min OTP: <strong id="lblTeamOtp">------</strong> <span id="lblTeamOtpTimer" style="color:var(--amber);font-weight:700;">(5:00)</span></span>
+        <span class="project-variable-pill" id="btnCopyTeamOtp" style="cursor:pointer;" title="Join code for new teammates. Changes every 5 minutes. Click to copy an invite.">Join code: <strong id="lblTeamOtp">------</strong> <span id="lblTeamOtpTimer" style="color:var(--amber);font-weight:700;">(5:00)</span></span>
         <span class="project-raw-badge" id="connStatusPill" style="display:inline-flex;align-items:center;gap:6px;">
-          <span class="presence-pulse" style="position:static;display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;"></span>
-          <span id="connStatusText">Connected · Live Sync</span>
+          <span class="presence-pulse" style="position:static;display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);"></span>
+          <span id="connStatusText">Connected</span>
         </span>
       </div>
       <div class="project-banner-right" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
         <span style="font-size:0.75rem;color:var(--muted);">Online:</span>
         <div class="team-presence-avatars" id="presenceAvatarsWrap" style="display:flex;align-items:center;gap:5px;"></div>
-        
+
         <!-- Owner Project Import Dropdown -->
         <div class="team-owner-import-wrap" id="ownerImportWrap" style="display:none;position:relative;">
-          <button type="button" id="btnOwnerImport" class="btn-nav-compact" style="color:#38bdf8;border-color:rgba(56,189,248,0.4);background:rgba(56,189,248,0.1);">
-            👑 Import Project ▾
+          <button type="button" id="btnOwnerImport" class="btn-nav-compact" style="color:var(--accent-text);border-color:var(--accent-line);background:var(--accent-soft);">
+            Import Project ▾
           </button>
           <div id="ownerImportMenu" class="compact-dropdown-menu" style="display:none;position:absolute;right:0;top:calc(100% + 4px);z-index:300;min-width:240px;">
-            <button type="button" id="btnMenuImportPlanner" class="tools-menu-item">🗺️ Import from Visual Planner</button>
-            <button type="button" id="btnMenuImportGithub" class="tools-menu-item">🐙 Import from GitHub</button>
+            <button type="button" id="btnMenuImportPlanner" class="tools-menu-item">Import from planner</button>
+            <button type="button" id="btnMenuImportGithub" class="tools-menu-item">Import from GitHub</button>
           </div>
         </div>
 
-        <button type="button" class="btn-nav-compact" id="btnSyncLocalPlanner" title="Sync team project &amp; routines into your local browser planner &amp; IDE">📲 Sync Local</button>
-        <button type="button" class="btn-nav-compact" id="btnSyncGithub" title="Push / Sync team C++ code directly to GitHub repository">🐙 GitHub</button>
-        <button type="button" class="btn-nav-compact" id="btnDriveSync" title="Sync active team state to your personal Google Drive">☁️ Drive</button>
-        <button type="button" class="btn-nav-compact" id="btnManageTeam" title="Team Settings &amp; Member Administration">⚙️ Team Settings</button>
-        <button type="button" class="btn-nav-compact danger-item" id="btnExitTeamHeader" style="color:#f87171;border-color:rgba(239,68,68,0.4);">🚪 Exit</button>
+        <button type="button" class="btn-nav-compact" id="btnSyncLocalPlanner" title="Sync team project &amp; routines into your local browser planner &amp; IDE">Copy to planner</button>
+        <button type="button" class="btn-nav-compact" id="btnSyncGithub" title="Push / Sync team C++ code directly to GitHub repository">GitHub</button>
+        <button type="button" class="btn-nav-compact" id="btnDriveSync" title="Sync active team state to your personal Google Drive">Drive</button>
+        <button type="button" class="btn-nav-compact" id="btnManageTeam" title="Team Settings &amp; Member Administration">Team Settings</button>
+        <button type="button" class="btn-nav-compact danger-item" id="btnExitTeamHeader" style="color:var(--red-text);border-color:var(--red-line);">Exit</button>
       </div>
     </div>
 
     <!-- REAL-TIME CROSS-SESSION SYNC PROGRESS & CONFLICT LOCK BANNER -->
-    <div id="teamSyncSessionBanner" style="display:none;background:rgba(8,47,73,0.92), rgba(15,23,42,0.96));border-bottom:1px solid rgba(56,189,248,0.4);padding:8px 16px;z-index:90;position:relative;box-shadow:0 4px 12px rgba(0,0,0,0.3);">
+    <div id="teamSyncSessionBanner" style="display:none;background:var(--panel), var(--panel));border-bottom:1px solid var(--accent-line);padding:8px 16px;z-index:90;position:relative;box-shadow:none;">
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
         <div style="display:flex;align-items:center;gap:10px;">
-          <span id="syncBannerIcon" style="font-size:1.15rem;display:inline-block;animation:team-spin 1.4s linear infinite;">🔄</span>
+          <span id="syncBannerIcon" style="font-size:1.15rem;display:inline-block;animation:team-spin 1.4s linear infinite;"></span>
           <div>
-            <div style="font-size:0.82rem;font-weight:700;color:#38bdf8;display:flex;align-items:center;gap:8px;">
+            <div style="font-size:0.82rem;font-weight:700;color:var(--accent-text);display:flex;align-items:center;gap:8px;">
               <span id="syncBannerTitle">Teammate is importing project...</span>
-              <span id="syncBannerPct" style="background:rgba(34,197,94,0.2);color:#4ade80;border:1px solid rgba(34,197,94,0.4);border-radius: 4px;padding:1px 6px;font-family:ui-monospace, monospace;font-size:0.75rem;font-weight:800;">0%</span>
+              <span id="syncBannerPct" style="background:var(--green-soft);color:var(--green-text);border:1px solid var(--green-line);border-radius: var(--radius);padding:1px 6px;font-family:var(--font-mono);font-size:0.75rem;font-weight:700;">0%</span>
             </div>
             <div style="font-size:0.72rem;color:var(--muted);display:flex;align-items:center;gap:6px;margin-top:2px;">
               <span id="syncBannerStage" style="color:var(--text);font-weight:600;">Connecting...</span>
@@ -203,15 +185,15 @@
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:12px;">
-          <span id="syncBannerEta" style="font-family:ui-monospace, monospace;font-size:0.75rem;color:#fbbf24;font-weight:700;">⏱️ Calculating...</span>
-          <span id="syncBannerLockPill" style="background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.35);color:#f87171;font-size:0.7rem;font-weight:700;padding:3px 10px;border-radius: 8px;display:flex;align-items:center;gap:5px;">
-            🔒 Workspace Edits Paused
+          <span id="syncBannerEta" style="font-family:var(--font-mono);font-size:0.75rem;color:var(--amber-text);font-weight:700;">Calculating...</span>
+          <span id="syncBannerLockPill" style="background:var(--red-soft);border:1px solid var(--red-line);color:var(--red-text);font-size:0.75rem;font-weight:700;padding:3px 10px;border-radius: var(--radius);display:flex;align-items:center;gap:5px;">
+            Editing paused
           </span>
         </div>
       </div>
       <!-- Progress Bar Track -->
-      <div style="width:100%;height:3px;background:rgba(255,255,255,0.08);border-radius: 4px;overflow:hidden;margin-top:6px;">
-        <div id="syncBannerBar" style="width:0%;height:100%;background:#38bdf8;transition:width 0.25s ease;"></div>
+      <div style="width:100%;height:3px;background:var(--hover);border-radius: var(--radius);overflow:hidden;margin-top:6px;">
+        <div id="syncBannerBar" style="width:0%;height:100%;background:var(--accent);transition:width 0.25s ease;"></div>
       </div>
     </div>
 
@@ -219,47 +201,47 @@
          TEAM WORKSPACE VIEW (Shown when user is in a team)
          ========================================================================= -->
     <div id="teamWorkspaceView" class="team-workspace" style="display:none;">
-      
+
       <!-- LEFT COLUMN: Roster, Routines, Strategy Consensus & Pin Notes -->
       <aside class="panel team-col-left" id="teamColLeft">
         <!-- Team Members Roster -->
         <section class="team-section-card">
           <div class="team-section-title">
-            <span>👥 Team Members (<span id="memberCountBadge">0</span>)</span>
+            <span>Team Members (<span id="memberCountBadge">0</span>)</span>
             <div style="display:flex;gap:6px;align-items:center;">
-              <button type="button" class="btn-xs-clean" id="btnExitTeamRoster" style="color:#f87171;background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.3);padding:2px 8px;border-radius: 4px;cursor:pointer;font-size:0.7rem;font-weight:700;" title="Exit current team">🚪 Leave</button>
-              <button type="button" class="btn-xs-clean" id="btnInviteMember" style="color:#38bdf8;background:none;border:none;cursor:pointer;font-size:0.75rem;font-weight:700;">⚙️ Team Settings</button>
+              <button type="button" class="btn-xs-clean" id="btnExitTeamRoster" style="color:var(--red-text);background:var(--red-soft);border:1px solid var(--red-line);padding:2px 8px;border-radius: var(--radius);cursor:pointer;font-size:0.75rem;font-weight:700;" title="Exit current team">Leave</button>
+              <button type="button" class="btn-xs-clean" id="btnInviteMember" style="color:var(--accent-text);background:none;border:none;cursor:pointer;font-size:0.75rem;font-weight:700;">Team Settings</button>
             </div>
           </div>
           <div id="teamMemberList">
             <!-- Dynamically populated -->
           </div>
-          <div style="font-size:0.68rem;color:var(--muted);margin-top:6px;line-height:1.35;">
-            ℹ️ 1 Gmail account belongs to 1 team at a time. All teammates edit with live cursor presence.
+          <div style="font-size:0.75rem;color:var(--muted);margin-top:6px;line-height:1.35;">
+            Each account can be in one team at a time.
           </div>
         </section>
 
         <!-- Active Autonomous Routine Selector -->
         <section class="team-section-card">
           <div class="team-section-title">
-            <span>🎯 Autonomous Routine</span>
-            <button type="button" class="btn-xs-clean" id="btnAddRoutine" style="color:#38bdf8;background:none;border:none;cursor:pointer;font-size:0.75rem;font-weight:700;">+ New</button>
+            <span>Autonomous Routine</span>
+            <button type="button" class="btn-xs-clean" id="btnAddRoutine" style="color:var(--accent-text);background:none;border:none;cursor:pointer;font-size:0.75rem;font-weight:700;">+ New</button>
           </div>
           <select id="selTeamRoutine" class="form-input" style="padding:6px 10px;font-size:0.8rem;margin-bottom:8px;width:100%;">
             <!-- Dynamically populated -->
           </select>
           <div style="display:flex;gap:6px;">
-            <button type="button" id="btnRenameRoutine" class="btn-team-secondary" style="flex:1;padding:5px 8px;font-size:0.72rem;">✏️ Rename</button>
-            <button type="button" id="btnDupRoutine" class="btn-team-secondary" style="flex:1;padding:5px 8px;font-size:0.72rem;">📋 Duplicate</button>
-            <button type="button" id="btnDeleteRoutine" class="btn-team-secondary" style="flex:1;padding:5px 8px;font-size:0.72rem;color:#f87171;border-color:rgba(239,68,68,0.35);" title="Delete active autonomous routine">🗑️ Delete</button>
+            <button type="button" id="btnRenameRoutine" class="btn-team-secondary" style="flex:1;padding:5px 8px;font-size:0.72rem;">Rename</button>
+            <button type="button" id="btnDupRoutine" class="btn-team-secondary" style="flex:1;padding:5px 8px;font-size:0.72rem;">Duplicate</button>
+            <button type="button" id="btnDeleteRoutine" class="btn-team-secondary" style="flex:1;padding:5px 8px;font-size:0.72rem;color:var(--red-text);border-color:var(--red-line);" title="Delete active autonomous routine">Delete</button>
           </div>
         </section>
 
-        <!-- Match Strategy Consensus & Voting Board -->
+        <!-- Strategy vote & Voting Board -->
         <section class="team-section-card" style="flex:1;">
           <div class="team-section-title">
-            <span>🗳️ Match Strategy Consensus</span>
-            <button type="button" class="btn-xs-clean" id="btnProposeStrategy" style="color:#38bdf8;background:none;border:none;cursor:pointer;font-size:0.75rem;font-weight:700;">+ Propose</button>
+            <span>Strategy vote</span>
+            <button type="button" class="btn-xs-clean" id="btnProposeStrategy" style="color:var(--accent-text);background:none;border:none;cursor:pointer;font-size:0.75rem;font-weight:700;">+ Propose</button>
           </div>
           <div id="strategyCardsList" style="max-height:220px;overflow-y:auto;">
             <!-- Dynamically populated -->
@@ -269,8 +251,8 @@
         <!-- Collaborative Pin Comments Panel -->
         <section class="team-section-card">
           <div class="team-section-title">
-            <span>📍 Field Pin Comments</span>
-            <button type="button" class="btn-xs-clean" id="btnTogglePinTool" style="background:#f59e0b;color:#0b0f14;border:none;padding:2px 8px;border-radius: 8px;font-weight:700;cursor:pointer;font-size:0.7rem;">+ Drop Pin</button>
+            <span>Field Pin Comments</span>
+            <button type="button" class="btn-xs-clean" id="btnTogglePinTool" style="background:var(--amber);color:#fff;border:none;padding:2px 8px;border-radius: var(--radius);font-weight:700;cursor:pointer;font-size:0.75rem;">+ Drop Pin</button>
           </div>
           <div id="pinCommentsList" style="max-height:160px;overflow-y:auto;">
             <!-- Dynamically populated -->
@@ -288,19 +270,19 @@
           <div style="display:flex;align-items:center;gap:6px;">
             <button type="button" id="btnViewModeField" class="planner-tab-btn active" style="font-size:0.75rem;padding:5px 12px;">Field &amp; Sim</button>
             <button type="button" id="btnViewModeIde" class="planner-tab-btn" style="font-size:0.75rem;padding:5px 12px;">Integrated C++ IDE</button>
-            <button type="button" id="btnViewModeSuggestions" class="planner-tab-btn" style="font-size:0.75rem;padding:5px 12px;">Suggestions <span id="badgeSuggestionsCount" style="background:rgba(245,158,11,0.2);color:#f59e0b;padding:1px 5px;border-radius: 8px;font-size:0.65rem;">0</span></button>
+            <button type="button" id="btnViewModeSuggestions" class="planner-tab-btn" style="font-size:0.75rem;padding:5px 12px;">Suggestions <span id="badgeSuggestionsCount" style="background:var(--amber-soft);color:var(--amber-text);padding:1px 5px;border-radius: var(--radius);font-size:0.75rem;">0</span></button>
             <button type="button" id="btnViewModeReplay" class="planner-tab-btn" style="font-size:0.75rem;padding:5px 12px;">Match Replay</button>
-            <button type="button" id="btnViewModeAdmin" class="planner-tab-btn" style="font-size:0.75rem;padding:5px 12px;color:#f59e0b;font-weight:700;">Admin Dashboard</button>
+            <button type="button" id="btnViewModeAdmin" class="planner-tab-btn" style="font-size:0.75rem;padding:5px 12px;color:var(--amber-text);font-weight:700;">Admin Dashboard</button>
           </div>
-          <div id="lblRolePermissionStatus" style="font-size:0.72rem;color:#38bdf8;font-weight:600;display:flex;align-items:center;gap:6px;">
+          <div id="lblRolePermissionStatus" style="font-size:0.72rem;color:var(--accent-text);font-weight:600;display:flex;align-items:center;gap:6px;">
             <span>Programmer View</span>
           </div>
         </div>
 
         <!-- Teammate Edit Diff Banner -->
-        <div id="teamDiffBanner" style="display:none;background:rgba(56,189,248,0.15);border-bottom:1px solid rgba(56,189,248,0.4);padding:8px 14px;font-size:0.78rem;color:#e0f2fe;align-items:center;justify-content:space-between;z-index:10;">
-          <span>⚡ Teammate updated blocks or C++ code! Review incoming changes.</span>
-          <button type="button" id="btnReviewDiffs" class="btn-xs-clean" style="background:#0284c7;color:#ffffff;border:none;padding:3px 10px;border-radius: 4px;font-weight:700;cursor:pointer;">🔍 View Diffs &amp; Merge</button>
+        <div id="teamDiffBanner" style="display:none;background:var(--accent-soft);border-bottom:1px solid var(--accent-line);padding:8px 14px;font-size:0.78rem;color:var(--accent-text);align-items:center;justify-content:space-between;z-index:10;">
+          <span>Teammate updated blocks or C++ code! Review incoming changes.</span>
+          <button type="button" id="btnReviewDiffs" class="btn-xs-clean" style="background:var(--accent);color:#fff;border:none;padding:3px 10px;border-radius: var(--radius);font-weight:700;cursor:pointer;">View Diffs &amp; Merge</button>
         </div>
 
         <!-- VIEW 1: FIELD CANVAS & SIMULATOR -->
@@ -308,20 +290,20 @@
           <!-- Top Canvas Status Strip & Floating HUD Tools -->
           <div style="padding:6px 14px;background:var(--card);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;font-size:0.75rem;flex-wrap:wrap;gap:8px;flex-shrink:0;">
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-              <span>📍 Pose: <strong id="lblCursorCoords" style="color:#38bdf8;">X: 0.0" | Y: 0.0" | θ: 0.0°</strong></span>
+              <span>Pose: <strong id="lblCursorCoords" style="color:var(--accent-text);">X: 0.0" | Y: 0.0" | θ: 0.0°</strong></span>
               <span style="color:var(--border);">|</span>
               <span id="lblActiveEditingStatus" style="color:var(--muted);">Move any waypoint or click to drop strategy pin</span>
             </div>
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-              <button type="button" id="btnScoringBeta" class="btn-team-secondary" style="background:rgba(245,158,11,0.12);border-color:#f59e0b;color:#f59e0b;padding:3px 8px;font-size:0.72rem;font-weight:700;" title="Toggle Beta Scoring Engine">🎯 Scoring <span class="badge" style="font-size:0.55rem;padding:1px 4px;background:#f59e0b;color:#0b0f14;">BETA</span></button>
-              <button type="button" id="btnToolBezier" class="btn-team-secondary" style="background:rgba(6,182,212,0.15);border-color:#06b6d4;color:#cffafe;padding:3px 8px;font-size:0.72rem;font-weight:700;" title="Toggle Bezier Curve Path Tool (Hotkey: B)">🌊 Bezier Tool <kbd style="font-size:0.6rem;background:rgba(255,255,255,0.15);padding:1px 3px;border-radius: 4px;">B</kbd></button>
-              <button type="button" id="btnHudCollisionModal" class="btn-team-secondary" style="padding:3px 8px;font-size:0.72rem;" title="Open Field Collision Detection">🛡️ Collisions (<span id="hudCollisionStatus">Clear</span>)</button>
-              <button type="button" id="btnToggleDebug" class="btn-team-secondary" style="background:rgba(168,85,247,0.15);border-color:#a855f7;color:#e9d5ff;padding:3px 8px;font-size:0.72rem;font-weight:700;" title="Open Live Telemetry &amp; Inspector">🐞 Debugger</button>
+              <button type="button" id="btnScoringBeta" class="btn-team-secondary" style="background:var(--amber-soft);border-color:var(--amber);color:var(--amber-text);padding:3px 8px;font-size:0.72rem;font-weight:700;" title="Toggle Beta Scoring Engine">Scoring <span class="badge" style="font-size:0.75rem;padding:1px 4px;background:var(--amber);color:#fff;">BETA</span></button>
+              <button type="button" id="btnToolBezier" class="btn-team-secondary" style="background:var(--accent-soft);border-color:var(--accent);color:var(--accent-text);padding:3px 8px;font-size:0.72rem;font-weight:700;" title="Toggle Bezier Curve Path Tool (Hotkey: B)">Bezier Tool <kbd style="font-size:0.75rem;background:var(--hover);padding:1px 3px;border-radius: var(--radius);">B</kbd></button>
+              <button type="button" id="btnHudCollisionModal" class="btn-team-secondary" style="padding:3px 8px;font-size:0.72rem;" title="Open Field Collision Detection">Collisions (<span id="hudCollisionStatus">Clear</span>)</button>
+              <button type="button" id="btnToggleDebug" class="btn-team-secondary" style="background:var(--accent-soft);border-color:var(--accent);color:var(--accent-text);padding:3px 8px;font-size:0.72rem;font-weight:700;" title="Open Live Inspector">Debugger</button>
               <button type="button" id="btnCenterCanvasPinTool" class="btn-team-secondary" style="padding:3px 8px;font-size:0.72rem;display:inline-flex;align-items:center;gap:4px;">
-                <span>📍</span> Drop Pin
+ Drop Pin
               </button>
               <button type="button" id="btnAutoTuneCurve" class="btn-team-secondary" style="padding:3px 8px;font-size:0.72rem;">
-                ⚡ Auto-Smooth
+                Auto-Smooth
               </button>
             </div>
           </div>
@@ -330,7 +312,7 @@
           <div id="bezierBanner" class="bezier-mode-banner" style="display:none;">
             <div class="bezier-banner-left">
               <span class="bezier-pulse-dot"></span>
-              <span class="bezier-banner-title">🌊 Bezier Curve Tool Active</span>
+              <span class="bezier-banner-title">Bezier Curve Tool Active</span>
               <span class="bezier-banner-hint">Drag any curve to bend · Drag CP1/CP2 along tangent handles</span>
             </div>
             <button type="button" id="btnExitBezierTool" class="btn-bezier-exit">Done (B)</button>
@@ -339,30 +321,30 @@
           <!-- Floating Quick Bar for Selected Bezier Curve -->
           <div id="bezierQuickBar" class="bezier-quick-bar" style="display:none;">
             <div class="bezier-quick-title">
-              <span class="bezier-quick-badge" id="bzbLabel">🌊 Curve Arc</span>
+              <span class="bezier-quick-badge" id="bzbLabel">Curve Arc</span>
             </div>
             <div class="bezier-quick-actions">
               <button type="button" class="btn-bz-quick" id="btnBzBendLeft">↶ Left</button>
-              <button type="button" class="btn-bz-quick" id="btnBzStraight">📏 Straight</button>
+              <button type="button" class="btn-bz-quick" id="btnBzStraight">Straight</button>
               <button type="button" class="btn-bz-quick" id="btnBzBendRight">↷ Right</button>
-              <button type="button" class="btn-bz-quick" id="btnBzFlip">🔄 Flip</button>
-              <button type="button" class="btn-bz-quick" id="btnBzSCurve">〰️ S-Curve</button>
+              <button type="button" class="btn-bz-quick" id="btnBzFlip">Flip</button>
+              <button type="button" class="btn-bz-quick" id="btnBzSCurve">〰 S-Curve</button>
             </div>
             <div class="bezier-quick-slider-wrap">
               <span class="bz-slider-label">Bulge:</span>
-              <input type="range" id="bzbSlider" min="-35" max="35" step="1" value="0" style="width:90px;accent-color:#06b6d4;" />
+              <input type="range" id="bzbSlider" min="-35" max="35" step="1" value="0" style="width:90px;accent-color:var(--accent);" />
               <span id="bzbVal" class="bz-slider-val">0"</span>
             </div>
           </div>
 
           <!-- Field Canvas Container with Collaborator Cursor Overlay -->
-          <div class="canvas-wrap" id="fieldCanvasContainer" style="display:flex;align-items:center;justify-content:center;flex:1 1 0;min-height:0;width:100%;height:auto;position:relative;overflow:hidden;padding:8px;box-sizing:border-box;background:#080d1a;">
+          <div class="canvas-wrap" id="fieldCanvasContainer" style="display:flex;align-items:center;justify-content:center;flex:1 1 0;min-height:0;width:100%;height:auto;position:relative;overflow:hidden;padding:8px;box-sizing:border-box;background:var(--panel);">
             <div id="teamCanvasBox" class="team-canvas-box" style="position:relative;display:flex;align-items:center;justify-content:center;max-width:100%;max-height:100%;aspect-ratio:1/1;height:100%;width:100%;min-width:0;min-height:0;">
-              <canvas id="teamFieldCanvas" width="900" height="900" style="display:block;width:auto;height:auto;max-width:100%;max-height:100%;aspect-ratio:1/1;object-fit:contain;background:#0f172a;border-radius: 8px;box-shadow:0 8px 32px rgba(0,0,0,0.6);cursor:crosshair;"></canvas>
-              <div id="teammateCursorsLayer" style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;overflow:hidden;border-radius: 8px;z-index:25;">
+              <canvas id="teamFieldCanvas" width="900" height="900" style="display:block;width:auto;height:auto;max-width:100%;max-height:100%;aspect-ratio:1/1;object-fit:contain;background:var(--panel);border-radius: var(--radius);box-shadow:none;cursor:crosshair;"></canvas>
+              <div id="teammateCursorsLayer" style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;overflow:hidden;border-radius: var(--radius);z-index:25;">
                 <!-- Dynamically rendered collaborator cursors -->
               </div>
-              <div id="fieldPinsLayer" style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;border-radius: 8px;z-index:20;">
+              <div id="fieldPinsLayer" style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;border-radius: var(--radius);z-index:20;">
                 <!-- Dynamically rendered comment pins -->
               </div>
             </div>
@@ -370,33 +352,33 @@
 
           <!-- Real-Time Telemetry Chips Strip -->
           <div style="background:var(--card-inner);border-top:1px solid var(--border);padding:6px 14px;display:flex;align-items:center;gap:10px;font-size:0.72rem;overflow-x:auto;white-space:nowrap;flex-shrink:0;">
-            <div class="sim-hud-chip chip-score" id="simHudScore" style="color:#fbbf24;background:rgba(245,158,11,0.1);padding:3px 8px;border-radius: 4px;font-weight:700;" title="Live Auton Score">
-              🏆 0 pts
+            <div class="sim-hud-chip chip-score" id="simHudScore" style="color:var(--amber-text);background:var(--amber-soft);padding:3px 8px;border-radius: var(--radius);font-weight:700;" title="Live Auton Score">
+              0 pts
             </div>
-            <div class="sim-hud-chip chip-time" id="simHudTime" style="color:var(--text);background:rgba(255,255,255,0.05);padding:3px 8px;border-radius: 4px;font-family:ui-monospace,monospace;font-weight:700;" title="Elapsed Auton Time">
-              ⏱️ 0.00s / 15.00s
+            <div class="sim-hud-chip chip-time" id="simHudTime" style="color:var(--text);background:var(--hover);padding:3px 8px;border-radius: var(--radius);font-family:var(--font-mono);font-weight:700;" title="Elapsed Auton Time">
+              0.00s / 15.00s
             </div>
-            <div class="sim-hud-chip chip-speed" id="simHudSpeed" style="color:#38bdf8;background:rgba(56,189,248,0.1);padding:3px 8px;border-radius: 4px;font-family:ui-monospace,monospace;" title="Simulated Velocity">
-              🏎️ 0.0 in/s
+            <div class="sim-hud-chip chip-speed" id="simHudSpeed" style="color:var(--accent-text);background:var(--accent-soft);padding:3px 8px;border-radius: var(--radius);font-family:var(--font-mono);" title="Simulated Velocity">
+              0.0 in/s
             </div>
-            <div class="sim-hud-chip chip-collision legal" id="simHudCollision" style="color:#4ade80;background:rgba(34,197,94,0.1);padding:3px 8px;border-radius: 4px;font-weight:700;" title="Collision Clearance Status">
-              🛡️ Clear
+            <div class="sim-hud-chip chip-collision legal" id="simHudCollision" style="color:var(--green-text);background:var(--green-soft);padding:3px 8px;border-radius: var(--radius);font-weight:700;" title="Collision Clearance Status">
+              Clear
             </div>
-            <div class="sim-hud-chip chip-coords" id="simHudCoords" style="color:var(--text);background:rgba(255,255,255,0.05);padding:3px 8px;border-radius: 4px;font-family:ui-monospace,monospace;" title="Robot Pose">
-              📍 (-60.0", -60.0") θ=0°
+            <div class="sim-hud-chip chip-coords" id="simHudCoords" style="color:var(--text);background:var(--hover);padding:3px 8px;border-radius: var(--radius);font-family:var(--font-mono);" title="Robot Pose">
+              (-60.0", -60.0") θ=0°
             </div>
           </div>
 
           <!-- Bottom Playback & Simulation Scrubber -->
           <div class="controls" style="background:var(--panel);border-top:1px solid var(--border);padding:8px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-shrink:0;">
             <div style="display:flex;align-items:center;gap:8px;">
-              <button type="button" id="btnSimPlay" class="btn-team-primary" style="padding:6px 14px;font-size:0.78rem;">▶ Play Sim</button>
+              <button type="button" id="btnSimPlay" class="btn-team-primary" style="padding:6px 14px;font-size:0.78rem;">Play Sim</button>
               <button type="button" id="btnSimReset" class="btn-team-secondary" style="padding:6px 12px;font-size:0.78rem;">↺ Reset</button>
-              <span style="font-family:ui-monospace, monospace;font-size:0.85rem;color:var(--text-heading);font-weight:700;margin-left:6px;" id="lblSimTime">0.00s / 15.00s</span>
+              <span style="font-family:var(--font-mono);font-size:0.85rem;color:var(--text-heading);font-weight:700;margin-left:6px;" id="lblSimTime">0.00s / 15.00s</span>
             </div>
 
             <div style="flex:1;max-width:360px;margin:0 12px;">
-              <input type="range" id="simScrubber" min="0" max="15000" step="50" value="0" style="width:100%;accent-color:#38bdf8;" />
+              <input type="range" id="simScrubber" min="0" max="15000" step="50" value="0" style="width:100%;accent-color:var(--accent);" />
             </div>
 
             <div style="display:flex;align-items:center;gap:6px;">
@@ -405,15 +387,15 @@
           </div>
         </div>
 
-        <!-- VIEW 2: INTEGRATED C++ IDE STUDIO WITH PROJECT EXPLORER (Full .cpp, .hpp, .h support) -->
+        <!-- VIEW 2: INTEGRATED C++ IDE STUDIO WITH Files (Full .cpp, .hpp, .h support) -->
         <div id="teamIdeContainer" style="display:none;flex:1 1 0;flex-direction:row;background:var(--code-bg);overflow:hidden;min-height:0;height:100%;">
           <!-- Left IDE Project Explorer Sidebar -->
           <aside class="ide-sidebar" id="teamIdeSidebar" style="width:230px;flex-shrink:0;border-right:1px solid var(--border);background:var(--panel);display:flex;flex-direction:column;min-height:0;">
             <div class="ide-sidebar-header" style="padding:8px 10px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--card-inner);">
-              <h3 style="margin:0;font-size:0.72rem;font-weight:800;color:var(--muted);letter-spacing:0.05em;text-transform:uppercase;">PROJECT EXPLORER</h3>
+              <h3 style="margin:0;font-size:0.72rem;font-weight:700;color:var(--muted);">Files</h3>
               <div style="display:flex;gap:4px;">
-                <button type="button" id="btnTeamIdeNewFile" class="btn-xs-clean" style="background:#0284c7;color:#fff;border:none;padding:2px 7px;border-radius: 4px;font-size:0.68rem;font-weight:700;cursor:pointer;" title="Add new C++ source (.cpp) or header (.hpp, .h) file">+ File</button>
-                <button type="button" id="btnTeamIdeImportFolder" class="btn-xs-clean" style="font-size:0.68rem;cursor:pointer;" title="Import folder into team project">📂</button>
+                <button type="button" id="btnTeamIdeNewFile" class="btn-xs-clean" style="background:var(--accent);color:#fff;border:none;padding:2px 7px;border-radius: var(--radius);font-size:0.75rem;font-weight:700;cursor:pointer;" title="Add new C++ source (.cpp) or header (.hpp, .h) file">+ File</button>
+                <button type="button" id="btnTeamIdeImportFolder" class="btn-xs-clean" style="font-size:0.75rem;cursor:pointer;" title="Import folder into team project">Import</button>
                 <input type="file" id="teamIdeFolderFileInput" webkitdirectory directory mozdirectory hidden />
               </div>
             </div>
@@ -421,9 +403,9 @@
             <div class="ide-file-tree" id="teamIdeFileTree" style="flex:1;overflow-y:auto;padding:6px 4px;">
               <!-- Dynamically populated files -->
             </div>
-            <div style="padding:6px 10px;border-top:1px solid var(--border);background:var(--card);font-size:0.68rem;color:var(--muted);display:flex;align-items:center;justify-content:space-between;">
+            <div style="padding:6px 10px;border-top:1px solid var(--border);background:var(--card);font-size:0.75rem;color:var(--muted);display:flex;align-items:center;justify-content:space-between;">
               <span id="lblTeamIdeFilesCount">0 files</span>
-              <span style="color:#38bdf8;font-weight:700;">PROS C++</span>
+              <span style="color:var(--accent-text);font-weight:700;">PROS C++</span>
             </div>
           </aside>
 
@@ -436,24 +418,24 @@
             <div class="ide-tabs-bar" id="ideFileTabs" style="background:var(--panel);border-bottom:1px solid var(--border);padding:4px 8px;display:flex;align-items:center;justify-content:space-between;gap:8px;overflow-x:auto;">
               <div id="teamIdeTabsList" style="display:flex;align-items:center;gap:4px;overflow-x:auto;white-space:nowrap;">
                 <!-- Dynamically populated file tabs -->
-                <button type="button" class="planner-tab-btn active" data-file="autons.cpp" style="padding:4px 10px;font-size:0.75rem;">autons.cpp ⚡</button>
-                <button type="button" class="planner-tab-btn" data-file="include/autons.hpp" style="padding:4px 10px;font-size:0.75rem;">include/autons.hpp 📑</button>
+                <button type="button" class="planner-tab-btn active" data-file="autons.cpp" style="padding:4px 10px;font-size:0.75rem;">autons.cpp </button>
+                <button type="button" class="planner-tab-btn" data-file="include/autons.hpp" style="padding:4px 10px;font-size:0.75rem;">include/autons.hpp </button>
                 <button type="button" class="planner-tab-btn" data-file="main.cpp" style="padding:4px 10px;font-size:0.75rem;">main.cpp</button>
-                <button type="button" class="planner-tab-btn" data-file="include/robot-config.h" style="padding:4px 10px;font-size:0.75rem;">robot-config.h 📑</button>
+                <button type="button" class="planner-tab-btn" data-file="include/robot-config.h" style="padding:4px 10px;font-size:0.75rem;">robot-config.h </button>
               </div>
               <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-                <button type="button" id="btnSyncCppFromBlocks" class="btn-nav-compact" style="color:#38bdf8;font-size:0.72rem;">⚡ Sync from Blocks</button>
-                <button type="button" id="btnSaveCppCode" class="btn-team-primary" style="background:#16a34a;border-color:#22c55e;padding:4px 10px;font-size:0.72rem;">💾 Save Code</button>
-                <button type="button" id="btnIdePushGithub" class="btn-nav-compact" style="color:#4ade80;font-size:0.72rem;">🐙 Sync to GitHub</button>
-                <button type="button" id="btnProposeCodeSuggestion" class="btn-nav-compact" style="color:#f59e0b;font-size:0.72rem;">💡 Suggestion</button>
+                <button type="button" id="btnSyncCppFromBlocks" class="btn-nav-compact" style="color:var(--accent-text);font-size:0.72rem;">Sync from Blocks</button>
+                <button type="button" id="btnSaveCppCode" class="btn-team-primary" style="background:var(--green);border-color:var(--green);padding:4px 10px;font-size:0.72rem;">Save Code</button>
+                <button type="button" id="btnIdePushGithub" class="btn-nav-compact" style="color:var(--green-text);font-size:0.72rem;">Sync to GitHub</button>
+                <button type="button" id="btnProposeCodeSuggestion" class="btn-nav-compact" style="color:var(--amber-text);font-size:0.72rem;">Suggestion</button>
               </div>
             </div>
 
             <!-- Editor Breadcrumb & File Meta -->
             <div style="padding:4px 12px;background:var(--card);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;font-size:0.72rem;color:var(--muted);flex-shrink:0;">
               <div style="display:flex;align-items:center;gap:8px;">
-                <span>📄 <strong id="lblTeamIdeCurrentFile" style="color:var(--text-heading);">src/autons.cpp</strong></span>
-                <button type="button" id="btnTeamIdeDeleteActiveFile" class="btn-xs-clean" style="color:#f87171;font-size:0.68rem;padding:1px 6px;cursor:pointer;" title="Delete current active file">🗑️ Delete</button>
+                <span><strong id="lblTeamIdeCurrentFile" style="color:var(--text-heading);">src/autons.cpp</strong></span>
+                <button type="button" id="btnTeamIdeDeleteActiveFile" class="btn-xs-clean" style="color:var(--red-text);font-size:0.75rem;padding:1px 6px;cursor:pointer;" title="Delete current active file">Delete</button>
               </div>
               <div style="display:flex;align-items:center;gap:12px;">
                 <span id="lblIdeStatus">LemLib PROS C++ File</span>
@@ -478,10 +460,10 @@
         <div id="teamSuggestionsContainer" style="display:none;flex:1 1 0;flex-direction:column;padding:16px;background:var(--card-inner);overflow-y:auto;min-height:0;height:100%;">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
             <div>
-              <h3 style="margin:0;font-size:1.05rem;color:var(--text-heading);">💡 Team Code &amp; Path Suggestions</h3>
+              <h3 style="margin:0;font-size:1.05rem;color:var(--text-heading);">Team Code &amp; Path Suggestions</h3>
               <p style="margin:2px 0 0;font-size:0.75rem;color:var(--muted);">Teammates without write permission or members proposing changes submit suggestions here for review.</p>
             </div>
-            <button type="button" id="btnNewSuggestion" class="btn-team-primary" style="padding:6px 12px;font-size:0.78rem;background:#f59e0b;border-color:#d97706;color:#0b0f14;font-weight:800;">+ Propose Suggestion</button>
+            <button type="button" id="btnNewSuggestion" class="btn-team-primary" style="padding:6px 12px;font-size:0.78rem;background:var(--amber);border-color:var(--amber);color:#fff;font-weight:700;">+ Propose Suggestion</button>
           </div>
           <div id="suggestionsList">
             <!-- Dynamically populated suggestions -->
@@ -493,9 +475,9 @@
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:8px;flex-wrap:wrap;">
             <div>
               <div style="display:flex;align-items:center;gap:8px;">
-                <h3 style="margin:0;font-size:1.1rem;color:var(--text-heading);">Collaborative Match Replay &amp; Telemetry Analysis</h3>
+                <h3 style="margin:0;font-size:1.1rem;color:var(--text-heading);">Match replay</h3>
               </div>
-              <p style="margin:3px 0 0;font-size:0.75rem;color:var(--muted);">Inspect team match logs against planned trajectories, audit deviation heatmaps together, and pinpoint failure causes.</p>
+              <p style="margin:3px 0 0;font-size:0.75rem;color:var(--muted);">Compare a logged run with the planned path.</p>
             </div>
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
               <button type="button" id="btnTeamReplayLoadSample" class="btn-team-primary" style="padding:5px 10px;font-size:0.75rem;">Load Sample Log</button>
@@ -506,17 +488,17 @@
           </div>
 
           <!-- Scenario Chips -->
-          <div style="display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--border);border-radius: 8px;padding:8px 12px;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--border);border-radius: var(--radius);padding:8px 12px;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
               <span style="font-size:0.72rem;color:var(--muted);font-weight:700;">Simulated Run:</span>
               <div class="replay-quick-actions" id="teamReplayScenariosGroup">
-                <button type="button" class="replay-quick-btn active" data-scenario="slip">⚡ Wheel Slip</button>
-                <button type="button" class="replay-quick-btn" data-scenario="collision">🛡️ Goal Collision</button>
-                <button type="button" class="replay-quick-btn" data-scenario="oscillation">🎛️ Underdamped PID</button>
-                <button type="button" class="replay-quick-btn" data-scenario="clean">✨ Clean Run</button>
+                <button type="button" class="replay-quick-btn active" data-scenario="slip">Wheel Slip</button>
+                <button type="button" class="replay-quick-btn" data-scenario="collision">Goal Collision</button>
+                <button type="button" class="replay-quick-btn" data-scenario="oscillation">Underdamped PID</button>
+                <button type="button" class="replay-quick-btn" data-scenario="clean">Clean Run</button>
               </div>
             </div>
-            <span id="teamReplayLogBadge" style="font-size:0.7rem;color:#4ade80;background:rgba(34,197,94,0.15);padding:2px 8px;border-radius: 8px;border:1px solid rgba(34,197,94,0.3);">● Ready</span>
+            <span id="teamReplayLogBadge" style="font-size:0.75rem;color:var(--green-text);background:var(--green-soft);padding:2px 8px;border-radius: var(--radius);border:1px solid var(--green-line);">● Ready</span>
           </div>
 
           <!-- Replay Grid -->
@@ -529,27 +511,27 @@
 
               <div class="replay-legend-bar">
                 <div class="replay-legend-item">
-                  <span class="replay-legend-line" style="background:#38bdf8;border:1px dashed #fff;"></span>
+                  <span class="replay-legend-line" style="background:var(--accent);border:1px dashed var(--border);"></span>
                   <span>Team Plan</span>
                 </div>
                 <div class="replay-legend-item">
-                  <span class="replay-legend-line" style="background:#22c55e;"></span>
+                  <span class="replay-legend-line" style="background:var(--green);"></span>
                   <span>Actual Run (Heatmap)</span>
                 </div>
                 <div class="replay-legend-item">
-                  <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#ef4444;"></span>
+                  <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);"></span>
                   <span>Max Drift</span>
                 </div>
               </div>
 
               <!-- Controls -->
               <div class="replay-controls-bar">
-                <button type="button" id="btnTeamReplayPlay" class="btn-xs-clean" style="background:#0284c7;color:#fff;border-radius: 4px;padding:6px 12px;font-size:0.76rem;font-weight:700;cursor:pointer;">▶ Play</button>
-                <button type="button" id="btnTeamReplayReset" class="btn-xs-clean" style="background:#1e293b;border:1px solid #334155;color:#cbd5e1;border-radius: 4px;padding:6px 10px;font-size:0.72rem;cursor:pointer;">↺</button>
-                
+                <button type="button" id="btnTeamReplayPlay" class="btn-xs-clean" style="background:var(--accent);color:#fff;border-radius: var(--radius);padding:6px 12px;font-size:0.76rem;font-weight:700;cursor:pointer;">Play</button>
+                <button type="button" id="btnTeamReplayReset" class="btn-xs-clean" style="background:var(--card);border:1px solid var(--border);color:var(--text);border-radius: var(--radius);padding:6px 10px;font-size:0.72rem;cursor:pointer;">↺</button>
+
                 <div class="replay-scrubber-wrap">
-                  <input type="range" id="teamReplayScrubber" min="0" max="15000" step="50" value="0" style="width:100%;accent-color:#f59e0b;" />
-                  <span id="teamReplayTimeDisplay" style="font-family:ui-monospace, monospace;font-size:0.78rem;color:var(--text-heading);font-weight:700;white-space:nowrap;">0.00s / 15.00s</span>
+                  <input type="range" id="teamReplayScrubber" min="0" max="15000" step="50" value="0" style="width:100%;accent-color:var(--amber);" />
+                  <span id="teamReplayTimeDisplay" style="font-family:var(--font-mono);font-size:0.78rem;color:var(--text-heading);font-weight:700;white-space:nowrap;">0.00s / 15.00s</span>
                 </div>
               </div>
             </div>
@@ -578,8 +560,8 @@
               <!-- Root cause diagnostics -->
               <div class="replay-diagnostics-card" style="max-height:420px;">
                 <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);padding-bottom:6px;">
-                  <strong style="font-size:0.82rem;color:var(--text-heading);">🔍 Step-by-Step Failure Diagnosis</strong>
-                  <span style="font-size:0.68rem;color:var(--muted);">Click to inspect step</span>
+                  <strong style="font-size:0.82rem;color:var(--text-heading);">What went wrong</strong>
+                  <span style="font-size:0.75rem;color:var(--muted);">Click to inspect step</span>
                 </div>
                 <div id="teamReplayDiagnosticsList" style="display:flex;flex-direction:column;gap:8px;">
                   <!-- Dynamically populated -->
@@ -592,37 +574,35 @@
         <!-- VIEW 5: ADMIN DASHBOARD VIEW TAB -->
         <div id="teamAdminViewContainer" style="display:none;flex-direction:column;flex:1 1 0;min-height:0;height:100%;overflow-y:auto;padding:16px;box-sizing:border-box;background:var(--card-inner);gap:16px;">
           <!-- Admin Header Bar -->
-          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;background:var(--card);border:1px solid var(--border);border-radius: 8px;padding:14px 18px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;background:var(--card);border:1px solid var(--border);border-radius: var(--radius);padding:14px 18px;">
             <div style="display:flex;align-items:center;gap:12px;">
-              <span style="font-size:1.8rem;background:rgba(245,158,11,0.15);border:1px solid rgba(245,158,11,0.3);width:44px;height:44px;border-radius: 8px;display:flex;align-items:center;justify-content:center;">🛡️</span>
               <div>
-                <h2 style="margin:0;font-size:1.15rem;color:var(--text-heading);font-weight:800;">Team Admin Dashboard</h2>
-                <p style="margin:2px 0 0;font-size:0.75rem;color:var(--muted);">Manage workspace member permissions, generate 6-digit hex verification invites &amp; kick members</p>
+                <h2 style="margin:0;font-size:1.15rem;color:var(--text-heading);font-weight:700;">Team Admin Dashboard</h2>
+                <p style="margin:2px 0 0;font-size:0.75rem;color:var(--muted);">Roles, invites and members</p>
               </div>
             </div>
             <div style="display:flex;align-items:center;gap:8px;">
-              <a href="admin.html" target="_blank" class="btn-team-secondary" style="color:#38bdf8;border-color:rgba(56,189,248,0.4);text-decoration:none;display:inline-flex;align-items:center;gap:6px;font-size:0.75rem;padding:6px 12px;font-weight:700;" title="Open standalone full-page Admin view">
-                ⛶ Fullscreen Admin Page
+              <a href="admin.html" target="_blank" class="btn-team-secondary" style="color:var(--accent-text);border-color:var(--accent-line);text-decoration:none;display:inline-flex;align-items:center;gap:6px;font-size:0.75rem;padding:6px 12px;font-weight:700;" title="Open standalone full-page Admin view">
+                Open team admin
               </a>
               <button type="button" id="btnAdminSavePermissions" class="btn-team-primary" style="padding:6px 14px;font-size:0.78rem;">
-                💾 Save Permissions
+                Save Permissions
               </button>
             </div>
           </div>
 
           <!-- 6-Digit Hex Invite Generator Card -->
-          <div style="background:var(--card);border:1px solid var(--border);border-radius: 8px;padding:16px 18px;">
+          <div style="background:var(--card);border:1px solid var(--border);border-radius: var(--radius);padding:16px 18px;">
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
               <div style="display:flex;align-items:center;gap:8px;">
-                <span style="font-size:1.1rem;">🔐</span>
-                <strong style="font-size:0.88rem;color:var(--text-heading);">Generate 6-Digit Hex Team Invite</strong>
+                <strong style="font-size:0.88rem;color:var(--text-heading);">Invite by email</strong>
               </div>
-              <span style="font-size:0.72rem;color:var(--muted);">Recipient must solve the 3-code challenge to join</span>
+              <span style="font-size:0.72rem;color:var(--muted);">They pick your code from three to join</span>
             </div>
             <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
               <input type="email" id="txtAdminInviteEmail" class="form-input" placeholder="teammate@gmail.com (recipient Gmail)..." style="flex:1;min-width:240px;padding:8px 12px;font-size:0.8rem;" />
-              <button type="button" id="btnAdminGenerateHexInvite" class="btn-team-primary" style="padding:8px 16px;font-size:0.8rem;white-space:nowrap;background:#0284c7;">
-                ⚡ Create Hex Invite Code
+              <button type="button" id="btnAdminGenerateHexInvite" class="btn-team-primary" style="padding:8px 16px;font-size:0.8rem;white-space:nowrap;background:var(--accent);">
+                Create invite
               </button>
             </div>
             <!-- Live Active Invites Strip -->
@@ -630,19 +610,19 @@
           </div>
 
           <!-- Teammate Roster & Permissions Table with Search -->
-          <div style="background:var(--card);border:1px solid var(--border);border-radius: 8px;padding:16px 18px;display:flex;flex-direction:column;gap:12px;">
+          <div style="background:var(--card);border:1px solid var(--border);border-radius: var(--radius);padding:16px 18px;display:flex;flex-direction:column;gap:12px;">
             <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
               <div style="display:flex;align-items:center;gap:8px;">
-                <strong style="font-size:0.88rem;color:var(--text-heading);">👥 Workspace Members (<span id="lblAdminMemberCount">0</span>)</strong>
+                <strong style="font-size:0.88rem;color:var(--text-heading);">Workspace Members (<span id="lblAdminMemberCount">0</span>)</strong>
               </div>
               <!-- Search existing users / teammates -->
               <div style="position:relative;width:280px;max-width:100%;">
-                <input type="text" id="txtAdminSearchMembers" class="form-input" placeholder="🔍 Search members by name or email..." style="width:100%;padding:6px 10px;font-size:0.75rem;" />
+                <input type="text" id="txtAdminSearchMembers" class="form-input" placeholder="Search members by name or email..." style="width:100%;padding:6px 10px;font-size:0.75rem;" />
               </div>
             </div>
 
             <!-- Interactive Members Table -->
-            <div id="adminMembersTableWrap" style="background:var(--card-inner);border:1px solid var(--border);border-radius: 8px;overflow-x:auto;">
+            <div id="adminMembersTableWrap" style="background:var(--card-inner);border:1px solid var(--border);border-radius: var(--radius);overflow-x:auto;">
               <!-- Dynamically populated admin roster table -->
             </div>
           </div>
@@ -657,12 +637,12 @@
         <!-- Top Segmented Tabs -->
         <div class="planner-tab-bar" style="margin-bottom:4px;">
           <button type="button" class="planner-tab-btn active" id="tabBtnActions" data-tab="actions">
-            <span>🧩 Action Flow</span>
-            <span style="background:rgba(56,189,248,0.2);color:#38bdf8;padding:1px 6px;border-radius: 8px;font-size:0.68rem;" id="badgeActionsCount">0</span>
+            <span>Action Flow</span>
+            <span style="background:var(--accent-soft);color:var(--accent-text);padding:1px 6px;border-radius: var(--radius);font-size:0.75rem;" id="badgeActionsCount">0</span>
           </button>
           <button type="button" class="planner-tab-btn" id="tabBtnVersions" data-tab="versions">
-            <span>📜 Version History</span>
-            <span style="background:rgba(245,158,11,0.2);color:#f59e0b;padding:1px 6px;border-radius: 8px;font-size:0.68rem;" id="badgeVersionsCount">0</span>
+            <span>Version History</span>
+            <span style="background:var(--amber-soft);color:var(--amber-text);padding:1px 6px;border-radius: var(--radius);font-size:0.75rem;" id="badgeVersionsCount">0</span>
           </button>
         </div>
 
@@ -671,29 +651,29 @@
           <!-- Visual Block Palette -->
           <div class="palette-bar" style="margin-bottom:4px;">
             <div class="palette-header">
-              <span class="palette-title"><span>🧩</span> Action Palette</span>
-              <span style="font-size:0.68rem;color:#38bdf8;">Click to insert</span>
+              <span class="palette-title"> Action Palette</span>
+              <span style="font-size:0.75rem;color:var(--accent-text);">Click to insert</span>
             </div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;">
-              <button type="button" id="btnPaletteMovePoint" class="btn-nav-compact" style="background:#0284c7;color:#fff;border-color:#0369a1;text-align:left;padding:5px 8px;font-size:0.75rem;">📍 MoveToPoint</button>
-              <button type="button" id="btnPaletteMovePose" class="btn-nav-compact" style="background:#0369a1;color:#fff;border-color:#0284c7;text-align:left;padding:5px 8px;font-size:0.75rem;">🧭 MoveToPose</button>
-              <button type="button" id="btnPaletteTurnPoint" class="btn-nav-compact" style="background:#6366f1;color:#fff;border-color:#4f46e5;text-align:left;padding:5px 8px;font-size:0.75rem;">🎯 TurnToPoint</button>
-              <button type="button" id="btnPaletteTurn" class="btn-nav-compact" style="background:#7c3aed;color:#fff;border-color:#6d28d9;text-align:left;padding:5px 8px;font-size:0.75rem;">🔄 TurnToHeading</button>
-              <button type="button" id="btnPaletteSwing" class="btn-nav-compact" style="background:#a855f7;color:#fff;border-color:#9333ea;text-align:left;padding:5px 8px;font-size:0.75rem;">🏎️ SwingToHeading</button>
-              <button type="button" id="btnPaletteBezier" class="btn-nav-compact" style="background:#06b6d4;color:#0b1120;font-weight:800;border-color:#0891b2;text-align:left;padding:5px 8px;font-size:0.75rem;">🌊 Bezier Curve</button>
-              <button type="button" id="btnPaletteIfElse" class="btn-nav-compact" style="background:#ea580c;color:#fff;border-color:#c2410c;text-align:left;padding:5px 8px;font-size:0.75rem;">🔀 If / Else</button>
-              <button type="button" id="btnPaletteLoop" class="btn-nav-compact" style="background:#10b981;color:#fff;border-color:#047857;text-align:left;padding:5px 8px;font-size:0.75rem;">🔁 Loop Flow</button>
-              <button type="button" id="btnPaletteWait" class="btn-nav-compact" style="background:#d97706;color:#fff;border-color:#b45309;text-align:left;padding:5px 8px;font-size:0.75rem;">⏱️ Delay / Wait</button>
-              <button type="button" id="btnPaletteCustom" class="btn-nav-compact" style="background:#16a34a;color:#fff;border-color:#15803d;text-align:left;padding:5px 8px;font-size:0.75rem;">⚙️ Custom C++</button>
+              <button type="button" id="btnPaletteMovePoint" class="btn-nav-compact" style="background:var(--accent);color:#fff;border-color:var(--accent);text-align:left;padding:5px 8px;font-size:0.75rem;">MoveToPoint</button>
+              <button type="button" id="btnPaletteMovePose" class="btn-nav-compact" style="background:var(--accent);color:#fff;border-color:var(--accent);text-align:left;padding:5px 8px;font-size:0.75rem;">MoveToPose</button>
+              <button type="button" id="btnPaletteTurnPoint" class="btn-nav-compact" style="background:var(--accent);color:#fff;border-color:var(--accent);text-align:left;padding:5px 8px;font-size:0.75rem;">TurnToPoint</button>
+              <button type="button" id="btnPaletteTurn" class="btn-nav-compact" style="background:var(--accent);color:#fff;border-color:var(--accent);text-align:left;padding:5px 8px;font-size:0.75rem;">TurnToHeading</button>
+              <button type="button" id="btnPaletteSwing" class="btn-nav-compact" style="background:var(--accent);color:#fff;border-color:var(--accent);text-align:left;padding:5px 8px;font-size:0.75rem;">SwingToHeading</button>
+              <button type="button" id="btnPaletteBezier" class="btn-nav-compact" style="background:var(--accent);color:#fff;font-weight:700;border-color:var(--accent);text-align:left;padding:5px 8px;font-size:0.75rem;">Bezier Curve</button>
+              <button type="button" id="btnPaletteIfElse" class="btn-nav-compact" style="background:var(--amber);color:#fff;border-color:var(--amber);text-align:left;padding:5px 8px;font-size:0.75rem;">If / Else</button>
+              <button type="button" id="btnPaletteLoop" class="btn-nav-compact" style="background:var(--green);color:#fff;border-color:var(--green-line);text-align:left;padding:5px 8px;font-size:0.75rem;">Loop Flow</button>
+              <button type="button" id="btnPaletteWait" class="btn-nav-compact" style="background:var(--amber);color:#fff;border-color:var(--amber);text-align:left;padding:5px 8px;font-size:0.75rem;">Delay / Wait</button>
+              <button type="button" id="btnPaletteCustom" class="btn-nav-compact" style="background:var(--green);color:#fff;border-color:var(--green);text-align:left;padding:5px 8px;font-size:0.75rem;">Custom C++</button>
             </div>
           </div>
 
           <div style="display:flex;align-items:center;justify-content:space-between;margin:4px 0;">
             <span style="font-size:0.8rem;font-weight:700;color:var(--text-heading);">Action Sequence</span>
             <div style="display:flex;gap:4px;">
-              <button type="button" id="btnAddActionMovePoint" class="btn-xs-clean" style="background:#0284c7;color:#fff;border:none;padding:3px 6px;border-radius: 4px;cursor:pointer;font-size:0.7rem;font-weight:700;">+ Point</button>
-              <button type="button" id="btnAddActionMovePose" class="btn-xs-clean" style="background:#0284c7;color:#fff;border:none;padding:3px 6px;border-radius: 4px;cursor:pointer;font-size:0.7rem;font-weight:700;">+ Pose</button>
-              <button type="button" id="btnAddActionTurn" class="btn-xs-clean" style="background:#7c3aed;color:#fff;border:none;padding:3px 6px;border-radius: 4px;cursor:pointer;font-size:0.7rem;font-weight:700;">+ Turn</button>
+              <button type="button" id="btnAddActionMovePoint" class="btn-xs-clean" style="background:var(--accent);color:#fff;border:none;padding:3px 6px;border-radius: var(--radius);cursor:pointer;font-size:0.75rem;font-weight:700;">+ Point</button>
+              <button type="button" id="btnAddActionMovePose" class="btn-xs-clean" style="background:var(--accent);color:#fff;border:none;padding:3px 6px;border-radius: var(--radius);cursor:pointer;font-size:0.75rem;font-weight:700;">+ Pose</button>
+              <button type="button" id="btnAddActionTurn" class="btn-xs-clean" style="background:var(--accent);color:#fff;border:none;padding:3px 6px;border-radius: var(--radius);cursor:pointer;font-size:0.75rem;font-weight:700;">+ Turn</button>
             </div>
           </div>
 
@@ -704,7 +684,7 @@
           <!-- Manual Checkpoint Button -->
           <div style="margin-top:auto;padding-top:12px;border-top:1px solid var(--border);">
             <button type="button" id="btnManualCheckpoint" class="btn-team-primary" style="width:100%;justify-content:center;padding:9px;">
-              💾 Save Team Checkpoint (Auto-attributing You)
+              Save checkpoint
             </button>
           </div>
         </div>
@@ -714,9 +694,9 @@
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
             <div>
               <h3 style="margin:0;font-size:0.95rem;color:var(--text-heading);">Team Version History</h3>
-              <p style="margin:2px 0 0;font-size:0.72rem;color:var(--muted);">Stores checkpoints with full author attribution</p>
+              <p style="margin:2px 0 0;font-size:0.72rem;color:var(--muted);">Records who saved each version</p>
             </div>
-            <span style="font-size:0.7rem;background:rgba(245,158,11,0.15);color:#f59e0b;padding:2px 8px;border-radius: 8px;font-weight:700;" id="lblVersionCapPill">
+            <span style="font-size:0.75rem;background:var(--amber-soft);color:var(--amber-text);padding:2px 8px;border-radius: var(--radius);font-weight:700;" id="lblVersionCapPill">
               Checkpoints
             </span>
           </div>
@@ -741,51 +721,41 @@
       <div class="team-setup-card">
         <div class="team-setup-header">
           <div style="display:flex;align-items:center;gap:12px;">
-            <span style="font-size:0.9rem;font-family:var(--font-mono);font-weight:700;color:var(--accent);background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.3);width:48px;height:48px;border-radius: 8px;display:flex;align-items:center;justify-content:center;">TEAM</span>
             <div>
-              <h1 style="margin:0;font-size:1.3rem;color:var(--text-heading);font-weight:800;letter-spacing:-0.02em;">VEX Team Workspace Setup</h1>
-              <p style="margin:3px 0 0;font-size:0.78rem;color:var(--muted);">Real-time multi-user editing, live field telemetry &amp; 500 version checkpoints</p>
+              <h2 style="margin:0;font-size:1.2rem;">Set up your team</h2>
+              <p style="margin:3px 0 0;font-size:0.78rem;color:var(--muted);">Create a team, or join one with its code.</p>
             </div>
           </div>
         </div>
 
         <div class="team-setup-body">
-          <!-- Explanatory Banner -->
-          <div style="background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.25);border-radius: 8px;padding:12px 14px;margin-bottom:16px;font-size:0.78rem;line-height:1.45;color:var(--text);">
-            <strong style="color:#38bdf8;">📌 Team Collaboration Rules:</strong><br/>
-            • Different Gmail addresses collaborate seamlessly on the same shared team.<br/>
-            • <strong>1 Gmail account belongs to 1 team at a time</strong>.<br/>
-            • Full audit history: tracks who edited what and retains up to <strong>500 version checkpoints</strong>!
-          </div>
-
           <!-- Google / Workspace Account Configuration -->
-          <div style="background:var(--card);border:1px solid var(--border);border-radius: 8px;padding:12px 14px;margin-bottom:16px;">
+          <div style="background:var(--card);border:1px solid var(--border);border-radius: var(--radius);padding:12px 14px;margin-bottom:16px;">
             <label for="txtUserAccountEmail" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-size:0.76rem;color:var(--muted);font-weight:700;">
-              <span>👤 Your Google / Workspace Account:</span>
-              <span id="badgeAuthStatus" style="font-size:0.7rem;background:rgba(34,197,94,0.15);color:#4ade80;padding:2px 8px;border-radius: 8px;font-weight:700;">Account Ready</span>
+              <span>Your email</span>
+              <span id="badgeAuthStatus" style="font-size:0.75rem;background:var(--green-soft);color:var(--green-text);padding:2px 8px;border-radius: var(--radius);font-weight:700;">Account Ready</span>
             </label>
             <div style="display:flex;gap:8px;">
               <input type="email" id="txtUserAccountEmail" class="form-input" placeholder="e.g. teammate@example.com" style="flex:1;font-size:0.84rem;" />
               <button type="button" id="btnGateSignInDirect" class="btn-team-secondary" style="font-size:0.76rem;padding:6px 12px;white-space:nowrap;" title="Authenticate with Google Popup if supported">
-                🔐 Google Sign-In
+                Google Sign-In
               </button>
             </div>
-            <span style="font-size:0.68rem;color:var(--muted);margin-top:4px;display:block;">Saved securely on your device across sessions. Enter your Gmail address or click Google Sign-In.</span>
+            <span style="font-size:0.75rem;color:var(--muted);margin-top:4px;display:block;">Teammates see this address. It is remembered in this browser.</span>
           </div>
 
           <!-- Google Drive Backup & Recovery -->
-          <div style="background:var(--card);border:1px solid var(--border);border-radius: 8px;padding:12px 14px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;">
+          <div style="background:var(--card);border:1px solid var(--border);border-radius: var(--radius);padding:12px 14px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;">
             <div style="flex:1;min-width:0;">
               <div style="font-weight:700;font-size:0.82rem;color:var(--text-heading);display:flex;align-items:center;gap:6px;">
-                <span>☁️ Google Drive Workspace Recovery</span>
-                <span style="font-size:0.62rem;background:rgba(56,189,248,0.12);color:#38bdf8;padding:1px 6px;border-radius: 4px;font-weight:700;">Multi-Device Sync</span>
+                <span>Restore from Google Drive</span>
               </div>
-              <div style="font-size:0.68rem;color:var(--muted);margin-top:3px;line-height:1.35;">
-                Want to restore an existing team from your Google Drive on this device? Authenticate and retrieve your team workspaces immediately.
+              <div style="font-size:0.75rem;color:var(--muted);margin-top:3px;line-height:1.35;">
+                Load a team you saved to your Drive.
               </div>
             </div>
-            <button type="button" id="btnRestoreFromDrive" class="btn-team-secondary" style="font-size:0.75rem;padding:6px 12px;white-space:nowrap;border-color:#38bdf8;color:#38bdf8;" title="Restore team file from your personal Google Drive">
-              ☁️ Restore from Drive
+            <button type="button" id="btnRestoreFromDrive" class="btn-team-secondary" style="font-size:0.75rem;padding:6px 12px;white-space:nowrap;border-color:var(--accent);color:var(--accent-text);" title="Restore team file from your personal Google Drive">
+              Restore from Drive
             </button>
           </div>
 
@@ -793,10 +763,10 @@
             <!-- Tabs: Create vs Join -->
             <div class="planner-tab-bar" style="margin-bottom:18px;">
               <button type="button" id="tabGateCreate" class="planner-tab-btn active" style="flex:1;padding:8px;">
-                ✨ Register / Create Team
+                Create a team
               </button>
               <button type="button" id="tabGateJoin" class="planner-tab-btn" style="flex:1;padding:8px;">
-                🔗 Join Existing Team (5-Min OTP)
+                Join a team
               </button>
             </div>
 
@@ -807,51 +777,51 @@
                 <input type="text" id="txtNewTeamName" class="form-input" placeholder="e.g. 217A Thunder" value="" />
               </div>
               <div class="form-group">
-                <label for="txtNewVexNumber">VEX Team Number</label>
+                <label for="txtNewVexNumber">Team number</label>
                 <input type="text" id="txtNewVexNumber" class="form-input" placeholder="e.g. 217A" value="" />
               </div>
               <div class="form-group">
-                <label for="selNewRole">Your Role on Drive Team</label>
+                <label for="selNewRole">Your role</label>
                 <select id="selNewRole" class="form-input">
-                  <option value="Programmer" selected>💻 Programmer (C++ &amp; LemLib Autons)</option>
-                  <option value="Driver">🎮 Driver (Match Execution &amp; Waypoints)</option>
-                  <option value="Coach">📋 Coach (Match Strategy &amp; Scouting)</option>
-                  <option value="Strategist">🎯 Strategist (Alliances &amp; Field Routing)</option>
+                  <option value="Programmer" selected>Programmer</option>
+                  <option value="Driver">Driver</option>
+                  <option value="Coach">Coach</option>
+                  <option value="Strategist">Strategist</option>
                 </select>
               </div>
 
               <!-- Project Source Options for Team Owner -->
               <div class="form-group" style="margin-top:14px;">
                 <label style="display:flex;align-items:center;justify-content:space-between;">
-                  <span>Initial Project &amp; Autonomous Source</span>
-                  <span style="font-size:0.7rem;color:#38bdf8;font-weight:700;">Owner Option</span>
+                  <span>Start from</span>
+                  <span style="font-size:0.75rem;color:var(--accent-text);font-weight:700;">Owner Option</span>
                 </label>
                 <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px;">
-                  <label style="display:flex;align-items:flex-start;gap:8px;background:var(--card);border:1px solid var(--border);border-radius: 4px;padding:8px 10px;cursor:pointer;">
+                  <label style="display:flex;align-items:flex-start;gap:8px;background:var(--card);border:1px solid var(--border);border-radius: var(--radius);padding:8px 10px;cursor:pointer;">
                     <input type="radio" name="initProjectSource" id="srcRadioTemplate" value="template" checked style="margin-top:3px;" />
                     <div>
-                      <div style="font-weight:700;font-size:0.8rem;color:var(--text-heading);">✨ Default High Stakes Template</div>
-                      <div style="font-size:0.7rem;color:var(--muted);">Clean autonomous routine with standard field start pose</div>
+                      <div style="font-weight:700;font-size:0.8rem;color:var(--text-heading);">Blank project</div>
+                      <div style="font-size:0.75rem;color:var(--muted);">One empty routine</div>
                     </div>
                   </label>
-                  <label style="display:flex;align-items:flex-start;gap:8px;background:var(--card);border:1px solid var(--border);border-radius: 4px;padding:8px 10px;cursor:pointer;">
+                  <label style="display:flex;align-items:flex-start;gap:8px;background:var(--card);border:1px solid var(--border);border-radius: var(--radius);padding:8px 10px;cursor:pointer;">
                     <input type="radio" name="initProjectSource" id="srcRadioPlanner" value="planner" style="margin-top:3px;" />
                     <div>
-                      <div style="font-weight:700;font-size:0.8rem;color:#38bdf8;">🗺️ Import from Visual Planner</div>
-                      <div style="font-size:0.7rem;color:var(--muted);" id="lblGatePlannerPreview">Load active routines and robot setup from your local planner</div>
+                      <div style="font-weight:700;font-size:0.8rem;color:var(--accent-text);">Import from planner</div>
+                      <div style="font-size:0.75rem;color:var(--muted);" id="lblGatePlannerPreview">The routines and robot setup in this browser</div>
                     </div>
                   </label>
-                  <label style="display:flex;align-items:flex-start;gap:8px;background:var(--card);border:1px solid var(--border);border-radius: 4px;padding:8px 10px;cursor:pointer;">
+                  <label style="display:flex;align-items:flex-start;gap:8px;background:var(--card);border:1px solid var(--border);border-radius: var(--radius);padding:8px 10px;cursor:pointer;">
                     <input type="radio" name="initProjectSource" id="srcRadioGithub" value="github" style="margin-top:3px;" />
                     <div>
-                      <div style="font-weight:700;font-size:0.8rem;color:#4ade80;">🐙 Import from GitHub Repository</div>
-                      <div style="font-size:0.7rem;color:var(--muted);">Clone an existing PROS LemLib robot code repository</div>
+                      <div style="font-weight:700;font-size:0.8rem;color:var(--green-text);">Import from GitHub</div>
+                      <div style="font-size:0.75rem;color:var(--muted);">An existing PROS or LemLib repository</div>
                     </div>
                   </label>
                 </div>
 
                 <!-- GitHub Fields when GitHub source is selected in gate -->
-                <div id="gateGithubFields" style="display:none;background:var(--card-inner);border:1px solid var(--border);border-radius: 4px;padding:10px;margin-top:8px;">
+                <div id="gateGithubFields" style="display:none;background:var(--card-inner);border:1px solid var(--border);border-radius: var(--radius);padding:10px;margin-top:8px;">
                   <div style="margin-bottom:8px;">
                     <label for="txtGateGithubRepo" style="font-size:0.74rem;">GitHub Repository</label>
                     <input type="text" id="txtGateGithubRepo" class="form-input" placeholder="e.g. LemLib/LemLib or owner/robot-code" style="font-size:0.78rem;" />
@@ -862,7 +832,7 @@
                       <input type="text" id="txtGateGithubBranch" class="form-input" placeholder="main" style="font-size:0.78rem;" />
                     </div>
                     <div style="flex:1;">
-                      <label for="txtGateGithubToken" style="font-size:0.74rem;">PAT Token (for private repos)</label>
+                      <label for="txtGateGithubToken" style="font-size:0.74rem;">Access token (private repositories only)</label>
                       <input type="password" id="txtGateGithubToken" class="form-input" placeholder="Optional token" style="font-size:0.78rem;" />
                     </div>
                   </div>
@@ -870,48 +840,48 @@
               </div>
 
               <button type="button" id="btnSubmitCreateTeam" class="btn-team-primary" style="width:100%;justify-content:center;padding:12px;margin-top:8px;font-size:0.86rem;">
-                🚀 Create Team &amp; Start Collaborating
+                Create team
               </button>
-              <div id="createAlertBox" style="display:none;margin-top:10px;padding:10px 12px;border-radius: 4px;font-size:0.78rem;"></div>
+              <div id="createAlertBox" style="display:none;margin-top:10px;padding:10px 12px;border-radius: var(--radius);font-size:0.78rem;"></div>
             </div>
 
             <!-- PANE 2: Join Team -->
             <div id="paneGateJoin" style="display:none;">
               <!-- 5-Minute OTP Security Callout -->
-              <div style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.3);border-radius: 8px;padding:12px;margin-bottom:16px;font-size:0.76rem;line-height:1.45;color:var(--text);">
-                <strong style="color:#fbbf24;">🛡️ 5-Minute Authorization OTP Required:</strong><br/>
-                To enter an existing team, you must enter a constantly changing (every 5 min) code as an OTP to ensure that you are authorized to join. Ask an active teammate currently on the team workspace for their live code.<br/>
-                <span style="color:#6ee7b7;font-size:0.72rem;margin-top:4px;display:inline-block;">✅ After joining, you will not need to rejoin again unless you leave the team.</span>
+              <div style="background:var(--amber-soft);border:1px solid var(--amber-line);border-radius: var(--radius);padding:12px;margin-bottom:16px;font-size:0.76rem;line-height:1.45;color:var(--text);">
+                <strong style="color:var(--amber-text);">You need two codes.</strong><br/>
+                Ask a teammate for the team code and the join code at the top of their Team page. The join code changes every 5 minutes.<br/>
+                <span style="color:var(--green-text);font-size:0.72rem;margin-top:4px;display:inline-block;">You only need them once.</span>
               </div>
 
               <div class="form-group">
                 <label for="txtJoinCode">Team Code</label>
-                <input type="text" id="txtJoinCode" class="form-input" placeholder="e.g. VEX-742" style="font-family:ui-monospace, monospace;text-transform:uppercase;font-size:1.1rem;letter-spacing:0.1em;text-align:center;" />
-                <span style="font-size:0.7rem;color:var(--muted);display:block;margin-top:4px;">Ask your teammate for their team code (displayed at the top of their screen).</span>
+                <input type="text" id="txtJoinCode" class="form-input" placeholder="e.g. VEX-742" style="font-family:var(--font-mono);text-transform:uppercase;font-size:1.1rem;text-align:center;" />
+                <span style="font-size:0.75rem;color:var(--muted);display:block;margin-top:4px;">Shown at the top of the Team page.</span>
               </div>
 
               <div class="form-group">
                 <label for="txtJoinOtp" style="display:flex;align-items:center;justify-content:space-between;">
-                  <span>5-Minute Authorization OTP</span>
-                  <span style="background:rgba(56,189,248,0.15);border:1px solid rgba(56,189,248,0.35);color:#38bdf8;padding:2px 8px;border-radius: 8px;font-size:0.68rem;font-weight:700;">⏱️ Changes Every 5 Min</span>
+                  <span>Join code</span>
+                  <span style="background:var(--accent-soft);border:1px solid var(--accent-line);color:var(--accent-text);padding:2px 8px;border-radius: var(--radius);font-size:0.75rem;font-weight:700;">Changes Every 5 Min</span>
                 </label>
-                <input type="text" id="txtJoinOtp" class="form-input" placeholder="e.g. 482910" maxlength="8" style="font-family:ui-monospace, monospace;font-size:1.15rem;letter-spacing:0.18em;text-align:center;color:#38bdf8;font-weight:700;" />
-                <span style="font-size:0.7rem;color:var(--muted);display:block;margin-top:4px;">Ask an active team member on the workspace to provide the live 6-digit OTP from their header.</span>
+                <input type="text" id="txtJoinOtp" class="form-input" placeholder="e.g. 482910" maxlength="8" style="font-family:var(--font-mono);font-size:1.15rem;text-align:center;color:var(--accent-text);font-weight:700;" />
+                <span style="font-size:0.75rem;color:var(--muted);display:block;margin-top:4px;">Six digits, shown next to the team code.</span>
               </div>
 
               <div class="form-group">
-                <label for="selJoinRole">Your Role on Drive Team</label>
+                <label for="selJoinRole">Your role</label>
                 <select id="selJoinRole" class="form-input">
-                  <option value="Driver" selected>🎮 Driver (Match Execution &amp; Waypoints)</option>
-                  <option value="Programmer">💻 Programmer (C++ &amp; LemLib Autons)</option>
-                  <option value="Coach">📋 Coach (Match Strategy &amp; Scouting)</option>
-                  <option value="Strategist">🎯 Strategist (Alliances &amp; Field Routing)</option>
+                  <option value="Driver" selected>Driver</option>
+                  <option value="Programmer">Programmer</option>
+                  <option value="Coach">Coach</option>
+                  <option value="Strategist">Strategist</option>
                 </select>
               </div>
               <button type="button" id="btnSubmitJoinTeam" class="btn-team-primary" style="width:100%;justify-content:center;padding:12px;margin-top:8px;font-size:0.86rem;">
-                🔗 Verify 5-Min OTP &amp; Join Team Workspace
+                Join team
               </button>
-              <div id="joinAlertBox" style="display:none;margin-top:10px;padding:10px 12px;border-radius: 4px;font-size:0.78rem;"></div>
+              <div id="joinAlertBox" style="display:none;margin-top:10px;padding:10px 12px;border-radius: var(--radius);font-size:0.78rem;"></div>
             </div>
           </div>
         </div>
@@ -930,28 +900,27 @@
       <div class="modal-box" style="max-width:720px;width:95%;">
         <div class="modal-header">
           <div style="display:flex;align-items:center;gap:10px;">
-            <span style="font-size:1.3rem;">📜</span>
             <div>
               <h3 style="margin:0;font-size:1.05rem;" id="lblInspectVersionTitle">Version Details</h3>
               <p style="margin:2px 0 0;font-size:0.72rem;color:var(--muted);" id="lblInspectVersionMeta">Author and timestamp</p>
             </div>
           </div>
-          <button type="button" id="btnCloseInspectModal" class="modal-close">✕</button>
+          <button type="button" id="btnCloseInspectModal" class="modal-close">&times;</button>
         </div>
         <div class="modal-body">
-          <div id="inspectAuthorAttributionBox" style="background:var(--card);border:1px solid var(--border);border-radius: 8px;padding:10px 14px;margin-bottom:12px;font-size:0.78rem;">
+          <div id="inspectAuthorAttributionBox" style="background:var(--card);border:1px solid var(--border);border-radius: var(--radius);padding:10px 14px;margin-bottom:12px;font-size:0.78rem;">
             <!-- Dynamically populated author, role, and summary -->
           </div>
 
-          <div style="margin-bottom:8px;font-size:0.75rem;font-weight:700;color:var(--muted);text-transform:uppercase;">
-            Code / Autonomous Routines Snapshot:
+          <div style="margin-bottom:8px;font-size:0.75rem;font-weight:700;color:var(--muted);">
+            Code
           </div>
-          <pre id="inspectCodeView" style="background:var(--card-inner);border:1px solid var(--border);border-radius: 8px;padding:12px;font-family:ui-monospace, monospace;font-size:0.72rem;color:#38bdf8;max-height:280px;overflow:auto;margin:0;line-height:1.45;white-space:pre-wrap;"></pre>
+          <pre id="inspectCodeView" style="background:var(--card-inner);border:1px solid var(--border);border-radius: var(--radius);padding:12px;font-family:var(--font-mono);font-size:0.72rem;color:var(--accent-text);max-height:280px;overflow:auto;margin:0;line-height:1.45;white-space:pre-wrap;"></pre>
         </div>
         <div class="modal-footer" style="display:flex;justify-content:flex-end;gap:8px;">
-          <button type="button" id="btnExportVersionSnapshot" class="btn-team-secondary">📥 Export Snapshot</button>
-          <button type="button" id="btnConfirmRestoreVersion" class="btn-team-primary" style="background:#16a34a;border-color:#22c55e;">
-            ⏮️ Restore This Version (Auto-Backs Up)
+          <button type="button" id="btnExportVersionSnapshot" class="btn-team-secondary">Export Snapshot</button>
+          <button type="button" id="btnConfirmRestoreVersion" class="btn-team-primary" style="background:var(--green);border-color:var(--green);">
+            Restore this version
           </button>
         </div>
       </div>
@@ -961,8 +930,8 @@
     <div id="modalProposeStrategy" class="modal-overlay" style="display:none;">
       <div class="modal-box" style="max-width:520px;width:95%;">
         <div class="modal-header">
-          <h3 style="margin:0;font-size:1.05rem;">Propose Match Autonomous Strategy</h3>
-          <button type="button" id="btnCloseStrategyModal" class="modal-close">✕</button>
+          <h3 style="margin:0;font-size:1.05rem;">Propose a strategy</h3>
+          <button type="button" id="btnCloseStrategyModal" class="modal-close">&times;</button>
         </div>
         <div class="modal-body">
           <div class="form-group">
@@ -970,11 +939,11 @@
             <input type="text" id="txtStratTitle" class="form-input" placeholder="e.g. Plan A: 6-Ring Center Rush &amp; Descore" />
           </div>
           <div class="form-group">
-            <label for="txtStratDesc">Tactical Instructions for Drive Team</label>
+            <label for="txtStratDesc">Notes for the drive team</label>
             <textarea id="txtStratDesc" class="form-input" rows="3" placeholder="e.g. Clamp alliance mogo immediately, sweep side rings, driver clears corner zone before 14s..."></textarea>
           </div>
           <div class="form-group">
-            <label for="selStratRoutine">Associated Autonomous Routine</label>
+            <label for="selStratRoutine">Routine</label>
             <select id="selStratRoutine" class="form-input">
               <!-- Dynamically populated from active routines -->
             </select>
@@ -982,7 +951,7 @@
         </div>
         <div class="modal-footer" style="display:flex;justify-content:flex-end;gap:8px;">
           <button type="button" id="btnCancelStrategy" class="btn-team-secondary">Cancel</button>
-          <button type="button" id="btnSubmitStrategy" class="btn-team-primary">🗳️ Propose to Team</button>
+          <button type="button" id="btnSubmitStrategy" class="btn-team-primary">Propose to Team</button>
         </div>
       </div>
     </div>
@@ -992,32 +961,31 @@
       <div class="modal-box" style="max-width:480px;width:95%;">
         <div class="modal-header">
           <div style="display:flex;align-items:center;gap:10px;">
-            <span style="font-size:1.3rem;">📄</span>
             <div>
-              <h3 style="margin:0;font-size:1.05rem;">Create New Project File</h3>
+              <h3 style="margin:0;font-size:1.05rem;">New file</h3>
               <p style="margin:2px 0 0;font-size:0.72rem;color:var(--muted);">Add C++ source (.cpp), header (.hpp, .h), or project config</p>
             </div>
           </div>
-          <button type="button" id="btnCloseTeamNewFileModal" class="modal-close">✕</button>
+          <button type="button" id="btnCloseTeamNewFileModal" class="modal-close">&times;</button>
         </div>
         <div class="modal-body">
           <div class="form-group">
             <label for="txtTeamNewFileName">File Path &amp; Name</label>
             <input type="text" id="txtTeamNewFileName" class="form-input" placeholder="e.g. include/subsystems.hpp or src/chassis_pid.cpp" />
-            <span style="font-size:0.7rem;color:var(--muted);margin-top:3px;display:block;">Common headers: <code>include/subsystems.hpp</code>, <code>include/autons.hpp</code>, <code>include/robot-config.h</code></span>
+            <span style="font-size:0.75rem;color:var(--muted);margin-top:3px;display:block;">Common headers: <code>include/subsystems.hpp</code>, <code>include/autons.hpp</code>, <code>include/robot-config.h</code></span>
           </div>
           <div class="form-group">
             <label for="selTeamNewFileType">Template Preset</label>
             <select id="selTeamNewFileType" class="form-input">
-              <option value="hpp" selected>📑 C++ Header (.hpp / .h)</option>
-              <option value="cpp">⚡ C++ Source (.cpp)</option>
-              <option value="empty">📄 Empty File</option>
+              <option value="hpp" selected>C++ Header (.hpp / .h)</option>
+              <option value="cpp">C++ Source (.cpp)</option>
+              <option value="empty">Empty File</option>
             </select>
           </div>
         </div>
         <div class="modal-footer" style="display:flex;justify-content:flex-end;gap:8px;">
           <button type="button" id="btnCancelTeamNewFile" class="btn-team-secondary">Cancel</button>
-          <button type="button" id="btnSubmitTeamNewFile" class="btn-team-primary">✨ Create File</button>
+          <button type="button" id="btnSubmitTeamNewFile" class="btn-team-primary">Create File</button>
         </div>
       </div>
     </div>
@@ -1027,10 +995,10 @@
       <div class="modal-box" style="max-width:520px;width:95%;">
         <div class="modal-header">
           <div style="display:flex;align-items:center;gap:10px;">
-            <span style="font-size:1.4rem;" id="importModalIcon">🐙</span>
+            <span style="font-size:1.4rem;" id="importModalIcon"></span>
             <div>
               <h3 style="margin:0;font-size:1.05rem;" id="importModalTitle">Importing Repository...</h3>
-              <p style="margin:2px 0 0;font-size:0.72rem;color:var(--muted);" id="importModalSubtitle">Downloading files, parsing LemLib AST, and generating routines</p>
+              <p style="margin:2px 0 0;font-size:0.72rem;color:var(--muted);" id="importModalSubtitle">Downloading files and reading routines</p>
             </div>
           </div>
         </div>
@@ -1038,37 +1006,37 @@
           <!-- Animated Progress Bar -->
           <div style="margin-bottom:12px;">
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-size:0.78rem;">
-              <strong id="importProgressPhaseText" style="color:#38bdf8;">Connecting &amp; Downloading files...</strong>
-              <span id="importPercentBadge" style="background:rgba(56,189,248,0.2);color:#38bdf8;padding:2px 8px;border-radius: 8px;font-weight:800;font-family:ui-monospace,monospace;">0%</span>
+              <strong id="importProgressPhaseText" style="color:var(--accent-text);">Connecting &amp; Downloading files...</strong>
+              <span id="importPercentBadge" style="background:var(--accent-soft);color:var(--accent-text);padding:2px 8px;border-radius: var(--radius);font-weight:700;font-family:var(--font-mono);">0%</span>
             </div>
-            <div style="background:var(--card-inner);border:1px solid var(--border);border-radius: 8px;height:12px;overflow:hidden;padding:2px;">
-              <div id="importProgressBarFill" style="background:#0284c7;height:100%;width:0%;border-radius: 4px;transition:width 0.15s ease-out;"></div>
+            <div style="background:var(--card-inner);border:1px solid var(--border);border-radius: var(--radius);height:12px;overflow:hidden;padding:2px;">
+              <div id="importProgressBarFill" style="background:var(--accent);height:100%;width:0%;border-radius: var(--radius);transition:width 0.15s ease-out;"></div>
             </div>
           </div>
 
           <!-- Elapsed Time & ETA Chips -->
-          <div style="display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--border);border-radius: 8px;padding:8px 12px;font-size:0.74rem;color:var(--text);">
+          <div style="display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--border);border-radius: var(--radius);padding:8px 12px;font-size:0.74rem;color:var(--text);">
             <div style="display:flex;align-items:center;gap:6px;">
-              <span>⏱️ Elapsed: <strong id="importElapsedTime" style="color:var(--text-heading);">0.0s</strong></span>
+              <span>Elapsed: <strong id="importElapsedTime" style="color:var(--text-heading);">0.0s</strong></span>
               <span style="color:var(--border);">|</span>
-              <span id="importEtaBadge" style="color:#4ade80;font-weight:700;">ETA: Calculating...</span>
+              <span id="importEtaBadge" style="color:var(--green-text);font-weight:700;">ETA: Calculating...</span>
             </div>
-            <span id="importBytesCounter" style="color:var(--muted);font-family:ui-monospace,monospace;">0 KB</span>
+            <span id="importBytesCounter" style="color:var(--muted);font-family:var(--font-mono);">0 KB</span>
           </div>
 
           <!-- Detailed Step Phase List -->
           <div style="margin-top:12px;display:flex;flex-direction:column;gap:6px;font-size:0.74rem;">
             <div class="import-step-item" id="impStep1" style="display:flex;align-items:center;gap:8px;color:var(--muted);">
-              <span class="step-icon">⚪</span> <span>1. Connect to GitHub API &amp; check branch tree</span>
+              <span class="step-icon">○</span> <span>Connect to GitHub</span>
             </div>
             <div class="import-step-item" id="impStep2" style="display:flex;align-items:center;gap:8px;color:var(--muted);">
-              <span class="step-icon">⚪</span> <span>2. Download .cpp, .hpp, .h &amp; project files</span>
+              <span class="step-icon">○</span> <span>Download project files</span>
             </div>
             <div class="import-step-item" id="impStep3" style="display:flex;align-items:center;gap:8px;color:var(--muted);">
-              <span class="step-icon">⚪</span> <span>3. Parse LemLib AST, robot config &amp; auton routines</span>
+              <span class="step-icon">○</span> <span>Read routines and robot config</span>
             </div>
             <div class="import-step-item" id="impStep4" style="display:flex;align-items:center;gap:8px;color:var(--muted);">
-              <span class="step-icon">⚪</span> <span>4. Build visual flowcharts, kinematics &amp; sync team</span>
+              <span class="step-icon">○</span> <span>Build blocks and share with the team</span>
             </div>
           </div>
         </div>
@@ -1080,22 +1048,21 @@
       <div class="modal-box" style="max-width:560px;width:95%;">
         <div class="modal-header">
           <div style="display:flex;align-items:center;gap:10px;">
-            <span style="font-size:1.4rem;">🐙</span>
             <div>
               <h3 style="margin:0;font-size:1.05rem;">Import Project from GitHub</h3>
-              <p style="margin:2px 0 0;font-size:0.72rem;color:var(--muted);">Team Owner · Clones C++ LemLib routines into team workspace</p>
+              <p style="margin:2px 0 0;font-size:0.72rem;color:var(--muted);">Replaces the team project with a repository</p>
             </div>
           </div>
-          <button type="button" id="btnCloseGithubImportModal" class="modal-close">✕</button>
+          <button type="button" id="btnCloseGithubImportModal" class="modal-close">&times;</button>
         </div>
         <div class="modal-body">
-          <div style="background:rgba(34,197,94,0.08);border:1px solid rgba(34,197,94,0.25);border-radius: 8px;padding:10px 12px;margin-bottom:12px;font-size:0.76rem;color:var(--text);line-height:1.4;">
-            <strong style="color:#4ade80;">👑 Owner Action:</strong> This will import the selected GitHub repository and parse its autonomous routines (from <code>src/autons.cpp</code> or <code>src/main.cpp</code>). Teammates will immediately receive the synced paths with a recorded version history checkpoint.
+          <div style="background:var(--green-soft);border:1px solid var(--green-line);border-radius: var(--radius);padding:10px 12px;margin-bottom:12px;font-size:0.76rem;color:var(--text);line-height:1.4;">
+            <strong style="color:var(--green-text);">Owner Action:</strong> This will import the selected GitHub repository and parse its autonomous routines (from <code>src/autons.cpp</code> or <code>src/main.cpp</code>). Teammates will immediately receive the synced paths with a recorded version history checkpoint.
           </div>
           <div class="form-group">
             <label for="txtImportGithubRepo">GitHub Repository</label>
             <input type="text" id="txtImportGithubRepo" class="form-input" placeholder="e.g. LemLib/LemLib or https://github.com/myteam/robot-code" />
-            <span style="font-size:0.7rem;color:var(--muted);display:block;margin-top:3px;">Accepts "owner/repo" or full GitHub URL.</span>
+            <span style="font-size:0.75rem;color:var(--muted);display:block;margin-top:3px;">Accepts "owner/repo" or full GitHub URL.</span>
           </div>
           <div style="display:flex;gap:10px;margin-bottom:12px;">
             <div style="flex:1;">
@@ -1107,30 +1074,30 @@
               <input type="password" id="txtImportGithubToken" class="form-input" placeholder="Optional for public repos" />
             </div>
           </div>
-          <div id="githubImportStatus" style="font-size:0.75rem;padding:12px 14px;border-radius: 8px;display:none;margin-bottom:12px;background:rgba(15,23,42,0.7);border:1px solid rgba(56,189,248,0.3);">
+          <div id="githubImportStatus" style="font-size:0.75rem;padding:12px 14px;border-radius: var(--radius);display:none;margin-bottom:12px;background:var(--panel);border:1px solid var(--accent-line);">
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;gap:8px;">
-              <span id="githubImportStage" style="font-weight:700;font-size:0.82rem;color:#38bdf8;display:flex;align-items:center;gap:6px;">
-                <span id="githubImportSpinner" class="import-spinner" style="display:inline-block;width:12px;height:12px;border:2px solid #38bdf8;border-top-color:transparent;border-radius:50%;animation:team-spin 0.8s linear infinite;"></span>
+              <span id="githubImportStage" style="font-weight:700;font-size:0.82rem;color:var(--accent-text);display:flex;align-items:center;gap:6px;">
+                <span id="githubImportSpinner" class="import-spinner" style="display:inline-block;width:12px;height:12px;border:2px solid var(--accent);border-top-color:transparent;border-radius:50%;animation:team-spin 0.8s linear infinite;"></span>
                 <span id="githubImportStageText">Connecting to GitHub...</span>
               </span>
-              <span id="githubImportPct" style="font-family:ui-monospace, monospace;font-weight:800;font-size:0.85rem;color:#4ade80;">0%</span>
+              <span id="githubImportPct" style="font-family:var(--font-mono);font-weight:700;font-size:0.85rem;color:var(--green-text);">0%</span>
             </div>
 
             <!-- Progress Track & Animated Glow Bar -->
-            <div style="width:100%;height:8px;background:rgba(255,255,255,0.08);border-radius: 8px;overflow:hidden;margin-bottom:8px;position:relative;">
-              <div id="githubImportBar" style="width:0%;height:100%;background:#38bdf8;border-radius: 8px;transition:width 0.25s cubic-bezier(0.4, 0, 0.2, 1);box-shadow:0 0 10px rgba(56,189,248,0.5);"></div>
+            <div style="width:100%;height:8px;background:var(--hover);border-radius: var(--radius);overflow:hidden;margin-bottom:8px;position:relative;">
+              <div id="githubImportBar" style="width:0%;height:100%;background:var(--accent);border-radius: var(--radius);transition:width 0.25s cubic-bezier(0.4, 0, 0.2, 1);box-shadow:none;"></div>
             </div>
 
             <div style="display:flex;align-items:center;justify-content:space-between;font-size:0.72rem;color:var(--muted);gap:10px;">
               <span id="githubImportDetail" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;">Downloading repository and extracting C++ sources...</span>
-              <span id="githubImportEta" style="font-family:ui-monospace, monospace;color:#fbbf24;font-weight:700;white-space:nowrap;">⏱️ Calculating...</span>
+              <span id="githubImportEta" style="font-family:var(--font-mono);color:var(--amber-text);font-weight:700;white-space:nowrap;">Calculating...</span>
             </div>
           </div>
         </div>
         <div class="modal-footer" style="display:flex;justify-content:flex-end;gap:8px;">
           <button type="button" id="btnCancelGithubImport" class="btn-team-secondary">Cancel</button>
-          <button type="button" id="btnExecuteGithubImport" class="btn-team-primary" style="background:#16a34a;border-color:#22c55e;">
-            🚀 Clone &amp; Import Repository
+          <button type="button" id="btnExecuteGithubImport" class="btn-team-primary" style="background:var(--green);border-color:var(--green);">
+            Import repository
           </button>
         </div>
       </div>
@@ -1141,28 +1108,27 @@
       <div class="modal-box" style="max-width:540px;width:95%;">
         <div class="modal-header">
           <div style="display:flex;align-items:center;gap:10px;">
-            <span style="font-size:1.4rem;">🗺️</span>
             <div>
-              <h3 style="margin:0;font-size:1.05rem;">Import from Visual Planner</h3>
-              <p style="margin:2px 0 0;font-size:0.72rem;color:var(--muted);">Team Owner · Sync local routines into shared team workspace</p>
+              <h3 style="margin:0;font-size:1.05rem;">Import from planner</h3>
+              <p style="margin:2px 0 0;font-size:0.72rem;color:var(--muted);">Replaces the team routines with the ones in this browser</p>
             </div>
           </div>
-          <button type="button" id="btnClosePlannerImportModal" class="modal-close">✕</button>
+          <button type="button" id="btnClosePlannerImportModal" class="modal-close">&times;</button>
         </div>
         <div class="modal-body">
-          <div style="background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.25);border-radius: 8px;padding:12px;margin-bottom:14px;font-size:0.78rem;color:var(--text);line-height:1.45;">
-            <strong style="color:#38bdf8;">📌 Synchronize with Teammates:</strong><br/>
-            This action will read the active autonomous paths, robot configuration, and project files from your local browser's visual planner and update the shared team workspace for all connected members.
+          <div style="background:var(--accent-soft);border:1px solid var(--accent-line);border-radius: var(--radius);padding:12px;margin-bottom:14px;font-size:0.78rem;color:var(--text);line-height:1.45;">
+            <strong style="color:var(--accent-text);">Everyone sees this.</strong><br/>
+            Routines, robot setup and project files from this browser's planner are copied to the team.
           </div>
-          <div id="plannerImportPreviewBox" style="background:var(--card);border:1px solid var(--border);border-radius: 8px;padding:12px;font-size:0.78rem;color:var(--text);margin-bottom:12px;">
+          <div id="plannerImportPreviewBox" style="background:var(--card);border:1px solid var(--border);border-radius: var(--radius);padding:12px;font-size:0.78rem;color:var(--text);margin-bottom:12px;">
             <!-- Dynamically populated with local routines summary -->
           </div>
-          <div id="plannerImportStatus" style="font-size:0.75rem;padding:8px 12px;border-radius: 4px;display:none;margin-bottom:8px;"></div>
+          <div id="plannerImportStatus" style="font-size:0.75rem;padding:8px 12px;border-radius: var(--radius);display:none;margin-bottom:8px;"></div>
         </div>
         <div class="modal-footer" style="display:flex;justify-content:flex-end;gap:8px;">
           <button type="button" id="btnCancelPlannerImport" class="btn-team-secondary">Cancel</button>
           <button type="button" id="btnExecutePlannerImport" class="btn-team-primary">
-            🗺️ Confirm &amp; Import to Team
+            Import to team
           </button>
         </div>
       </div>
@@ -1173,32 +1139,31 @@
       <div class="modal-box" style="max-width:680px;width:95%;">
         <div class="modal-header">
           <div style="display:flex;align-items:center;gap:10px;">
-            <span style="font-size:1.3rem;">⚙️</span>
             <div>
-              <h3 style="margin:0;font-size:1.05rem;">Team Settings &amp; Roles Permission Matrix</h3>
-              <p style="margin:2px 0 0;font-size:0.72rem;color:var(--muted);">Control who is Admin, who can Edit Code, and handle Suggestions</p>
+              <h3 style="margin:0;font-size:1.05rem;">Team settings</h3>
+              <p style="margin:2px 0 0;font-size:0.72rem;color:var(--muted);">Who is an admin and who can edit code</p>
             </div>
           </div>
-          <button type="button" id="btnCloseTeamSettingsModal" class="modal-close">✕</button>
+          <button type="button" id="btnCloseTeamSettingsModal" class="modal-close">&times;</button>
         </div>
         <div class="modal-body">
-          <div style="margin-bottom:14px;background:var(--card);border:1px solid var(--border);border-radius: 8px;padding:12px;">
-            <div style="font-weight:700;font-size:0.82rem;color:#38bdf8;margin-bottom:4px;" id="lblSettingsTeamHeader">Team Details</div>
+          <div style="margin-bottom:14px;background:var(--card);border:1px solid var(--border);border-radius: var(--radius);padding:12px;">
+            <div style="font-weight:700;font-size:0.82rem;color:var(--accent-text);margin-bottom:4px;" id="lblSettingsTeamHeader">Team Details</div>
             <div style="font-size:0.75rem;color:var(--text);display:flex;gap:16px;flex-wrap:wrap;">
               <span>Code: <strong id="lblSettingsCode" style="color:var(--text-heading);">---</strong></span>
               <span>5-Min Join OTP: <strong id="lblSettingsOtp" style="color:var(--amber);">------</strong></span>
-              <span>Members: <strong id="lblSettingsMemCount" style="color:#4ade80;">0</strong></span>
+              <span>Members: <strong id="lblSettingsMemCount" style="color:var(--green-text);">0</strong></span>
             </div>
           </div>
 
-          <div style="font-weight:700;font-size:0.8rem;color:var(--muted);text-transform:uppercase;margin-bottom:8px;">👥 Member Roles &amp; Edit Permissions</div>
-          <div id="settingsRosterTableContainer" style="background:var(--card-inner);border:1px solid var(--border);border-radius: 8px;overflow:hidden;margin-bottom:16px;">
+          <div style="font-weight:700;font-size:0.8rem;color:var(--muted);margin-bottom:8px;">Member Roles &amp; Edit Permissions</div>
+          <div id="settingsRosterTableContainer" style="background:var(--card-inner);border:1px solid var(--border);border-radius: var(--radius);overflow:hidden;margin-bottom:16px;">
             <!-- Dynamically populated roster settings table -->
           </div>
         </div>
         <div class="modal-footer" style="display:flex;justify-content:flex-end;gap:8px;">
-          <button type="button" id="btnSettingsExitTeam" class="btn-team-secondary" style="color:#f87171;border-color:rgba(239,68,68,0.5);">🚪 Exit Team</button>
-          <button type="button" id="btnSaveTeamSettings" class="btn-team-primary">💾 Save Permissions</button>
+          <button type="button" id="btnSettingsExitTeam" class="btn-team-secondary" style="color:var(--red-text);border-color:var(--red-line);">Exit Team</button>
+          <button type="button" id="btnSaveTeamSettings" class="btn-team-primary">Save Permissions</button>
         </div>
       </div>
     </div>
@@ -1208,29 +1173,28 @@
       <div class="modal-box" style="max-width:760px;width:95%;">
         <div class="modal-header">
           <div style="display:flex;align-items:center;gap:10px;">
-            <span style="font-size:1.3rem;">🔍</span>
             <div>
-              <h3 style="margin:0;font-size:1.05rem;">Teammate Edit Diffs Page</h3>
+              <h3 style="margin:0;font-size:1.05rem;">Review teammate edits</h3>
               <p style="margin:2px 0 0;font-size:0.72rem;color:var(--muted);" id="lblDiffMeta">Review incoming teammate block / code edits before merging</p>
             </div>
           </div>
-          <button type="button" id="btnCloseDiffModal" class="modal-close">✕</button>
+          <button type="button" id="btnCloseDiffModal" class="modal-close">&times;</button>
         </div>
         <div class="modal-body">
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
-            <div style="background:var(--card);border:1px solid var(--border);border-radius: 8px;padding:10px;">
-              <div style="font-weight:700;font-size:0.78rem;color:#f87171;margin-bottom:6px;">Current Local Version</div>
-              <pre id="diffLocalView" style="background:var(--card-inner);padding:8px;border-radius: 4px;font-size:0.72rem;color:var(--text);max-height:240px;overflow:auto;margin:0;font-family:ui-monospace,monospace;white-space:pre-wrap;"></pre>
+            <div style="background:var(--card);border:1px solid var(--border);border-radius: var(--radius);padding:10px;">
+              <div style="font-weight:700;font-size:0.78rem;color:var(--red-text);margin-bottom:6px;">Current Local Version</div>
+              <pre id="diffLocalView" style="background:var(--card-inner);padding:8px;border-radius: var(--radius);font-size:0.72rem;color:var(--text);max-height:240px;overflow:auto;margin:0;font-family:var(--font-mono);white-space:pre-wrap;"></pre>
             </div>
-            <div style="background:var(--card);border:1px solid #0284c7;border-radius: 8px;padding:10px;">
-              <div style="font-weight:700;font-size:0.78rem;color:#38bdf8;margin-bottom:6px;">Incoming Teammate Edit</div>
-              <pre id="diffRemoteView" style="background:var(--card-inner);padding:8px;border-radius: 4px;font-size:0.72rem;color:#38bdf8;max-height:240px;overflow:auto;margin:0;font-family:ui-monospace,monospace;white-space:pre-wrap;"></pre>
+            <div style="background:var(--card);border:1px solid var(--accent);border-radius: var(--radius);padding:10px;">
+              <div style="font-weight:700;font-size:0.78rem;color:var(--accent-text);margin-bottom:6px;">Incoming Teammate Edit</div>
+              <pre id="diffRemoteView" style="background:var(--card-inner);padding:8px;border-radius: var(--radius);font-size:0.72rem;color:var(--accent-text);max-height:240px;overflow:auto;margin:0;font-family:var(--font-mono);white-space:pre-wrap;"></pre>
             </div>
           </div>
         </div>
         <div class="modal-footer" style="display:flex;justify-content:flex-end;gap:8px;">
           <button type="button" id="btnRejectDiff" class="btn-team-secondary">Keep Local Version</button>
-          <button type="button" id="btnAcceptDiff" class="btn-team-primary" style="background:#16a34a;border-color:#22c55e;">✅ Accept &amp; Merge Diffs</button>
+          <button type="button" id="btnAcceptDiff" class="btn-team-primary" style="background:var(--green);border-color:var(--green);">Accept &amp; Merge Diffs</button>
         </div>
       </div>
     </div>
@@ -1240,25 +1204,24 @@
       <div class="modal-box" style="max-width:620px;width:95%;">
         <div class="modal-header">
           <div style="display:flex;align-items:center;gap:10px;">
-            <span style="font-size:1.4rem;">☁️</span>
             <div>
-              <h3 style="margin:0;font-size:1.05rem;">Google Drive &amp; Cloud Workspaces Detected</h3>
+              <h3 style="margin:0;font-size:1.05rem;">Saved teams found</h3>
               <p style="margin:2px 0 0;font-size:0.72rem;color:var(--muted);">Restoring team projects for your Google account</p>
             </div>
           </div>
-          <button type="button" id="btnCloseDriveSelectorModal" class="modal-close">✕</button>
+          <button type="button" id="btnCloseDriveSelectorModal" class="modal-close">&times;</button>
         </div>
         <div class="modal-body">
-          <div style="background:rgba(56,189,248,0.1);border:1px solid rgba(56,189,248,0.3);border-radius: 8px;padding:12px;margin-bottom:14px;font-size:0.78rem;color:var(--text);line-height:1.45;">
-            <strong>☁️ Incognito / New Device Session Detected:</strong><br/>
-            You do not have local data on this device, but we found existing VEX team project files saved in your Cloud / Google Drive storage! Click below to open and restore your workspace.
+          <div style="background:var(--accent-soft);border:1px solid var(--accent-line);border-radius: var(--radius);padding:12px;margin-bottom:14px;font-size:0.78rem;color:var(--text);line-height:1.45;">
+            <strong>Nothing is saved on this device.</strong><br/>
+            These teams are saved to your account. Choose one to open it.
           </div>
           <div id="driveProjectsListContainer" style="display:flex;flex-direction:column;gap:8px;max-height:300px;overflow-y:auto;">
             <!-- Dynamically populated team projects from Drive / Cloud -->
           </div>
         </div>
         <div class="modal-footer" style="display:flex;justify-content:flex-end;">
-          <button type="button" id="btnCancelDriveSelector" class="btn-team-secondary">Close &amp; Register New Team</button>
+          <button type="button" id="btnCancelDriveSelector" class="btn-team-secondary">Create a new team instead</button>
         </div>
       </div>
     </div>
@@ -1268,22 +1231,21 @@
       <div class="modal-box" style="max-width:540px;width:95%;">
         <div class="modal-header">
           <div style="display:flex;align-items:center;gap:10px;">
-            <span style="font-size:1.4rem;">🐙</span>
             <div>
-              <h3 style="margin:0;font-size:1.05rem;">Sync Team Project to GitHub</h3>
+              <h3 style="margin:0;font-size:1.05rem;">Push to GitHub</h3>
               <p style="margin:2px 0 0;font-size:0.72rem;color:var(--muted);">Push C++ autons &amp; robot files directly to a Git repository</p>
             </div>
           </div>
-          <button type="button" id="btnCloseGithubPushModal" class="modal-close">✕</button>
+          <button type="button" id="btnCloseGithubPushModal" class="modal-close">&times;</button>
         </div>
         <div class="modal-body">
-          <div style="background:rgba(34,197,94,0.08);border:1px solid rgba(34,197,94,0.25);border-radius: 8px;padding:10px 12px;margin-bottom:12px;font-size:0.76rem;color:var(--text);line-height:1.4;">
-            <strong style="color:#4ade80;">🐙 GitHub Direct Sync:</strong> This will commit and sync your team's active C++ files (<code>autons.cpp</code>, <code>main.cpp</code>, <code>config.cpp</code>, <code>driver_control.cpp</code>) directly to your GitHub repository.
+          <div style="background:var(--green-soft);border:1px solid var(--green-line);border-radius: var(--radius);padding:10px 12px;margin-bottom:12px;font-size:0.76rem;color:var(--text);line-height:1.4;">
+            <strong style="color:var(--green-text);">GitHub Direct Sync:</strong> This will commit and sync your team's active C++ files (<code>autons.cpp</code>, <code>main.cpp</code>, <code>config.cpp</code>, <code>driver_control.cpp</code>) directly to your GitHub repository.
           </div>
           <div class="form-group">
             <label for="txtGithubPushRepo">GitHub Repository</label>
             <input type="text" id="txtGithubPushRepo" class="form-input" placeholder="e.g. myorg/v5-robot-code or LemLib/LemLib" />
-            <span style="font-size:0.7rem;color:var(--muted);display:block;margin-top:3px;">Format: "owner/repo" or full GitHub URL.</span>
+            <span style="font-size:0.75rem;color:var(--muted);display:block;margin-top:3px;">Format: "owner/repo" or full GitHub URL.</span>
           </div>
           <div style="display:flex;gap:10px;margin-bottom:12px;">
             <div style="flex:1;">
@@ -1295,12 +1257,12 @@
               <input type="password" id="txtGithubPushToken" class="form-input" placeholder="ghp_xxxx (Required to commit)" />
             </div>
           </div>
-          <div id="githubPushStatus" style="font-size:0.75rem;padding:8px 12px;border-radius: 4px;display:none;margin-bottom:8px;"></div>
+          <div id="githubPushStatus" style="font-size:0.75rem;padding:8px 12px;border-radius: var(--radius);display:none;margin-bottom:8px;"></div>
         </div>
         <div class="modal-footer" style="display:flex;justify-content:flex-end;gap:8px;">
           <button type="button" id="btnCancelGithubPush" class="btn-team-secondary">Cancel</button>
-          <button type="button" id="btnExecuteGithubPush" class="btn-team-primary" style="background:#16a34a;border-color:#22c55e;">
-            🐙 Push &amp; Sync to GitHub
+          <button type="button" id="btnExecuteGithubPush" class="btn-team-primary" style="background:var(--green);border-color:var(--green);">
+            Push
           </button>
         </div>
       </div>
@@ -1308,43 +1270,42 @@
 
     <!-- EXIT TEAM CONFIRMATION CHALLENGE MODAL -->
     <div id="modalExitTeamChallenge" class="modal-overlay" style="display:none;">
-      <div class="modal-box" style="max-width:520px;width:95%;border-color:rgba(239,68,68,0.5);">
-        <div class="modal-header" style="border-bottom-color:rgba(239,68,68,0.25);">
+      <div class="modal-box" style="max-width:520px;width:95%;border-color:var(--red-line);">
+        <div class="modal-header" style="border-bottom-color:var(--red-line);">
           <div style="display:flex;align-items:center;gap:10px;">
-            <span style="font-size:1.4rem;">🚪</span>
             <div>
-              <h3 style="margin:0;font-size:1.05rem;color:#f87171;">Exit Team Confirmation Challenge</h3>
+              <h3 style="margin:0;font-size:1.05rem;color:var(--red-text);">Leave team</h3>
               <p style="margin:2px 0 0;font-size:0.72rem;color:var(--muted);" id="lblExitTeamSubtitle">Leave workspace for current team</p>
             </div>
           </div>
-          <button type="button" id="btnCloseExitTeamModal" class="modal-close">✕</button>
+          <button type="button" id="btnCloseExitTeamModal" class="modal-close">&times;</button>
         </div>
         <div class="modal-body">
-          <div style="background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.3);border-radius: 8px;padding:12px;margin-bottom:14px;font-size:0.78rem;color:#fca5a5;line-height:1.45;">
-            <strong>⚠️ Warning: Exiting Team Workspace</strong><br/>
+          <div style="background:var(--red-soft);border:1px solid var(--red-line);border-radius: var(--radius);padding:12px;margin-bottom:14px;font-size:0.78rem;color:var(--red-text);line-height:1.45;">
+            <strong>You will lose access.</strong><br/>
             You are about to exit <strong id="lblExitTeamTargetName">this team</strong>. You will lose active access to live path edits, consensus votes, and team version history until you re-join with a valid 5-minute OTP.
           </div>
 
-          <div class="form-group" style="background:var(--card);border:1px solid var(--border);border-radius: 8px;padding:12px;margin-bottom:12px;">
+          <div class="form-group" style="background:var(--card);border:1px solid var(--border);border-radius: var(--radius);padding:12px;margin-bottom:12px;">
             <label style="display:block;font-size:0.78rem;color:var(--text);margin-bottom:6px;font-weight:700;">
-              🛡️ Verification Challenge:
+              Confirm
             </label>
             <div style="font-size:0.82rem;color:var(--muted);margin-bottom:8px;">
-              To confirm departure, please type the required code exactly as shown below:
+              Type this code to leave:
             </div>
-            <div style="display:flex;align-items:center;justify-content:center;background:var(--card-inner);border:1px dashed #ef4444;border-radius: 4px;padding:8px 12px;margin-bottom:10px;font-family:ui-monospace, monospace;font-size:1.2rem;letter-spacing:0.12em;font-weight:800;color:#f87171;" id="lblExitChallengePrompt">
+            <div style="display:flex;align-items:center;justify-content:center;background:var(--card-inner);border:1px dashed var(--red);border-radius: var(--radius);padding:8px 12px;margin-bottom:10px;font-family:var(--font-mono);font-size:1.2rem;font-weight:700;color:var(--red-text);" id="lblExitChallengePrompt">
               LEAVE-0000
             </div>
-            <input type="text" id="txtExitChallengeInput" class="form-input" placeholder="Type verification code here..." style="font-family:ui-monospace, monospace;text-align:center;font-size:1.05rem;letter-spacing:0.08em;color:var(--text-heading);" />
-            <span id="lblExitChallengeFeedback" style="font-size:0.7rem;color:#f87171;display:block;margin-top:4px;text-align:center;">
+            <input type="text" id="txtExitChallengeInput" class="form-input" placeholder="Type verification code here..." style="font-family:var(--font-mono);text-align:center;font-size:1.05rem;color:var(--text-heading);" />
+            <span id="lblExitChallengeFeedback" style="font-size:0.75rem;color:var(--red-text);display:block;margin-top:4px;text-align:center;">
               Code does not match yet
             </span>
           </div>
         </div>
         <div class="modal-footer" style="display:flex;justify-content:flex-end;gap:8px;">
-          <button type="button" id="btnCancelExitTeam" class="btn-team-secondary">Cancel &amp; Stay in Team</button>
-          <button type="button" id="btnConfirmExitTeam" class="btn-team-primary" disabled style="background:#ef4444;border-color:#dc2626;opacity:0.5;cursor:not-allowed;">
-            🚪 Confirm &amp; Exit Team
+          <button type="button" id="btnCancelExitTeam" class="btn-team-secondary">Stay in team</button>
+          <button type="button" id="btnConfirmExitTeam" class="btn-team-primary" disabled style="background:var(--red);border-color:var(--red);opacity:0.5;cursor:not-allowed;">
+            Confirm &amp; Exit Team
           </button>
         </div>
       </div>
@@ -1355,18 +1316,18 @@
       <div class="panel-header debug-panel-header">
         <div class="debug-title-wrap">
           <span class="debug-badge">DEBUGGER</span>
-          <h2>🐞 Telemetry &amp; Inspector</h2>
+          <h2>Inspector</h2>
         </div>
-        <button type="button" id="btnDebugClose" class="debug-close-btn" title="Close Debug Panel">✕</button>
+        <button type="button" id="btnDebugClose" class="debug-close-btn" title="Close Debug Panel">&times;</button>
       </div>
 
       <nav class="debug-tabs">
-        <button type="button" class="debug-tab active" data-tab="devices">⚙️ Variables</button>
-        <button type="button" class="debug-tab" data-tab="brain">🧠 Brain</button>
-        <button type="button" class="debug-tab" data-tab="diagnostics">🔍 Diagnostics (<span id="debugDiagBadge">0</span>)</button>
-        <button type="button" class="debug-tab" data-tab="step">⏯️ Stepper</button>
-        <button type="button" class="debug-tab" data-tab="terminal">📟 Terminal</button>
-        <button type="button" class="debug-tab" data-tab="tuning">📈 PID Tuning</button>
+        <button type="button" class="debug-tab active" data-tab="devices">Variables</button>
+        <button type="button" class="debug-tab" data-tab="brain">Brain</button>
+        <button type="button" class="debug-tab" data-tab="diagnostics">Diagnostics (<span id="debugDiagBadge">0</span>)</button>
+        <button type="button" class="debug-tab" data-tab="step">Stepper</button>
+        <button type="button" class="debug-tab" data-tab="terminal">Terminal</button>
+        <button type="button" class="debug-tab" data-tab="tuning">PID Tuning</button>
       </nav>
 
       <div class="debug-content">
@@ -1383,7 +1344,7 @@
               <span class="brain-status-dot disconnected" id="debugBrainDot"></span>
               <strong id="debugBrainStatusName">VEX V5 Brain: Disconnected</strong>
             </div>
-            <button type="button" id="btnDebugConnectBrain" class="btn-xs-compile">🔌 Connect USB</button>
+            <button type="button" id="btnDebugConnectBrain" class="btn-xs-compile">Connect USB</button>
           </div>
 
           <div class="debug-brain-grid" id="debugBrainMetricsGrid">
@@ -1410,16 +1371,15 @@
             <div class="debug-slot-picker-row">
               <label for="debugSlotSelect" style="font-size:0.75rem;color:var(--muted);">Target Slot:</label>
               <select id="debugSlotSelect" class="debug-slot-select">
-                <option value="1">Slot 1 (Override_Auton)</option>
-                <option value="2">Slot 2 (Skills_60s)</option>
-                <option value="3">Slot 3 (Solo_AWP)</option>
-                <option value="4">Slot 4 (Empty)</option>
+                <option value="1">Slot 1</option>
+                <option value="2">Slot 2</option>
+                <option value="3">Slot 3</option><option value="4">Slot 4</option><option value="5">Slot 5</option><option value="6">Slot 6</option><option value="7">Slot 7</option><option value="8">Slot 8</option>
               </select>
             </div>
             <div style="display:flex;gap:6px;margin-top:8px;">
-              <button type="button" id="btnDebugUploadAuton" class="primary" style="flex:1;padding:6px;font-size:0.75rem;">⚡ Flash Auton to Brain</button>
-              <button type="button" id="btnDebugRunProgram" style="background:#16a34a;color:#fff;border:none;padding:6px 10px;border-radius: 4px;font-size:0.75rem;cursor:pointer;">▶ Run</button>
-              <button type="button" id="btnDebugStopProgram" style="background:#dc2626;color:#fff;border:none;padding:6px 10px;border-radius: 4px;font-size:0.75rem;cursor:pointer;">⏹ Stop</button>
+              <button type="button" id="btnDebugUploadAuton" class="primary" style="flex:1;padding:6px;font-size:0.75rem;">Upload to Brain</button>
+              <button type="button" id="btnDebugRunProgram" style="background:var(--green);color:#fff;border:none;padding:6px 10px;border-radius: var(--radius);font-size:0.75rem;cursor:pointer;">Run</button>
+              <button type="button" id="btnDebugStopProgram" style="background:var(--red);color:#fff;border:none;padding:6px 10px;border-radius: var(--radius);font-size:0.75rem;cursor:pointer;">Stop</button>
             </div>
           </div>
 
@@ -1441,9 +1401,9 @@
         <!-- Step Debugger Tab -->
         <div class="debug-pane" id="debugPaneStep">
           <div class="debug-step-controls">
-            <button type="button" id="btnDebugStepReset" title="Reset to Start">⏮️ Reset</button>
-            <button type="button" id="btnDebugStepPrev" title="Previous Action">◀ Step Back</button>
-            <button type="button" id="btnDebugStepNext" class="primary" title="Execute Next Action">Step Next ▶</button>
+            <button type="button" id="btnDebugStepReset" title="Reset to Start">Reset</button>
+            <button type="button" id="btnDebugStepPrev" title="Previous Action">Step Back</button>
+            <button type="button" id="btnDebugStepNext" class="primary" title="Execute Next Action">Step Next </button>
           </div>
           <div class="debug-step-readout">
             <div class="debug-step-row"><span>Active Step:</span><strong id="debugActiveStepLabel">Step 0 (Start)</strong></div>
@@ -1451,19 +1411,17 @@
             <div class="debug-step-row"><span>Elapsed Sim Time:</span><strong id="debugStepTime">0.00 s</strong></div>
           </div>
           <div class="debug-step-log" id="debugStepLog">
-            <div class="step-log-entry info">[START] Autonomous routine initialized at origin tile.</div>
+            <div class="step-log-entry info">Not started</div>
           </div>
         </div>
 
         <!-- Terminal Output Tab -->
         <div class="debug-pane" id="debugPaneTerminal">
           <div class="debug-term-header">
-            <span>VEX V5 Live CDC Stream (115200 baud)</span>
-            <button type="button" id="btnClearDebugTerminal" class="btn-xs-clean">🧹 Clear</button>
+            <span>Brain output</span>
+            <button type="button" id="btnClearDebugTerminal" class="btn-xs-clean">Clear</button>
           </div>
-          <pre class="debug-terminal-console" id="debugTerminalConsole">[PROS Kernel 4.1.0 Initialized]
-[LemLib 0.5.4] Chassis calibrated. Inertial IMU zeroed.
-[AUTON] Starting 'red_rush_auton' routine...</pre>
+          <pre class="debug-terminal-console" id="debugTerminalConsole">No output yet. Connect a Brain to see it here.</pre>
         </div>
 
         <!-- PID Tuning Graph Tab -->
@@ -1471,10 +1429,9 @@
           <div class="bottleneck-analyzer-card">
             <div class="bottleneck-analyzer-header">
               <div class="bottleneck-title-row">
-                <span class="bottleneck-icon">⚡</span>
                 <div>
-                  <h3 class="bottleneck-title">Velocity vs. Target (15s+ Bottlenecks)</h3>
-                  <p class="bottleneck-desc">Real-time velocity tracking vs target profile during 15s+ simulation to pinpoint acceleration bottlenecks &amp; slew limits.</p>
+                  <h3 class="bottleneck-title">Velocity against target</h3>
+                  <p class="bottleneck-desc">Where the robot falls behind the requested speed.</p>
                 </div>
               </div>
             </div>
@@ -1488,12 +1445,12 @@
       <div class="modal-card scoring-modal-card">
         <div class="scoring-modal-header">
           <div class="scoring-modal-title-wrap">
-            <span class="scoring-badge">VRC Override (2026-27) · Game Engine &amp; Dynamic Tracking</span>
+            <span class="scoring-badge">Override 2026-27</span>
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-              <h2 id="scoringModalTitle" style="margin:0;">🎯 Override Scoring Engine <span class="badge-beta-text">BETA</span></h2>
+              <h2 id="scoringModalTitle" style="margin:0;">Scoring <span class="badge-beta-text">BETA</span></h2>
             </div>
           </div>
-          <button type="button" id="scoringModalClose" class="modal-close-btn" title="Close (Esc)">✕</button>
+          <button type="button" id="scoringModalClose" class="modal-close-btn" title="Close (Esc)">&times;</button>
         </div>
 
         <div class="scoring-modal-body">
@@ -1506,10 +1463,10 @@
               <label class="collision-toggle-switch">
                 <input type="checkbox" id="chkScoringMaster" checked />
                 <span class="collision-slider"></span>
-                <span class="collision-toggle-text"><strong>Enable Override Dynamic Tracker (Beta)</strong></span>
+                <span class="collision-toggle-text"><strong>Track score (beta)</strong></span>
               </label>
               <div class="scoring-status-pill active" id="scoringModalStatusPill">
-                🟢 Beta: Active &amp; Tracking
+                Beta: Active &amp; Tracking
               </div>
             </div>
 
@@ -1517,15 +1474,15 @@
               <div class="scoring-config-item">
                 <label>Alliance Color</label>
                 <select id="selScoringAlliance" class="scoring-select">
-                  <option value="red" selected>🔴 Red Alliance</option>
-                  <option value="blue">🔵 Blue Alliance</option>
+                  <option value="red" selected>Red Alliance</option>
+                  <option value="blue">Blue Alliance</option>
                 </select>
               </div>
               <div class="scoring-config-item">
                 <label>Competition Mode</label>
                 <select id="selScoringGameMode" class="scoring-select">
-                  <option value="match15" selected>⏱️ 15s Match Autonomous</option>
-                  <option value="skills60">⏱️ 60s Autonomous Skills</option>
+                  <option value="match15" selected>15s Match Autonomous</option>
+                  <option value="skills60">60s Autonomous Skills</option>
                 </select>
               </div>
             </div>
@@ -1533,7 +1490,7 @@
 
           <div class="scoring-live-scoreboard">
             <div class="score-hero-box">
-              <span class="score-hero-label">Projected Autonomous Score</span>
+              <span class="score-hero-label">Score</span>
               <div class="score-hero-val" id="scoreModalTotalPoints">0 <span class="score-unit">pts</span></div>
               <span class="score-awp-badge" id="scoreModalAwpBadge">Toggles Owned: 0/4 · Pins Stacked: 0</span>
             </div>
@@ -1567,17 +1524,17 @@
               <span class="sub-dot off" id="dotSubPin"></span>
               <span>Robot Pin: <strong id="lblSubPin">NONE</strong></span>
             </div>
-            <button type="button" class="btn-sub-quick" id="btnTestCollectPin" title="Trigger pin collection">📌 Collect Pin</button>
-            <button type="button" class="btn-sub-quick" id="btnTestDepositPin" title="Deposit carried pin into nearest goal">🥅 Deposit Pin</button>
-            <button type="button" class="btn-sub-quick" id="btnTestToggleCW" title="Turn nearest toggle CW">🔄 Toggle CW</button>
-            <button type="button" class="btn-sub-quick" id="btnTestToggleCCW" title="Turn nearest toggle CCW">🔁 Toggle CCW</button>
+            <button type="button" class="btn-sub-quick" id="btnTestCollectPin" title="Trigger pin collection">Collect Pin</button>
+            <button type="button" class="btn-sub-quick" id="btnTestDepositPin" title="Deposit carried pin into nearest goal">Deposit Pin</button>
+            <button type="button" class="btn-sub-quick" id="btnTestToggleCW" title="Turn nearest toggle CW">Toggle CW</button>
+            <button type="button" class="btn-sub-quick" id="btnTestToggleCCW" title="Turn nearest toggle CCW">Toggle CCW</button>
             <button type="button" class="btn-sub-quick" id="btnResetFieldElements" title="Reset all pins, toggles and goal stacks to initial field state">↺ Reset Field</button>
           </div>
         </div>
 
         <div class="scoring-modal-footer">
           <span class="scoring-footer-note">
-            ⚡ <strong>VRC Override (2026-27):</strong> 63 Pins, 4 Wall Loaders, 4 Perimeter Toggles, 9 Stacking Goals.
+            <strong>VRC Override (2026-27):</strong> 63 Pins, 4 Wall Loaders, 4 Perimeter Toggles, 9 Stacking Goals.
           </span>
           <button type="button" id="scoringModalDoneBtn" class="primary">Done</button>
         </div>
@@ -1589,10 +1546,10 @@
       <div class="modal-card collision-modal-card">
         <div class="collision-modal-header">
           <div class="collision-modal-title-wrap">
-            <span class="collision-badge">VEX Field Collision Engine</span>
-            <h2 id="collisionModalTitle">🛡️ Map &amp; Robot Collision Detection</h2>
+            <span class="collision-badge">Override 2026-27</span>
+            <h2 id="collisionModalTitle">Collisions</h2>
           </div>
-          <button type="button" id="collisionModalClose" class="modal-close-btn" title="Close (Esc)">✕</button>
+          <button type="button" id="collisionModalClose" class="modal-close-btn" title="Close (Esc)">&times;</button>
         </div>
 
         <div class="collision-modal-body">
@@ -1605,54 +1562,54 @@
               <label class="collision-toggle-switch">
                 <input type="checkbox" id="chkCollisionMaster" checked />
                 <span class="collision-slider"></span>
-                <span class="collision-toggle-text"><strong>Enable Collision Detection</strong> (Real-time &amp; Trajectory)</span>
+                <span class="collision-toggle-text"><strong>Check for collisions</strong> (Real-time &amp; Trajectory)</span>
               </label>
               <div class="collision-status-pill clean" id="collisionModalStatusPill">
-                🟢 Clean: No Collisions Detected
+                No collisions
               </div>
             </div>
 
             <div class="collision-config-grid">
               <label class="collision-sub-toggle">
                 <input type="checkbox" id="chkCollisionLoaders" checked />
-                <span>🚪 Check Wall Loaders (4 Match Loaders)</span>
+                <span>Check Wall Loaders (4 Match Loaders)</span>
               </label>
               <label class="collision-sub-toggle">
                 <input type="checkbox" id="chkCollisionGoals" checked />
-                <span>🥅 Check Mobile Goals (8 Field Mogos)</span>
+                <span>Check Mobile Goals (8 Field Mogos)</span>
               </label>
               <label class="collision-sub-toggle">
                 <input type="checkbox" id="chkCollisionWalls" checked />
-                <span>🧱 Check Field Walls (±70.5")</span>
+                <span>Check Field Walls (±70.5")</span>
               </label>
               <label class="collision-sub-toggle">
                 <input type="checkbox" id="chkCollisionLadder" checked />
-                <span>🪜 Check Center Ladder Structure</span>
+                <span>Check Center Ladder Structure</span>
               </label>
               <label class="collision-sub-toggle">
                 <input type="checkbox" id="chkCollisionOverlays" checked />
-                <span>👁️ Highlight Obstacles &amp; Hit Zones on Field</span>
+                <span>Show obstacles on the field</span>
               </label>
               <label class="collision-sub-toggle">
                 <input type="checkbox" id="chkCollisionStopSim" />
-                <span>🛑 Auto-Pause Simulation on Impact</span>
+                <span>Pause the simulation on impact</span>
               </label>
             </div>
 
             <div class="collision-buffer-row">
               <div class="collision-buffer-label">
-                <span>Safety Clearance Cushion:</span>
+                <span>Clearance</span>
                 <strong id="collisionBufferVal">0.0" (Exact Chassis Bounding Box)</strong>
               </div>
               <input type="range" id="rngCollisionBuffer" min="0" max="3" step="0.25" value="0" class="collision-slider-input" />
-              <span class="collision-buffer-hint">Adds extra clearance margin around your robot bumpers to prevent scraping.</span>
+              <span class="collision-buffer-hint">Extra space kept around the robot.</span>
             </div>
           </div>
 
           <div class="collision-diag-panel">
             <div class="collision-diag-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
               <div style="display:flex; align-items:center; gap:10px;">
-                <h3 style="margin:0;">⚠️ Path Trajectory Collision Report</h3>
+                <h3 style="margin:0;">Along this path</h3>
                 <span class="collision-diag-count" id="collisionReportCount">0 collisions</span>
               </div>
             </div>
@@ -1669,7 +1626,7 @@
                   </tr>
                 </thead>
                 <tbody id="collisionDiagTbody">
-                  <tr><td colspan="6" class="collision-empty-row">✨ Path is 100% collision-free! Robot clears all walls, loaders, and goals.</td></tr>
+                  <tr><td colspan="6" class="collision-empty-row">No collisions along this path.</td></tr>
                 </tbody>
               </table>
             </div>
@@ -1678,7 +1635,7 @@
 
         <div class="collision-modal-footer">
           <span style="font-size:0.75rem;color:var(--muted);">
-            💡 Tip: You can drag any waypoint or start pose directly on the field canvas to see real-time collision feedback.
+            Drag a waypoint on the field to recheck.
           </span>
           <button type="button" id="collisionModalDoneBtn" class="primary">Done</button>
         </div>
@@ -1688,20 +1645,20 @@
     <!-- FULL-SCREEN 6-DIGIT HEX INVITATION NOTIFICATION OVERLAY -->
     <div id="fullScreenInviteModal" class="fullscreen-invite-overlay" style="display:none;">
       <div class="fullscreen-invite-card">
-        <div class="invite-header-badge">👥 Team Workspace Invitation</div>
-        <h2 style="margin:0 0 10px;font-size:1.4rem;color:#f8fafc;font-weight:800;">
-          Join <span id="lblInvitedTeamName" style="color:#38bdf8;">Team</span>
+        <div class="invite-header-badge">Team invitation</div>
+        <h2 style="margin:0 0 10px;font-size:1.4rem;color:var(--text-heading);font-weight:700;">
+          Join <span id="lblInvitedTeamName" style="color:var(--accent-text);">Team</span>
         </h2>
         <p style="font-size:0.85rem;color:var(--muted);line-height:1.5;margin:0 0 16px;">
-          <strong id="lblInvitedBy" style="color:#f8fafc;">Team Admin</strong> has invited your account (<code id="lblInvitedUserEmail" style="color:#38bdf8;background:rgba(56,189,248,0.1);padding:1px 6px;border-radius: 4px;">user@example.com</code>) to collaborate in their VEX V5 workspace.
+          <strong id="lblInvitedBy" style="color:var(--text-heading);">Team Admin</strong> has invited your account (<code id="lblInvitedUserEmail" style="color:var(--accent-text);background:var(--accent-soft);padding:1px 6px;border-radius: var(--radius);">user@example.com</code>) to their team.
         </p>
 
         <div class="invite-verify-box">
-          <div style="display:inline-flex;align-items:center;gap:6px;background:rgba(245,158,11,0.15);border:1px solid rgba(245,158,11,0.3);color:#fbbf24;padding:3px 10px;border-radius: 8px;font-size:0.75rem;font-weight:700;">
-            🔐 6-Digit Hex Authorization Challenge
+          <div style="display:inline-flex;align-items:center;gap:6px;background:var(--amber-soft);border:1px solid var(--amber-line);color:var(--amber-text);padding:3px 10px;border-radius: var(--radius);font-size:0.75rem;font-weight:700;">
+            Confirm your invite
           </div>
           <p style="font-size:0.82rem;color:var(--text);margin:10px 0 14px;line-height:1.4;">
-            Your administrator provided a <strong>6-digit hexadecimal invite code</strong>. Select the matching code below to verify your access:
+            Your administrator provided a <strong>6-character invite code</strong>. Choose it below to join:
           </p>
 
           <div class="hex-options-grid" id="hexOptionsGrid">
@@ -1711,7 +1668,7 @@
         </div>
 
         <div style="display:flex;gap:12px;justify-content:center;margin-top:20px;">
-          <button type="button" id="btnDeclineTeamInvite" class="btn-decline-invite" style="border-radius: 4px; font-family:var(--font-mono);">
+          <button type="button" id="btnDeclineTeamInvite" class="btn-decline-invite" style="border-radius: var(--radius);">
             Decline Invitation
           </button>
         </div>
@@ -1719,27 +1676,26 @@
     </div>
 
     <!-- Toast Notification Container -->
-    <div id="teamToast" class="team-toast" style="border-radius: 4px; box-shadow:none; border:1px solid var(--border); font-family:var(--font-mono);">
-      <span id="teamToastIcon">●</span>
+    <div id="teamToast" class="team-toast" style="border-radius: var(--radius); box-shadow:none; border:1px solid var(--border); font-family:var(--font-mono);">
       <span id="teamToastMsg">Action completed</span>
     </div>
   </div>
 
   <!-- Scripts -->
-  <script src="version.js?v=20261113.k2"></script>
+  <script src="version.js?v=20261222.k1"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script src="firebase-config.js?v=20261113.k2"></script>
+  <script src="firebase-config.js?v=20261222.k1"></script>
   <script src="analytics-tracker.js"></script>
-  <script src="theme.js?v=20261113.k2"></script>
-  <script src="cpp-parser.js?v=20261113.k2"></script>
-  <script src="project-manager.js?v=20261113.k2"></script>
-  <script src="v5-brain-serial.js?v=20261113.k2"></script>
-  <script src="scoring-engine.js?v=20261113.k2"></script>
-  <script src="match-analysis-engine.js?v=20261113.k2"></script>
-  <script src="google-drive-sync.js?v=20261113.k2"></script>
+  <script src="theme.js?v=20261222.k1"></script>
+  <script src="cpp-parser.js?v=20261222.k1"></script>
+  <script src="project-manager.js?v=20261222.k1"></script>
+  <script src="v5-brain-serial.js?v=20261222.k1"></script>
+  <script src="scoring-engine.js?v=20261222.k1"></script>
+  <script src="match-analysis-engine.js?v=20261222.k1"></script>
+  <script src="google-drive-sync.js?v=20261222.k1"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs/loader.min.js"></script>
-  <script src="team.js?v=20261113.k2"></script>
+  <script src="team.js?v=20261222.k1"></script>
 </body>
 </html>

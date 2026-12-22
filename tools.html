@@ -15,8 +15,8 @@
   <meta property="og:description" content="Complete suite of robotics engineering tools for VEX V5 LemLib autonomous routines." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..800;1,9..144,300..700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261113.k2" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=20261222.k1" />
   <script>
     (function () {
       try {
@@ -98,9 +98,8 @@
     }
     .tools-title-group h1 {
       font-size: 1.15rem;
-      font-family: var(--font-display);
+      font-family: var(--font-sans);
       font-weight: 700;
-      letter-spacing: -0.01em;
       margin: 0;
       color: var(--text-heading);
       display: flex;
@@ -135,7 +134,7 @@
       text-underline-offset: 4px;
     }
     .tools-tab-link.active {
-      color: #38bdf8;
+      color: var(--accent-text);
       background: transparent;
       border: none;
       text-decoration: underline;
@@ -172,7 +171,7 @@
     }
     .btn-fullscreen-toggle.active {
       background: transparent;
-      color: #10b981;
+      color: var(--green-text);
       text-decoration: underline;
       text-underline-offset: 4px;
     }
@@ -181,8 +180,8 @@
     .fullscreen-prompt-banner {
       background: var(--panel);
       border: 1px solid var(--border);
-      border-left: 3px solid #38bdf8;
-      border-radius: 4px;
+      border-left: 3px solid var(--accent);
+      border-radius: var(--radius);
       padding: 10px 16px;
       margin-bottom: 24px;
       display: flex;
@@ -203,9 +202,9 @@
     }
     .fs-banner-btn {
       background: var(--card);
-      color: #38bdf8;
-      border: 1px solid #38bdf8;
-      border-radius: 4px;
+      color: var(--accent-text);
+      border: 1px solid var(--accent);
+      border-radius: var(--radius);
       padding: 5px 12px;
       font-size: 0.75rem;
       font-weight: 700;
@@ -217,8 +216,8 @@
       transition: all 0.15s ease;
     }
     .fs-banner-btn:hover {
-      background: #38bdf8;
-      color: #0b0f14;
+      background: var(--accent);
+      color: #fff;
     }
 
     /* Filter & Search Toolbar */
@@ -241,8 +240,8 @@
       width: 100%;
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 4px;
-      padding: 8px 12px 8px 32px;
+      border-radius: var(--radius);
+      padding: 8px 12px;
       color: var(--text);
       font-size: 0.82rem;
       font-family: var(--font-sans);
@@ -251,7 +250,7 @@
       transition: border-color 0.15s ease;
     }
     .tools-search-input:focus {
-      border-color: #38bdf8;
+      border-color: var(--accent);
     }
     .tools-search-icon {
       position: absolute;
@@ -272,24 +271,21 @@
       background: var(--card);
       border: 1px solid var(--border);
       color: var(--muted);
-      border-radius: 4px;
+      border-radius: var(--radius);
       padding: 6px 12px;
       font-size: 0.72rem;
       font-weight: 700;
-      font-family: var(--font-mono);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
       cursor: pointer;
       transition: all 0.15s ease;
     }
     .tool-pill:hover {
       color: var(--text);
-      border-color: #64748b;
+      border-color: var(--border-strong);
     }
     .tool-pill.active {
-      background: #0284c7;
-      border-color: #0284c7;
-      color: #ffffff;
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
     }
 
     /* Tools Grid */
@@ -308,7 +304,7 @@
     .tool-card {
       background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 4px;
+      border-radius: var(--radius);
       padding: 20px;
       box-shadow: none;
       display: flex;
@@ -318,10 +314,10 @@
       transition: border-color 0.15s ease;
     }
     .tool-card:hover {
-      border-color: #38bdf8;
+      border-color: var(--accent);
     }
     .tool-card.highlight {
-      border: 1px solid #38bdf8;
+      border: 1px solid var(--accent);
       background: var(--panel);
     }
 
@@ -338,14 +334,14 @@
       font-weight: 700;
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 4px;
+      border-radius: var(--radius);
       width: 44px;
       height: 44px;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      color: #38bdf8;
+      color: var(--accent-text);
     }
 
     .tool-title-info {
@@ -353,11 +349,10 @@
     }
     .tool-title-info h3 {
       font-size: 0.95rem;
-      font-family: var(--font-display);
+      font-family: var(--font-sans);
       font-weight: 700;
       margin: 0;
       color: var(--text-heading);
-      letter-spacing: -0.01em;
     }
     .tool-tagline {
       font-size: 0.72rem;
@@ -367,13 +362,11 @@
     }
 
     .tool-category-badge {
-      font-size: 0.62rem;
+      font-size: 0.75rem;
       font-family: var(--font-mono);
       font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
       padding: 2px 6px;
-      border-radius: 4px;
+      border-radius: var(--radius);
       background: var(--card);
       color: var(--muted);
       border: 1px solid var(--border);
@@ -401,18 +394,16 @@
       gap: 4px;
     }
     .tool-field label {
-      font-size: 0.68rem;
+      font-size: 0.75rem;
       font-weight: 600;
       color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.02em;
     }
     .tool-field input,
     .tool-field select,
     .tool-field textarea {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 4px;
+      border-radius: var(--radius);
       padding: 6px 8px;
       color: var(--text);
       font-size: 0.78rem;
@@ -423,14 +414,14 @@
     .tool-field input:focus,
     .tool-field select:focus,
     .tool-field textarea:focus {
-      border-color: #38bdf8;
+      border-color: var(--accent);
     }
 
     /* Results Metric Display */
     .tool-result-strip {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 4px;
+      border-radius: var(--radius);
       padding: 10px;
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
@@ -443,31 +434,28 @@
       gap: 2px;
     }
     .result-label {
-      font-size: 0.60rem;
-      font-family: var(--font-mono);
+      font-size: 0.75rem;
       color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
     }
     .result-val {
       font-size: 0.88rem;
       font-weight: 700;
-      color: #38bdf8;
+      color: var(--accent-text);
       font-family: var(--font-mono);
       font-variant-numeric: tabular-nums;
     }
-    .result-val.green { color: #4ade80; }
-    .result-val.amber { color: #fbbf24; }
-    .result-val.purple { color: #818cf8; }
-    .result-val.red { color: #f87171; }
+    .result-val.green { color: var(--green-text); }
+    .result-val.amber { color: var(--amber-text); }
+    .result-val.purple { color: var(--accent-text); }
+    .result-val.red { color: var(--red-text); }
 
     /* Interactive Canvas Wrappers */
     .tool-canvas-wrap {
       width: 100%;
       height: 140px;
-      background: #090e17;
+      background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 4px;
+      border-radius: var(--radius);
       overflow: hidden;
       position: relative;
     }
@@ -493,10 +481,9 @@
       color: var(--text);
       border: 1px solid var(--border);
       padding: 6px 12px;
-      border-radius: 4px;
+      border-radius: var(--radius);
       font-size: 0.72rem;
       font-weight: 700;
-      font-family: var(--font-mono);
       cursor: pointer;
       display: inline-flex;
       align-items: center;
@@ -506,37 +493,37 @@
     }
     .btn-tool-action:hover {
       background: var(--border-subtle);
-      border-color: #64748b;
-      color: #ffffff;
+      border-color: var(--border-strong);
+      color: var(--text-heading);
     }
     .btn-tool-action.primary {
-      background: #0284c7;
-      border-color: #0284c7;
-      color: #ffffff;
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
     }
     .btn-tool-action.primary:hover {
-      background: #0369a1;
-      border-color: #0369a1;
+      background: var(--accent);
+      border-color: var(--accent);
     }
     .btn-tool-action.success {
-      background: #059669;
-      border-color: #059669;
-      color: #ffffff;
+      background: var(--green);
+      border-color: var(--green);
+      color: #fff;
     }
     .btn-tool-action.success:hover {
-      background: #047857;
-      border-color: #047857;
+      background: var(--green-soft);
+      border-color: var(--green-line);
     }
 
     /* Code Snippet Box */
     .tool-code-preview {
-      background: #06090e;
+      background: var(--card-inner);
       border: 1px solid var(--border);
-      border-radius: 4px;
+      border-radius: var(--radius);
       padding: 8px 10px;
       font-family: var(--font-mono);
-      font-size: 0.70rem;
-      color: #7dd3fc;
+      font-size: 0.75rem;
+      color: var(--accent-text);
       line-height: 1.45;
       white-space: pre;
       overflow-x: auto;
@@ -548,19 +535,19 @@
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      font-size: 0.66rem;
+      font-size: 0.75rem;
       font-family: var(--font-mono);
       font-weight: 700;
       padding: 2px 6px;
-      border-radius: 4px;
-      background: rgba(34, 197, 94, 0.12);
-      color: #4ade80;
-      border: 1px solid rgba(34, 197, 94, 0.35);
+      border-radius: var(--radius);
+      background: var(--green-soft);
+      color: var(--green-text);
+      border: 1px solid var(--green-line);
     }
     .status-indicator-pill.warn {
-      background: rgba(245, 158, 11, 0.12);
-      color: #fbbf24;
-      border-color: rgba(245, 158, 11, 0.35);
+      background: var(--amber-soft);
+      color: var(--amber-text);
+      border-color: var(--amber-line);
     }
 
     /* Toast Notification */
@@ -569,10 +556,10 @@
       bottom: 24px;
       right: 24px;
       background: var(--panel);
-      border: 1px solid #38bdf8;
-      border-radius: 4px;
+      border: 1px solid var(--accent);
+      border-radius: var(--radius);
       padding: 10px 16px;
-      color: #ffffff;
+      color: var(--text-heading);
       font-family: var(--font-mono);
       font-size: 0.80rem;
       font-weight: 600;
@@ -590,307 +577,77 @@
       opacity: 1;
       transform: translateY(0);
     }
+      .tools-links { margin-top: 32px; }
+    .tools-links h2 { font-size: 1rem; margin: 0 0 10px; }
+    .tools-links ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
+    .tools-links li { display: grid; grid-template-columns: 180px 1fr; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 0.875rem; }
+    .tools-links a { color: var(--accent-text); }
+    .tools-links li > span { color: var(--muted); }
+    input[type="range"] { width: 100%; min-width: 0; }
+    .tool-card { min-width: 0; }
   </style>
 </head>
 <body class="tools-page-body">
 
   <!-- Sticky Top Navigation Header -->
-  <header class="tools-nav-header">
-    <div class="tools-header-left">
-      <a href="index.html" class="btn-tools-back" id="btnBackToPlanner" title="Return to Visual Autonomous Path Planner">
-        ← Planner
-      </a>
-      <div class="tools-title-group">
-        <h1>LemLib Engineering Tools Manifest</h1>
-        <span class="status-indicator-pill" id="fsLiveStatusBadge">[WINDOW MODE]</span>
+  <header class="suite-header">
+      <a href="index.html#home" class="suite-brand" title="Home">VEX LemLib</a>
+      <nav class="suite-nav" aria-label="Main">
+        <a href="index.html" class="suite-nav-link">Planner</a>
+        <a href="ide.html" class="suite-nav-link">IDE</a>
+        <a href="translator.html" class="suite-nav-link">Translator</a>
+        <a href="tools.html" class="suite-nav-link active" aria-current="page">Tools</a>
+        <a href="tm.html" class="suite-nav-link">Competition</a>
+        <a href="team.html" class="suite-nav-link">Team</a>
+        <a href="documentation.html" class="suite-nav-link">Docs</a>
+      </nav>
+      <div class="suite-header-right">
+        <button type="button" id="btnToolsThemeToggle" class="btn-theme-toggle" aria-label="Toggle theme">
+          <span class="theme-toggle-icon"></span>
+          <span class="theme-toggle-text">Theme</span>
+        </button>
+      </div>
+    </header>
+    <div class="page-toolbar">
+      <div class="page-toolbar-left">
+        <h1 class="page-title">Tools</h1>
+
+      </div>
+      <div class="page-toolbar-right">
+        <button type="button" id="btnToggleFullscreen" class="toolbar-btn"><span id="fsBtnText">Fullscreen</span></button>
       </div>
     </div>
-
-    <!-- Center Navigation Tabs across all pages -->
-    <div class="tools-header-center">
-      <a href="index.html" class="tools-tab-link" title="Visual 2D Autonomous Path Planner">Planner &amp; Sim</a>
-      <a href="ide.html" class="tools-tab-link" title="Full PROS C++ IDE with Syntax Highlighting">PROS IDE</a>
-      <a href="tm.html" class="tools-tab-link" title="VEX Competition &amp; Tournament Manager">Comp TM</a>
-      <a href="team.html" class="tools-tab-link" title="Real-Time Team Collaboration &amp; Cloud Sync">Team Collab</a>
-      <a href="admin.html" class="tools-tab-link" title="VEX Team Administration &amp; Member Permissions Dashboard">Admin</a>
-      <a href="tools.html" class="tools-tab-link active" title="Comprehensive Engineering Tools Suite">Tools Suite</a>
-      <a href="documentation.html" class="tools-tab-link" title="VEX &amp; LemLib Comprehensive Documentation &amp; API Reference">Documentation</a>
-      <a href="translator.html" class="tools-tab-link" title="Raw C++ Auton to Visual Blocks Translator">C++ Translator</a>
-      <a href="stats.html" class="tools-tab-link" title="Site &amp; User Visitor Analytics">Stats</a>
-    </div>
-
-    <!-- Right: Fullscreen Launcher & Theme Switcher -->
-    <div class="tools-header-actions">
-      <button type="button" id="btnToggleFullscreen" class="btn-fullscreen-toggle" title="Toggle Fullscreen Mode for distraction-free engineering analysis">
-        <span id="fsBtnIcon">⛶</span>
-        <span id="fsBtnText">Fullscreen</span>
-      </button>
-
-      <button type="button" class="btn-theme-toggle" data-theme-toggle aria-label="Toggle theme" title="Toggle Light/Dark Theme">
-        <span class="theme-toggle-icon"></span>
-        <span class="theme-toggle-text">Theme</span>
-      </button>
-    </div>
-  </header>
 
   <!-- Main Container -->
   <div class="tools-container">
 
-    <!-- Fullscreen Prompt Banner (Dismisses when in fullscreen) -->
-    <div class="fullscreen-prompt-banner" id="fsPromptBanner">
-      <div class="fs-banner-text">
-        <span><strong>Telemetry Display:</strong> Maximize viewport to expand canvas telemetry, torque curve overlays, and step-response diagnostics.</span>
-      </div>
-      <button type="button" class="fs-banner-btn" id="btnBannerFullscreen">
-        <span>⛶</span> Expand Viewport
-      </button>
-    </div>
+
 
     <!-- Filter & Search Toolbar -->
     <div class="tools-toolbar">
       <div class="tools-search-wrap">
-        <span class="tools-search-icon">/</span>
-        <input type="text" id="toolSearchInput" class="tools-search-input" placeholder="Filter by module, keyword, or subsystem (Dyno, PID, Slew, Air, Mirror)..." />
+        <input type="text" id="toolSearchInput" class="tools-search-input" placeholder="Search tools" />
       </div>
 
       <div class="tools-filter-pills" id="toolsFilterPills">
-        <button type="button" class="tool-pill active" data-filter="all">[ALL TOOLS · <span id="countAll">20</span>]</button>
-        <button type="button" class="tool-pill" data-filter="collab">[COLLAB &amp; SYNC]</button>
-        <button type="button" class="tool-pill" data-filter="motion">[KINEMATICS &amp; DYNO]</button>
-        <button type="button" class="tool-pill" data-filter="tuning">[PID &amp; BOTTLENECKS]</button>
-        <button type="button" class="tool-pill" data-filter="routines">[ROUTINES &amp; SYMMETRY]</button>
-        <button type="button" class="tool-pill" data-filter="hardware">[HARDWARE &amp; AIR]</button>
+        <button type="button" class="tool-pill active" data-filter="all">All (<span id="countAll">10</span>)</button>
+        <button type="button" class="tool-pill" data-filter="motion">Motion</button>
+        <button type="button" class="tool-pill" data-filter="tuning">Tuning</button>
+        <button type="button" class="tool-pill" data-filter="routines">Routines</button>
+        <button type="button" class="tool-pill" data-filter="hardware">Hardware</button>
       </div>
     </div>
 
     <!-- Tools Grid Container -->
     <div class="tools-grid" id="toolsGrid">
 
-      <!-- TOOL 0: Real-Time Team Collaboration & Cloud Sync (BETA) -->
-      <article id="team" class="tool-card highlight" data-category="collab" data-keywords="team collaboration cloud real-time multi-user cursor pin comments strategy voting version history 500 gmail">
-        <div class="tool-card-header">
-          <div class="tool-icon-box" style="background:rgba(56, 189, 248, 0.15); border-color:rgba(56, 189, 248, 0.3); color:#38bdf8;">👥</div>
-          <div class="tool-title-info">
-            <div style="display:flex;align-items:center;gap:6px;">
-              <h3>Real-Time Team Collaboration &amp; Cloud Sync</h3>
-              <span style="background:#f59e0b;color:#0b0f14;font-size:0.62rem;font-weight:800;padding:1px 6px;border-radius: 8px;">BETA</span>
-            </div>
-            <p class="tool-tagline">Multi-user real-time autonomous path editing with live collaborator cursors, strategy consensus voting, collaborative field pin comments, and up to 500 version history snapshots.</p>
-          </div>
-          <span class="tool-category-badge" style="background:rgba(56, 189, 248, 0.15);color:#38bdf8;border-color:rgba(56, 189, 248, 0.3);">👥 Collab</span>
-        </div>
-        <div class="tool-body">
-          <div class="tool-result-strip">
-            <div class="result-cell">
-              <span class="result-label">Collaboration</span>
-              <strong class="result-val green">Live Multi-User</strong>
-            </div>
-            <div class="result-cell">
-              <span class="result-label">Version History</span>
-              <strong class="result-val cyan">Up to 500 Checkpoints</strong>
-            </div>
-            <div class="result-cell">
-              <span class="result-label">Join Security</span>
-              <strong class="result-val emerald">5-Min Rolling OTP</strong>
-            </div>
-          </div>
-
-          <div style="font-size:0.73rem; color:var(--muted); line-height:1.4;">
-            Programmers, drivers, and coaches can tweak waypoints together during pit strategy meetings. Features a dedicated Team Setup &amp; Join gateway protected by a constantly changing 5-minute authorization OTP. Team owners can import existing projects directly from the visual planner or clone from GitHub, drop collaborative pins on the field canvas, vote on autonomous match strategies, and track who edited what with full author attribution.
-          </div>
-
-          <div class="tool-actions-row">
-            <a href="team.html" class="btn-tool-action primary" id="btnLaunchTeamWorkspace" title="Launch Real-Time Team Collaboration Workspace">
-              🚀 Launch Team Collab (BETA)
-            </a>
-            <a href="team.html" class="btn-tool-action" title="View Team Version History and Strategy Voting">
-              📜 500-Version History
-            </a>
-          </div>
-        </div>
-      </article>
-
-      <!-- TOOL 0C: Team Admin & Member Permissions Dashboard (admin.html) -->
-      <article id="admin" class="tool-card highlight" data-category="collab" data-keywords="admin permissions roles dashboard hex invite member kick search workspace settings google teammates">
-        <div class="tool-card-header">
-          <div class="tool-icon-box" style="background:rgba(245, 158, 11, 0.15); border-color:rgba(245, 158, 11, 0.35); color:#f59e0b;">🛡️</div>
-          <div class="tool-title-info">
-            <div style="display:flex;align-items:center;gap:6px;">
-              <h3>VEX Team Admin &amp; Permissions Dashboard</h3>
-              <span style="background:#f59e0b;color:#0b0f14;font-size:0.62rem;font-weight:800;padding:1px 6px;border-radius: 8px;">ADMIN</span>
-            </div>
-            <p class="tool-tagline">Manage workspace teammate roles, restrict PROS C++ IDE editing permissions, search existing teammates, generate 6-digit hex verification invites, and kick members.</p>
-          </div>
-          <span class="tool-category-badge" style="background:rgba(245, 158, 11, 0.15);color:#f59e0b;border-color:rgba(245, 158, 11, 0.35);">🛡️ Admin</span>
-        </div>
-        <div class="tool-body">
-          <div class="tool-result-strip">
-            <div class="result-cell">
-              <span class="result-label">Access Control</span>
-              <strong class="result-val amber">Admin Protected</strong>
-            </div>
-            <div class="result-cell">
-              <span class="result-label">Hex Verification</span>
-              <strong class="result-val green">6-Digit 3-Code Challenge</strong>
-            </div>
-            <div class="result-cell">
-              <span class="result-label">Member Roster</span>
-              <strong class="result-val cyan">Instant User Search</strong>
-            </div>
-          </div>
-
-          <div style="font-size:0.73rem; color:var(--muted); line-height:1.4;">
-            Only team administrators and the workspace owner can modify editing rights (restricting members to suggestions only) or kick teammates. Generate a 6-digit hexadecimal invite code to invite teammates with full-screen 3-code challenge verification.
-          </div>
-
-          <div class="tool-actions-row">
-            <a href="admin.html" class="btn-tool-action primary" title="Launch Dedicated Admin &amp; Member Permissions Dashboard">
-              🛡️ Launch Admin Dashboard
-            </a>
-            <a href="team.html" class="btn-tool-action" title="Open Team Workspace">
-              👥 Team Workspace
-            </a>
-          </div>
-        </div>
-      </article>
-
-      <!-- TOOL 0D: LemLib Autonomous & Engineering Documentation Portal (documentation.html) -->
-      <article id="docs" class="tool-card highlight" data-category="collab" data-keywords="documentation docs api guide manual reference lemlib boomerang pure pursuit coordinates angles pid hardware pros c++ cheat sheet">
-        <div class="tool-card-header">
-          <div class="tool-icon-box" style="background:rgba(14, 165, 233, 0.15); border-color:rgba(14, 165, 233, 0.35); color:#38bdf8;">📖</div>
-          <div class="tool-title-info">
-            <div style="display:flex;align-items:center;gap:6px;">
-              <h3>VEX V5 &amp; LemLib Engineering Documentation Portal</h3>
-              <span style="background:#0284c7;color:#ffffff;font-size:0.62rem;font-weight:800;padding:1px 6px;border-radius: 8px;">MANUAL</span>
-            </div>
-            <p class="tool-tagline">Comprehensive engineering manual, LemLib C++ API signatures, Boomerang controller mathematical foundation, field coordinate guide, and live angle calculator.</p>
-          </div>
-          <span class="tool-category-badge" style="background:rgba(14, 165, 233, 0.15);color:#38bdf8;border-color:rgba(14, 165, 233, 0.35);">📖 Docs</span>
-        </div>
-        <div class="tool-body">
-          <div class="tool-result-strip">
-            <div class="result-cell">
-              <span class="result-label">API Signatures</span>
-              <strong class="result-val cyan">LemLib v0.5+ Complete</strong>
-            </div>
-            <div class="result-cell">
-              <span class="result-label">Interactive</span>
-              <strong class="result-val green">Live Code Builder</strong>
-            </div>
-            <div class="result-cell">
-              <span class="result-label">Field Specs</span>
-              <strong class="result-val amber">144" × 144" Override</strong>
-            </div>
-          </div>
-
-          <div style="font-size:0.73rem; color:var(--muted); line-height:1.4;">
-            Master autonomous programming for the Override season. Includes full C++ examples for <code>moveToPoint</code>, <code>moveToPose</code> with Boomerang curvature tuning, <code>swingToHeading</code>, Pure Pursuit, and asynchronous FreeRTOS <code>waitUntil()</code> subsystem triggers.
-          </div>
-
-          <div class="tool-actions-row">
-            <a href="documentation.html" class="btn-tool-action primary" title="Open Complete VEX V5 &amp; LemLib Documentation">
-              📖 Open Documentation &amp; API Guide
-            </a>
-            <a href="documentation.html#section-api-moveToPose" class="btn-tool-action" title="View Boomerang Controller Mathematical Guide">
-              🏎️ Boomerang Guide
-            </a>
-          </div>
-        </div>
-      </article>
-
-      <!-- TOOL 0B: Autonomous Match Replay & Log Analysis Suite -->
-      <article id="replay" class="tool-card highlight" data-category="tuning collab" data-keywords="match replay log analysis actual vs planned odometry telemetry v5 brain deviation heatmap error root cause lemlib wheel slip collision">
-        <div class="tool-card-header">
-          <div class="tool-icon-box" style="background:rgba(245, 158, 11, 0.15); border-color:rgba(245, 158, 11, 0.3); color:#f59e0b; font-family:var(--font-mono); font-size:0.78rem; font-weight:700;">LOG</div>
-          <div class="tool-title-info">
-            <div style="display:flex;align-items:center;gap:6px;">
-              <h3>Autonomous Match Replay &amp; Log Analysis Suite</h3>
-            </div>
-            <p class="tool-tagline">Overlay actual recorded V5 Brain odometry logs against planned paths, analyze deviation heatmaps, and pinpoint root-cause failure steps.</p>
-          </div>
-          <span class="tool-category-badge" style="background:rgba(245, 158, 11, 0.15);color:#f59e0b;border-color:rgba(245, 158, 11, 0.3);">Analysis</span>
-        </div>
-        <div class="tool-body">
-          <div class="tool-result-strip">
-            <div class="result-cell">
-              <span class="result-label">Trajectory Mode</span>
-              <strong class="result-val green">Actual vs. Planned</strong>
-            </div>
-            <div class="result-cell">
-              <span class="result-label">Diagnostics</span>
-              <strong class="result-val amber">Root-Cause Fixes</strong>
-            </div>
-            <div class="result-cell">
-              <span class="result-label">Heatmap</span>
-              <strong class="result-val cyan">Deviation Gradient</strong>
-            </div>
-          </div>
-
-          <div style="font-size:0.73rem; color:var(--muted); line-height:1.4;">
-            Import odometry data logs (CSV, PROS printf streams, JSON) from your V5 Brain after a practice match. The tool renders your actual robot trajectory over the planned routine, computes point-to-point lateral &amp; angular error, highlights wheel slip or collision areas, and offers specific LemLib PID and settling parameter recommendations.
-          </div>
-
-          <div class="tool-actions-row">
-            <a href="index.html#replay" class="btn-tool-action primary" id="btnLaunchReplayFromTools" title="Open Autonomous Match Replay in Visual Planner">
-              Launch Replay in Planner
-            </a>
-            <a href="team.html" class="btn-tool-action" title="Inspect Match Replays Collaboratively with Teammates">
-              Review in Team Collab
-            </a>
-          </div>
-        </div>
-      </article>
-
-      <!-- TOOL 1: Real-Time Velocity vs Target & 15s+ Bottleneck Analyzer -->
-      <article id="bottlenecks" class="tool-card highlight" data-category="tuning" data-keywords="velocity bottleneck target acceleration lag slew 15s simulation pid tuning saturation">
-        <div class="tool-card-header">
-          <div class="tool-icon-box" style="background:rgba(239, 68, 68, 0.15); border-color:rgba(239, 68, 68, 0.3); color:#f87171;">⚡</div>
-          <div class="tool-title-info">
-            <h3>Velocity vs. Target &amp; 15s+ Bottleneck Analyzer</h3>
-            <p class="tool-tagline">Real-time velocity tracking vs. target profile during 15s+ simulation runs to pinpoint acceleration bottlenecks &amp; slew saturation.</p>
-          </div>
-          <span class="tool-category-badge">🎛️ Tuning</span>
-        </div>
-        <div class="tool-body">
-          <div class="tool-result-strip">
-            <div class="result-cell">
-              <span class="result-label">Tracking Mode</span>
-              <strong class="result-val">15s+ Real-Time</strong>
-            </div>
-            <div class="result-cell">
-              <span class="result-label">Bottlenecks</span>
-              <strong class="result-val amber">Slew / Decel / Slip</strong>
-            </div>
-            <div class="result-cell">
-              <span class="result-label">Integration</span>
-              <strong class="result-val green">LemLib 10ms</strong>
-            </div>
-          </div>
-
-          <div style="font-size:0.73rem; color:var(--muted); line-height:1.4;">
-            Analyzes motor torque saturation, acceleration slew limits, and braking lag across your full 15s autonomous routine. Includes interactive playhead, acceleration curves, and actionable LemLib PID tuning guidance.
-          </div>
-
-          <div class="tool-actions-row">
-            <a href="index.html#debugPaneTuning" class="btn-tool-action primary" id="btnLaunchBottleneckSim" title="Open Visual Planner with PID Tuning and Bottleneck Analyzer active">
-              ▶ Run 15s Benchmark in Planner
-            </a>
-            <button type="button" class="btn-tool-action" id="btnExplainBottlenecks">
-              ℹ️ Bottleneck Rules
-            </button>
-          </div>
-        </div>
-      </article>
-
       <!-- TOOL 2: Drivetrain Dyno & Speed Calculator -->
-      <article id="dyno" class="tool-card highlight" data-category="motion" data-keywords="drivetrain dyno speed calculator rpm gear ratio wheel size top speed travel time acceleration">
+      <article id="dyno" class="tool-card" data-category="motion" data-keywords="drivetrain dyno speed calculator rpm gear ratio wheel size top speed travel time acceleration">
         <div class="tool-card-header">
-          <div class="tool-icon-box">🏎️</div>
           <div class="tool-title-info">
-            <h3>Drivetrain Dyno &amp; Speed Calculator</h3>
-            <p class="tool-tagline">Calculate theoretical and loaded linear velocity, wheel RPM, field transit time, and tractive stall force.</p>
+            <h3>Drivetrain speed</h3>
+            <p class="tool-tagline">Free and loaded speed for a wheel, cartridge and gear ratio.</p>
           </div>
-          <span class="tool-category-badge">🏎️ Motion</span>
         </div>
         <div class="tool-body">
           <div class="tool-form-grid cols-3">
@@ -958,9 +715,9 @@
           </div>
 
           <div class="tool-actions-row">
-            <span style="font-size:0.7rem; color:var(--muted);" id="dynoRecommendation">Recommended defaultMaxSpeed: 115</span>
+            <span style="font-size:0.75rem; color:var(--muted);" id="dynoRecommendation">Recommended defaultMaxSpeed: 115</span>
             <button type="button" class="btn-tool-action primary" id="btnApplyDynoToBot">
-              💾 Save to Bot Config
+              Save to Bot Config
             </button>
           </div>
         </div>
@@ -969,12 +726,10 @@
       <!-- TOOL 3: Interactive LemLib PID Gain & Slew Playground -->
       <article id="pid" class="tool-card" data-category="tuning" data-keywords="pid tuning gain controller step response lemlib kp ki kd slew overshoot settling time">
         <div class="tool-card-header">
-          <div class="tool-icon-box">🎛️</div>
           <div class="tool-title-info">
-            <h3>LemLib PID Gain &amp; Slew Step-Response Tuner</h3>
-            <p class="tool-tagline">Simulate closed-loop step response curve in real time with interactive proportional, integral, derivative, and slew controls.</p>
+            <h3>PID step response</h3>
+            <p class="tool-tagline">See how kP, kI and kD change overshoot and settling.</p>
           </div>
-          <span class="tool-category-badge">🎛️ Tuning</span>
         </div>
         <div class="tool-body">
           <div class="tool-canvas-wrap">
@@ -983,15 +738,15 @@
 
           <div class="tool-form-grid cols-3">
             <div class="tool-field">
-              <label>kP: <span id="lblKp" style="color:#38bdf8;">7.5</span></label>
+              <label>kP: <span id="lblKp" style="color:var(--accent-text);">7.5</span></label>
               <input type="range" id="sliderKp" min="1" max="25" step="0.5" value="7.5" />
             </div>
             <div class="tool-field">
-              <label>kD: <span id="lblKd" style="color:#4ade80;">22.0</span></label>
+              <label>kD: <span id="lblKd" style="color:var(--green-text);">22.0</span></label>
               <input type="range" id="sliderKd" min="0" max="60" step="1" value="22" />
             </div>
             <div class="tool-field">
-              <label>Slew: <span id="lblSlew" style="color:#fbbf24;">18.0</span></label>
+              <label>Slew: <span id="lblSlew" style="color:var(--amber-text);">18.0</span></label>
               <input type="range" id="sliderSlew" min="5" max="40" step="1" value="18" />
             </div>
           </div>
@@ -1013,10 +768,10 @@
 
           <div class="tool-actions-row">
             <button type="button" class="btn-tool-action primary" id="btnCopyPidCode">
-              📋 Copy LemLib C++ Controller
+              Copy LemLib code
             </button>
             <button type="button" class="btn-tool-action" id="btnResetPidDefaults">
-              ↺ Reset Defaults
+              Reset
             </button>
           </div>
         </div>
@@ -1025,12 +780,10 @@
       <!-- TOOL 4: Sharp Turn Centripetal & Tipping Speed Analyzer -->
       <article id="sharp-turns" class="tool-card" data-category="motion" data-keywords="sharp turn centripetal acceleration tipping friction swing turn radius curvature">
         <div class="tool-card-header">
-          <div class="tool-icon-box">📐</div>
           <div class="tool-title-info">
-            <h3>Sharp Turn Centripetal &amp; Tipping Analyzer</h3>
-            <p class="tool-tagline">Calculate maximum cornering velocity on tight arcs to avoid robot tipping or wheel traction breakaway.</p>
+            <h3>Turn speed limit</h3>
+            <p class="tool-tagline">Fastest speed for a turn radius before the wheels slip.</p>
           </div>
-          <span class="tool-category-badge">🏎️ Motion</span>
         </div>
         <div class="tool-body">
           <div class="tool-form-grid cols-3">
@@ -1063,58 +816,56 @@
             </div>
           </div>
 
-          <div style="font-size:0.71rem; color:var(--muted); line-height:1.4;">
-            Formula: $v_{max} = \sqrt{\mu \cdot g \cdot R}$ with safety factor 0.88. Prevents violent high-speed swing turn slides during autonomous.
+          <div style="font-size:0.75rem; color:var(--muted); line-height:1.4;">
+            v = 0.88 × √(μ · g · R), where μ is tile grip and R the turn radius.
           </div>
 
           <div class="tool-actions-row">
-            <span style="font-size:0.7rem; color:var(--cyan);">Safe LemLib maxSpeed: 85</span>
+            <span style="font-size:0.75rem; color:var(--cyan);">Suggested maxSpeed: 85</span>
             <button type="button" class="btn-tool-action" id="btnCopyTurnSnippet">
-              📋 Copy Safe Swing Call
+              Copy swing call
             </button>
           </div>
         </div>
       </article>
 
-      <!-- TOOL 5: Cross-Alliance Routine Mirroring Utility -->
+      <!-- TOOL 5: Mirror a routine -->
       <article id="mirror" class="tool-card" data-category="routines" data-keywords="mirror mirroring alliance red left red right blue symmetry coordinates transform">
         <div class="tool-card-header">
-          <div class="tool-icon-box">🪞</div>
           <div class="tool-title-info">
-            <h3>Cross-Alliance Routine Mirroring Utility</h3>
-            <p class="tool-tagline">Mirror coordinates and headings across field axes for Red Left ↔ Red Right or cross-alliance Red ↔ Blue matching.</p>
+            <h3>Mirror a routine</h3>
+            <p class="tool-tagline">Flip points and headings for the other side or alliance.</p>
           </div>
-          <span class="tool-category-badge">🔄 Routines</span>
         </div>
         <div class="tool-body">
           <div class="tool-form-grid">
             <div class="tool-field">
-              <label>Transformation Symmetry</label>
+              <label>Mirror</label>
               <select id="mirrorModeSelect">
-                <option value="x_flip" selected>Symmetrical Mirror (X-Axis Flip)</option>
-                <option value="rot_180">Rotational (180° Blue Alliance Flip)</option>
+                <option value="x_flip" selected>Left ↔ right (flip X)</option>
+                <option value="rot_180">Red ↔ blue (rotate 180°)</option>
               </select>
             </div>
           </div>
 
           <div class="tool-field">
-            <label>Input Points or Commands</label>
-            <textarea id="mirrorInputText" rows="3" style="font-family:ui-monospace, monospace; font-size:0.72rem;">chassis.moveToPoint(24, 48, 2000);
+            <label>Points or commands</label>
+            <textarea id="mirrorInputText" rows="3" style="font-family:var(--font-mono); font-size:0.72rem;">chassis.moveToPoint(24, 48, 2000);
 chassis.turnToHeading(90, 1000);</textarea>
           </div>
 
           <div class="tool-field">
-            <label>Transformed Coordinates / C++ Output</label>
+            <label>Mirrored output</label>
             <div class="tool-code-preview" id="mirrorOutputText">chassis.moveToPoint(-24, 48, 2000);
 chassis.turnToHeading(270, 1000);</div>
           </div>
 
           <div class="tool-actions-row">
             <button type="button" class="btn-tool-action primary" id="btnExecuteMirror">
-              ⚡ Transform &amp; Mirror
+              Mirror
             </button>
             <button type="button" class="btn-tool-action" id="btnCopyMirrorOutput">
-              📋 Copy Mirrored C++
+              Copy output
             </button>
           </div>
         </div>
@@ -1123,12 +874,10 @@ chassis.turnToHeading(270, 1000);</div>
       <!-- TOOL 6: Pure Pursuit Lookahead & Carrot Calculator -->
       <article id="pure-pursuit" class="tool-card" data-category="motion" data-keywords="pure pursuit lookahead carrot lead distance radius tracking spline path following">
         <div class="tool-card-header">
-          <div class="tool-icon-box">🎯</div>
           <div class="tool-title-info">
-            <h3>Pure Pursuit Lookahead &amp; Carrot Calculator</h3>
-            <p class="tool-tagline">Calculate optimal carrot lookahead distances ($L$) for tight corners vs. fast straight-line spline tracking.</p>
+            <h3>Pure pursuit lookahead</h3>
+            <p class="tool-tagline">Lookahead distance for a path speed and curve.</p>
           </div>
-          <span class="tool-category-badge">🏎️ Motion</span>
         </div>
         <div class="tool-body">
           <div class="tool-form-grid cols-3">
@@ -1165,13 +914,13 @@ chassis.turnToHeading(270, 1000);</div>
             </div>
           </div>
 
-          <div style="font-size:0.71rem; color:var(--muted); line-height:1.4;">
-            Smaller lookahead cuts corners tighter; larger lookahead avoids oscillations on long straights.
+          <div style="font-size:0.75rem; color:var(--muted); line-height:1.4;">
+            Shorter lookahead tracks tight curves more closely. Longer lookahead is steadier on straights.
           </div>
 
           <div class="tool-actions-row">
             <button type="button" class="btn-tool-action primary" id="btnCopyPurePursuitCode">
-              📋 Copy chassis.follow() Code
+              Copy follow() call
             </button>
           </div>
         </div>
@@ -1180,12 +929,10 @@ chassis.turnToHeading(270, 1000);</div>
       <!-- TOOL 6B: Bezier Curve Spline & Curvature Control Calculator -->
       <article id="bezier" class="tool-card" data-category="motion" data-keywords="bezier curve spline control points cp1 cp2 tangent lead curvature continuous momentum arc">
         <div class="tool-card-header">
-          <div class="tool-icon-box" style="background:rgba(56, 189, 248, 0.15); border-color:rgba(56, 189, 248, 0.35); color:#38bdf8;">🌊</div>
           <div class="tool-title-info">
-            <h3>Bezier Curve Spline &amp; Curvature Calculator</h3>
-            <p class="tool-tagline">Synthesize high-speed cubic Bezier paths, compute tangent control point offsets (CP1, CP2), and estimate momentum time savings vs. stop-and-turn motions.</p>
+            <h3>Bezier curve</h3>
+            <p class="tool-tagline">Control points, tightest radius and time saved over stop-and-turn.</p>
           </div>
-          <span class="tool-category-badge">🏎️ Motion</span>
         </div>
         <div class="tool-body">
           <div class="tool-form-grid cols-3">
@@ -1209,24 +956,24 @@ chassis.turnToHeading(270, 1000);</div>
               <strong class="result-val cyan" id="bezArcLength">52.4 in</strong>
             </div>
             <div class="result-cell">
-              <span class="result-label">Min Curvature Radius (R)</span>
+              <span class="result-label">Tightest radius</span>
               <strong class="result-val green" id="bezMinRadius">21.8 in</strong>
             </div>
             <div class="result-cell">
-              <span class="result-label">Time Saved vs Stop-Turn</span>
+              <span class="result-label">Time saved</span>
               <strong class="result-val purple" id="bezTimeSaved">~1.45 s</strong>
             </div>
           </div>
 
           <div class="tool-field" style="margin-top:8px;">
-            <label>Calculated Control Handles &amp; LemLib Spline Code</label>
+            <label>Control points and code</label>
             <div class="tool-code-preview" id="bezCodePreview">// CP1: (0.0, 18.0) · CP2: (18.0, 36.0)
 chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
           </div>
 
           <div class="tool-actions-row">
             <button type="button" class="btn-tool-action primary" id="btnCopyBezCode">
-              📋 Copy LemLib Spline Code
+              Copy code
             </button>
           </div>
         </div>
@@ -1235,12 +982,10 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
       <!-- TOOL 7: Pneumatics Air Budget & Pressure Drop Calculator -->
       <article id="pneumatics" class="tool-card" data-category="hardware" data-keywords="pneumatics air tank pressure psi cylinder clamp intake drop actuations">
         <div class="tool-card-header">
-          <div class="tool-icon-box">🎈</div>
           <div class="tool-title-info">
-            <h3>Pneumatics Air Budget &amp; Pressure Drop</h3>
-            <p class="tool-tagline">Estimate tank pressure depletion over autonomous and driver control to ensure goal clamp grip integrity.</p>
+            <h3>Air budget</h3>
+            <p class="tool-tagline">Tank pressure left after autonomous and driver control.</p>
           </div>
-          <span class="tool-category-badge">⚡ Hardware</span>
         </div>
         <div class="tool-body">
           <div class="tool-form-grid cols-3">
@@ -1281,14 +1026,14 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
             </div>
           </div>
 
-          <div style="font-size:0.71rem; color:var(--muted); line-height:1.4;">
-            Double-acting cylinders consume ~0.038 standard liters per 50mm stroke at 100 psi initial charge.
+          <div style="font-size:0.75rem; color:var(--muted); line-height:1.4;">
+            Assumes 0.038 L per 50 mm double-acting stroke from 100 psi.
           </div>
 
           <div class="tool-actions-row">
-            <span style="font-size:0.7rem; color:var(--green);" id="pneuStatusText">Above 55 psi at the end of the run</span>
+            <span style="font-size:0.75rem; color:var(--green);" id="pneuStatusText">Above 55 psi at the end of the run</span>
             <button type="button" class="btn-tool-action" id="btnTestPneu15Cycles">
-              ⚡ Test 15-Actuation Rush
+              Try 15 actuations
             </button>
           </div>
         </div>
@@ -1297,12 +1042,10 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
       <!-- TOOL 8: VEX V5 Battery Voltage Sag & Internal Resistance -->
       <article id="battery" class="tool-card" data-category="hardware" data-keywords="battery voltage sag internal resistance brownout v5 brain current amp draw">
         <div class="tool-card-header">
-          <div class="tool-icon-box">🔋</div>
           <div class="tool-title-info">
-            <h3>VEX V5 Battery Voltage Sag &amp; Draw Estimator</h3>
-            <p class="tool-tagline">Model terminal voltage drops under heavy multi-motor acceleration bursts to avoid V5 brain brownouts.</p>
+            <h3>Battery sag</h3>
+            <p class="tool-tagline">Voltage left at the terminals under a motor load.</p>
           </div>
-          <span class="tool-category-badge">⚡ Hardware</span>
         </div>
         <div class="tool-body">
           <div class="tool-form-grid cols-3">
@@ -1344,171 +1087,21 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
           </div>
 
           <div class="tool-actions-row">
-            <span style="font-size:0.7rem; color:var(--muted);">Internal Resistance: ~0.10 Ω (Typical V5 LiFePO4 pack)</span>
+            <span style="font-size:0.75rem; color:var(--muted);">Assumes 0.10 Ω internal resistance.</span>
             <button type="button" class="btn-tool-action" id="btnSimulateStallPeak">
-              ⚠️ Test Goal Clamp Stall
+              Try a stall
             </button>
           </div>
         </div>
       </article>
 
-      <!-- TOOL 9: Raw C++ Auton to Visual Blocks Translator -->
-      <article id="translator" class="tool-card" data-category="routines" data-keywords="translator c++ raw code parse convert import pros lemlib multitask sync">
-        <div class="tool-card-header">
-          <div class="tool-icon-box">📥</div>
-          <div class="tool-title-info">
-            <h3>Raw C++ Auton → Visual Blocks Translator</h3>
-            <p class="tool-tagline">Parse raw LemLib v0.5+ C++ autonomous code into visual drag-and-drop flowchart blocks with multitask detection.</p>
-          </div>
-          <span class="tool-category-badge">🔄 Routines</span>
-        </div>
-        <div class="tool-body">
-          <div style="font-size:0.73rem; color:var(--muted); line-height:1.4;">
-            Two-way synchronization between text and visual programming. Detects parallel PROS tasks (`pros::Task`), chassis movements (`moveToPoint`, `moveToPose`, `turnToPoint`, `turnToHeading`, `swingToHeading`), `if/else` logic, `for/until/forever` loops, pneumatic triggers, and delay timers.
-          </div>
-          <div class="tool-result-strip">
-            <div class="result-cell">
-              <span class="result-label">LemLib Support</span>
-              <strong class="result-val green">v0.5+ Native</strong>
-            </div>
-            <div class="result-cell">
-              <span class="result-label">Multitask Parser</span>
-              <strong class="result-val purple">Concurrency Aware</strong>
-            </div>
-            <div class="result-cell">
-              <span class="result-label">Sync Mode</span>
-              <strong class="result-val">Two-Way Bidirectional</strong>
-            </div>
-          </div>
-
-          <div class="tool-actions-row">
-            <a href="translator.html" class="btn-tool-action primary" title="Open full C++ Translator">
-              🔄 Open C++ Translator Page
-            </a>
-          </div>
-        </div>
-      </article>
-
-      <!-- TOOL 10: Full PROS C++ IDE Suite -->
-      <article id="ide" class="tool-card" data-category="routines" data-keywords="ide pros compiler c++ code editor syntax highlighting build flash make">
-        <div class="tool-card-header">
-          <div class="tool-icon-box">💻</div>
-          <div class="tool-title-info">
-            <h3>Full PROS C++ IDE &amp; Project Compiler</h3>
-            <p class="tool-tagline">Complete multi-file code editor with syntax highlighting, project tree management, and cloud compilation.</p>
-          </div>
-          <span class="tool-category-badge">🔄 Routines</span>
-        </div>
-        <div class="tool-body">
-          <div style="font-size:0.73rem; color:var(--muted); line-height:1.4;">
-            Edit `main.cpp`, subsystem headers, autonomous routines, and tuning files in a dedicated Monaco-style C++ IDE. Supports instant cloud builds, autosave, and direct hardware flashing.
-          </div>
-          <div class="tool-result-strip">
-            <div class="result-cell">
-              <span class="result-label">Build System</span>
-              <strong class="result-val green">pros make</strong>
-            </div>
-            <div class="result-cell">
-              <span class="result-label">Files Supported</span>
-              <strong class="result-val purple">Multi-file tree</strong>
-            </div>
-            <div class="result-cell">
-              <span class="result-label">Autosave</span>
-              <strong class="result-val">Live Sync</strong>
-            </div>
-          </div>
-
-          <div class="tool-actions-row">
-            <a href="ide.html" class="btn-tool-action primary" title="Launch PROS C++ IDE">
-              💻 Launch PROS C++ IDE
-            </a>
-          </div>
-        </div>
-      </article>
-
-      <!-- TOOL 11: VEX V5 Brain USB CDC Telemetry Link -->
-      <article id="brain" class="tool-card" data-category="hardware" data-keywords="brain v5 usb web serial cdc telemetry battery terminal motor ports">
-        <div class="tool-card-header">
-          <div class="tool-icon-box">🔌</div>
-          <div class="tool-title-info">
-            <h3>VEX V5 Brain USB CDC Telemetry Link</h3>
-            <p class="tool-tagline">Direct Web Serial link to VEX V5 Robot Brain for live motor diagnostics, battery levels, and 1-click code flashing.</p>
-          </div>
-          <span class="tool-category-badge">⚡ Hardware</span>
-        </div>
-        <div class="tool-body">
-          <div style="font-size:0.73rem; color:var(--muted); line-height:1.4;">
-            Connect your laptop directly to the V5 Brain via USB to stream odometry poses, verify Smart Motor temperatures, inspect battery state-of-charge, and flash autonomous code without leaving the browser.
-          </div>
-          <div class="tool-result-strip">
-            <div class="result-cell">
-              <span class="result-label">Web Serial API</span>
-              <strong class="result-val green" id="serialSupportStatus">Supported</strong>
-            </div>
-            <div class="result-cell">
-              <span class="result-label">CDC Port</span>
-              <strong class="result-val purple">User / System</strong>
-            </div>
-            <div class="result-cell">
-              <span class="result-label">Live Telemetry</span>
-              <strong class="result-val">100 Hz</strong>
-            </div>
-          </div>
-
-          <div class="tool-actions-row">
-            <a href="index.html#bannerBrainStatus" class="btn-tool-action primary" id="btnConnectBrainTools">
-              🔌 Connect Brain in Planner
-            </a>
-          </div>
-        </div>
-      </article>
-
-      <!-- TOOL 12: Site & Community Analytics Dashboard -->
-      <article id="stats" class="tool-card" data-category="routines" data-keywords="stats statistics analytics visits page views users server traffic">
-        <div class="tool-card-header">
-          <div class="tool-icon-box">📊</div>
-          <div class="tool-title-info">
-            <h3>Site &amp; Team Usage Analytics Dashboard</h3>
-            <p class="tool-tagline">Live visitor statistics, popular autonomous modules, and active user requests breakdown.</p>
-          </div>
-          <span class="tool-category-badge">📊 Analytics</span>
-        </div>
-        <div class="tool-body">
-          <div style="font-size:0.73rem; color:var(--muted); line-height:1.4;">
-            Transparent, real-time analytics displaying team page requests across the Visual Planner, PROS IDE, C++ Translator, and API endpoints.
-          </div>
-          <div class="tool-result-strip">
-            <div class="result-cell">
-              <span class="result-label">Total Views</span>
-              <strong class="result-val" id="statToolsViews">...</strong>
-            </div>
-            <div class="result-cell">
-              <span class="result-label">Unique Visitors</span>
-              <strong class="result-val green" id="statToolsVisitors">...</strong>
-            </div>
-            <div class="result-cell">
-              <span class="result-label">Top Module</span>
-              <strong class="result-val purple" id="statToolsTopPage">Visual Planner</strong>
-            </div>
-          </div>
-
-          <div class="tool-actions-row">
-            <a href="stats.html" class="btn-tool-action" title="View Full Statistics Page">
-              📊 Open Visitor Stats Page
-            </a>
-          </div>
-        </div>
-      </article>
-
       <!-- TOOL 13: High-Precision Coordinate & Odometry Resolution Converter -->
-      <article id="coords" class="tool-card" data-category="motion" data-keywords="coordinate coordinates resolution precision pointer odometry units inches millimeters tiles snap convert high-precision">
+      <article id="coordinates" class="tool-card" data-category="motion" data-keywords="coordinate coordinates resolution precision pointer odometry units inches millimeters tiles snap convert high-precision">
         <div class="tool-card-header">
-          <div class="tool-icon-box">🎯</div>
           <div class="tool-title-info">
-            <h3>High-Precision Coordinate &amp; Odometry Converter</h3>
-            <p class="tool-tagline">Convert between field coordinates (inches, mm, tiles), compute sub-thousandth precision (0.0001″ / 2.5 µm), and calculate tracking wheel encoder ticks.</p>
+            <h3>Coordinate converter</h3>
+            <p class="tool-tagline">Field position in inches, millimetres and tiles.</p>
           </div>
-          <span class="tool-category-badge">🏎️ Motion</span>
         </div>
         <div class="tool-body">
           <div class="tool-form-grid cols-3">
@@ -1521,22 +1114,22 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
               <input type="number" id="coordInputY" value="-36.875" step="0.001" />
             </div>
             <div class="tool-field">
-              <label>Resolution / Snap Step</label>
+              <label>Round to</label>
               <select id="coordResSelect">
-                <option value="0.0001">0.0001″ (Ultra 4-dec · 2.54 µm)</option>
-                <option value="0.0005">0.0005″ (Fine 4-dec · 12.7 µm)</option>
-                <option value="0.001" selected>0.001″ (High-Res 3-dec · 25.4 µm)</option>
-                <option value="0.005">0.005″ (Quarter-Hundredth)</option>
-                <option value="0.01">0.01″ (Standard · 0.254 mm)</option>
-                <option value="0.1">0.1″ (Tenth Inch · 2.54 mm)</option>
-                <option value="0">Free (Continuous Floating)</option>
+                <option value="0.0001">0.0001″</option>
+                <option value="0.0005">0.0005″</option>
+                <option value="0.001" selected>0.001″</option>
+                <option value="0.005">0.005″</option>
+                <option value="0.01">0.01″</option>
+                <option value="0.1">0.1″</option>
+                <option value="0">No rounding</option>
               </select>
             </div>
           </div>
 
           <div class="tool-result-strip">
             <div class="result-cell">
-              <span class="result-label">High-Res Inches</span>
+              <span class="result-label">Inches</span>
               <strong class="result-val blue" id="coordResInches">(24.125″, -36.875″)</strong>
             </div>
             <div class="result-cell">
@@ -1550,161 +1143,89 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
           </div>
 
           <div class="tool-field" style="margin-top:8px;">
-            <label>Generated LemLib Code</label>
+            <label>LemLib code</label>
             <div class="tool-code-preview" id="coordLemLibCode">chassis.moveToPoint(24.125, -36.875, 2000);</div>
           </div>
 
           <div class="tool-actions-row">
             <a href="index.html" class="btn-tool-action primary" id="btnApplyCoordToPlanner">
-              🗺️ Open in Visual Planner
+              Open planner
             </a>
             <button type="button" class="btn-tool-action" id="btnCopyCoordCode">
-              📋 Copy LemLib Code
+              Copy code
             </button>
           </div>
         </div>
       </article>
 
       <!-- TOOL 14: VRC Override Game Engine & Dynamic Pin Tracker (BETA) -->
-      <article id="scoring" class="tool-card highlight" data-category="routines" data-keywords="override scoring score points pins toggles loaders goals stacking autonomous win point beta cw ccw">
+      <article id="scoring" class="tool-card" data-category="routines" data-keywords="override scoring score points pins toggles loaders goals stacking autonomous win point beta cw ccw">
         <div class="tool-card-header">
-          <div class="tool-icon-box" style="background:rgba(234, 179, 8, 0.15); border-color:rgba(234, 179, 8, 0.35); color:#facc15;">🎯</div>
           <div class="tool-title-info">
-            <h3>VRC Override Game Engine &amp; Pin Tracker <span style="font-size:0.6rem;background:#eab308;color:#0f172a;font-weight:900;padding:1px 5px;border-radius: 4px;margin-left:4px;">BETA</span></h3>
-            <p class="tool-tagline">Simulate official VRC Override game mechanics: Pins (63 total), 4 Wall Loaders (always ready), 4 Wall Toggles (CW/CCW), and 9 Goals with stacking.</p>
+            <h3>Override score</h3>
+            <p class="tool-tagline">Points for pins in goals and wall toggles owned.</p>
           </div>
-          <span class="tool-category-badge">🔄 Routines</span>
         </div>
         <div class="tool-body">
           <div class="tool-form-grid cols-3">
             <div class="tool-field">
-              <label>Color Pins Stacked</label>
+              <label>Alliance pins in goals</label>
               <input type="number" id="calcScoreMogos" value="4" min="0" max="40" step="1" />
             </div>
             <div class="tool-field">
-              <label>Yellow Pins Stacked</label>
+              <label>Yellow pins in goals</label>
               <input type="number" id="calcScoreStakes" value="2" min="0" max="23" step="1" />
             </div>
             <div class="tool-field">
-              <label>Toggles Owned (CW/CCW)</label>
+              <label>Toggles owned</label>
               <input type="number" id="calcScoreCorners" value="2" min="0" max="4" step="1" />
             </div>
           </div>
 
           <div class="tool-result-strip">
             <div class="result-cell">
-              <span class="result-label">Projected Match Score</span>
+              <span class="result-label">Score</span>
               <strong class="result-val amber" id="calcScoreTotal">60 pts</strong>
             </div>
             <div class="result-cell">
-              <span class="result-label">Toggles Controlled</span>
+              <span class="result-label">Toggles</span>
               <strong class="result-val green" id="calcScoreAwp">2 / 4 Toggles</strong>
             </div>
-            <div class="result-cell">
-              <span class="result-label">Robot Pin Capacity</span>
-              <strong class="result-val purple">1 Pin at a Time</strong>
-            </div>
           </div>
 
-          <div style="font-size:0.71rem; color:var(--muted); line-height:1.4;">
-            Official VRC Override (2026-27) Rules: Alliance-colored pins in goals award 5 pts; yellow pins award 10 pts for toggle owners; toggles award 10 pts.
+          <div style="font-size:0.75rem; color:var(--muted); line-height:1.4;">
+            Alliance pin 5, yellow pin 10 if you own a toggle, toggle 10.
           </div>
 
           <div class="tool-actions-row">
-            <a href="index.html#btnScoringBeta" class="btn-tool-action primary" id="btnLaunchScoringPlanner">
-              🎯 Open Override Engine in Planner
-            </a>
-          </div>
-        </div>
-      </article>
-
-      <!-- TOOL 15: Field Collision Detection & Clearance Shield -->
-      <article id="collision" class="tool-card" data-category="motion" data-keywords="collision clearance shield obstacles walls loaders goals robot footprint margin bounding box hit detection">
-        <div class="tool-card-header">
-          <div class="tool-icon-box" style="background:rgba(239, 68, 68, 0.15); border-color:rgba(239, 68, 68, 0.35); color:#f87171;">🛡️</div>
-          <div class="tool-title-info">
-            <h3>Field Collision Detection &amp; Clearance Shield</h3>
-            <p class="tool-tagline">Continuous swept-volume boundary checking against perimeter walls, goal pins, and field ladders to ensure crash-free execution.</p>
-          </div>
-          <span class="tool-category-badge" style="background:rgba(239, 68, 68, 0.15);color:#f87171;border-color:rgba(239, 68, 68, 0.35);">🏎️ Motion</span>
-        </div>
-        <div class="tool-body">
-          <div class="tool-result-strip">
-            <div class="result-cell">
-              <span class="result-label">Safety Margin</span>
-              <strong class="result-val green">1.50 in Clearance</strong>
-            </div>
-            <div class="result-cell">
-              <span class="result-label">Field Obstacles</span>
-              <strong class="result-val amber">14 Tracked Elements</strong>
-            </div>
-            <div class="result-cell">
-              <span class="result-label">Status</span>
-              <strong class="result-val cyan">Clear &amp; Legal</strong>
-            </div>
-          </div>
-
-          <div style="font-size:0.71rem; color:var(--muted); line-height:1.4;">
-            Calculates 2D Oriented Bounding Box (OBB) intersections at each 10ms simulation tick. Alerts when the robot chassis breaches field boundaries, touches opponent alliance territory, or clips high stakes.
-          </div>
-
-          <div class="tool-actions-row">
-            <a href="index.html#simFloatingHud" class="btn-tool-action primary" title="Inspect Collision Shield in 2D Visual Planner">
-              🛡️ Inspect in Visual Planner
-            </a>
-          </div>
-        </div>
-      </article>
-
-      <!-- TOOL 16: Match Simulator & 60fps MP4 Video Exporter -->
-      <article id="video" class="tool-card highlight" data-category="routines" data-keywords="video export mp4 60fps match recording simulation scouting video exporter media recorder watermark gauges">
-        <div class="tool-card-header">
-          <div class="tool-icon-box" style="background:rgba(56, 189, 248, 0.15); border-color:rgba(56, 189, 248, 0.35); color:#38bdf8;">🎥</div>
-          <div class="tool-title-info">
-            <h3>Match Simulator &amp; 60 FPS Video Exporter</h3>
-            <p class="tool-tagline">Render autonomous path simulations to crisp 60fps video with dynamic telemetry gauges, 15.0s clock timer, and alliance telemetry overlays for scouting.</p>
-          </div>
-          <span class="tool-category-badge" style="background:rgba(56, 189, 248, 0.15);color:#38bdf8;border-color:rgba(56, 189, 248, 0.35);">🔄 Routines</span>
-        </div>
-        <div class="tool-body">
-          <div class="tool-result-strip">
-            <div class="result-cell">
-              <span class="result-label">Export Framerate</span>
-              <strong class="result-val green">60 FPS Smooth</strong>
-            </div>
-            <div class="result-cell">
-              <span class="result-label">Video Formats</span>
-              <strong class="result-val purple">MP4 / WebM</strong>
-            </div>
-            <div class="result-cell">
-              <span class="result-label">Overlays</span>
-              <strong class="result-val cyan">Timer + Gauges + Watermark</strong>
-            </div>
-          </div>
-
-          <div style="font-size:0.71rem; color:var(--muted); line-height:1.4;">
-            Create high-fidelity scouting and alliance pitch videos. Accurately displays the 15-second autonomous timer, velocity readouts, waypoint timestamps, and custom team name watermark.
-          </div>
-
-          <div class="tool-actions-row">
-            <a href="index.html" class="btn-tool-action primary" title="Open Video Exporter in Visual Planner">
-              🎥 Open Video Exporter in Planner
+            <a href="index.html#scoring" class="btn-tool-action primary" id="btnLaunchScoringPlanner">
+              Score a routine in the planner
             </a>
           </div>
         </div>
       </article>
 
     </div>
+
+    <section class="tools-links">
+      <h2>In the planner</h2>
+      <ul>
+        <li><a href="index.html#replay">Match replay</a><span>Overlay logged odometry on the planned path.</span></li>
+        <li><a href="index.html#bottlenecks">Velocity bottlenecks</a><span>Target against actual speed over a 15 s run.</span></li>
+        <li><a href="index.html#collisions">Collision check</a><span>Find where the robot hits walls, goals or loaders.</span></li>
+        <li><a href="index.html#video">Video export</a><span>Save the simulation as a 60 fps video.</span></li>
+        <li><a href="index.html#brain">V5 Brain</a><span>Ports, battery and program slots over USB. <span id="serialSupportStatus"></span></span></li>
+      </ul>
+    </section>
   </div>
 
   <!-- Toast Notification element -->
   <div class="tools-toast" id="toolsToast">
-    <span id="toastIcon">✨</span>
     <span id="toastMsg">Action completed successfully</span>
   </div>
 
   <!-- Scripts -->
-  <script src="version.js?v=20261113.k2"></script>
+  <script src="version.js?v=20261222.k1"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -1718,76 +1239,23 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
     document.addEventListener("DOMContentLoaded", () => {
       // 1. Fullscreen Handling
       const btnToggleFullscreen = document.getElementById("btnToggleFullscreen");
-      const btnBannerFullscreen = document.getElementById("btnBannerFullscreen");
-      const fsPromptBanner = document.getElementById("fsPromptBanner");
-      const fsLiveStatusBadge = document.getElementById("fsLiveStatusBadge");
-      const fsBtnIcon = document.getElementById("fsBtnIcon");
       const fsBtnText = document.getElementById("fsBtnText");
-
-      function updateFullscreenUI() {
-        const isFs = !!document.fullscreenElement;
-        if (isFs) {
-          if (fsLiveStatusBadge) {
-            fsLiveStatusBadge.textContent = "⛶ Fullscreen Active";
-            fsLiveStatusBadge.style.color = "#4ade80";
-            fsLiveStatusBadge.style.borderColor = "rgba(34, 197, 94, 0.4)";
-            fsLiveStatusBadge.style.background = "rgba(34, 197, 94, 0.15)";
-          }
-          if (fsBtnIcon) fsBtnIcon.textContent = "🗗";
-          if (fsBtnText) fsBtnText.textContent = "Exit Fullscreen";
-          if (btnToggleFullscreen) btnToggleFullscreen.classList.add("active");
-          if (fsPromptBanner) fsPromptBanner.classList.add("hidden");
-        } else {
-          if (fsLiveStatusBadge) {
-            fsLiveStatusBadge.textContent = "⛶ Window Mode";
-            fsLiveStatusBadge.style.color = "#94a3b8";
-            fsLiveStatusBadge.style.borderColor = "rgba(148, 163, 184, 0.3)";
-            fsLiveStatusBadge.style.background = "rgba(148, 163, 184, 0.1)";
-          }
-          if (fsBtnIcon) fsBtnIcon.textContent = "⛶";
-          if (fsBtnText) fsBtnText.textContent = "Enter Fullscreen";
-          if (btnToggleFullscreen) btnToggleFullscreen.classList.remove("active");
-          if (fsPromptBanner) fsPromptBanner.classList.remove("hidden");
-        }
-      }
-
-      function toggleFullscreen() {
-        if (!document.fullscreenElement) {
-          document.documentElement.requestFullscreen().then(updateFullscreenUI).catch((err) => {
-            console.log("Fullscreen request failed", err);
-            showToast("ℹ️ Click anywhere on the page to allow Fullscreen view.");
-          });
-        } else {
-          if (document.exitFullscreen) {
-            document.exitFullscreen().then(updateFullscreenUI).catch(() => {});
-          }
-        }
-      }
-
-      if (btnToggleFullscreen) btnToggleFullscreen.addEventListener("click", toggleFullscreen);
-      if (btnBannerFullscreen) btnBannerFullscreen.addEventListener("click", toggleFullscreen);
-      document.addEventListener("fullscreenchange", updateFullscreenUI);
-
-      // Auto-enter fullscreen if user clicked from the tools tab or has hash
-      if (window.location.hash.includes("fullscreen") && !document.fullscreenElement) {
-        document.documentElement.requestFullscreen().then(updateFullscreenUI).catch(() => {
-          // If browser policy blocked immediate fullscreen without direct click, banner remains visible
-          updateFullscreenUI();
-        });
-      } else {
-        updateFullscreenUI();
-      }
+      btnToggleFullscreen.addEventListener("click", () => {
+        const change = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+        change.catch(() => showToast("Fullscreen is not available in this browser."));
+      });
+      document.addEventListener("fullscreenchange", () => {
+        fsBtnText.textContent = document.fullscreenElement ? "Exit fullscreen" : "Fullscreen";
+      });
 
       // 2. Toast Utility
       const toastEl = document.getElementById("toolsToast");
       const toastMsg = document.getElementById("toastMsg");
-      const toastIcon = document.getElementById("toastIcon");
       let toastTimer = null;
 
-      function showToast(msg, icon = "✨") {
+      function showToast(msg) {
         if (!toastEl) return;
         if (toastMsg) toastMsg.textContent = msg;
-        if (toastIcon) toastIcon.textContent = icon;
         toastEl.classList.add("active");
         if (toastTimer) clearTimeout(toastTimer);
         toastTimer = setTimeout(() => {
@@ -1987,12 +1455,12 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
         // Metrics calculations
         const rise = (rise90t !== null && rise10t !== null) ? (rise90t - rise10t) : null;
         const overshootPct = Math.max(0, ((maxPos - target) / target) * 100);
-        
+
 
         if (pidRiseTime) pidRiseTime.textContent = rise === null ? "> 2s" : `${rise.toFixed(2)}s`;
         if (pidOvershoot) {
           pidOvershoot.textContent = `${overshootPct.toFixed(1)}%`;
-          pidOvershoot.style.color = overshootPct > 8 ? "#f87171" : "#4ade80";
+          pidOvershoot.style.color = overshootPct > 8 ? "var(--red-text)" : "var(--green-text)";
         }
         if (pidSettling) pidSettling.textContent = settleT === null ? "> 2s" : `${settleT.toFixed(2)}s`;
 
@@ -2102,7 +1570,7 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
         });
       }
 
-      // 7. TOOL 5: Cross-Alliance Routine Mirroring Utility
+      // 7. TOOL 5: Mirror a routine
       const mirrorModeSelect = document.getElementById("mirrorModeSelect");
       const mirrorInputText = document.getElementById("mirrorInputText");
       const mirrorOutputText = document.getElementById("mirrorOutputText");
@@ -2232,7 +1700,7 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
         btnTestPneu15Cycles.addEventListener("click", () => {
           if (pneuActuations) pneuActuations.value = "15";
           updatePneumatics();
-          showToast("⚡ Tested 15-Actuation rapid rush sequence.");
+          showToast("Tested 15-Actuation rapid rush sequence.");
         });
       }
 
@@ -2263,7 +1731,7 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
         if (battSag) battSag.textContent = `-${vDrop.toFixed(2)} V (${Math.round(totalCurrent)}A)`;
         if (battTerminalVolts) {
           battTerminalVolts.textContent = `${vLoaded.toFixed(2)} V`;
-          battTerminalVolts.style.color = vLoaded < 9.5 ? "#f87171" : "#4ade80";
+          battTerminalVolts.style.color = vLoaded < 9.5 ? "var(--red-text)" : "var(--green-text)";
         }
 
         if (battBrownoutRisk) {
@@ -2289,39 +1757,22 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
         btnSimulateStallPeak.addEventListener("click", () => {
           if (battLoad) battLoad.value = "stall";
           updateBatterySag();
-          showToast("⚠️ Simulating heavy goal clamp motor stall condition.");
+          showToast("Simulating heavy goal clamp motor stall condition.");
         });
       }
-
-      // 11. Fetch Site Stats for Tool 12
-      fetch("/api/stats").then((r) => r.json()).then((data) => {
-        if (data) {
-          const v = document.getElementById("statToolsViews");
-          const u = document.getElementById("statToolsVisitors");
-          if (v) v.textContent = (data.totalViews || 0).toLocaleString();
-          if (u) u.textContent = (data.uniqueVisitors || 0).toLocaleString();
-        }
-      }).catch(() => {});
 
       // 12. Check Web Serial API support
       const serialSupportStatus = document.getElementById("serialSupportStatus");
       if (serialSupportStatus) {
         if ("serial" in navigator) {
-          serialSupportStatus.textContent = "Supported";
-          serialSupportStatus.style.color = "#4ade80";
+          serialSupportStatus.textContent = "";
+          serialSupportStatus.style.color = "var(--green-text)";
         } else {
-          serialSupportStatus.textContent = "Use Chrome / Edge";
-          serialSupportStatus.style.color = "#fbbf24";
+          serialSupportStatus.textContent = "Needs Chrome or Edge.";
+          serialSupportStatus.style.color = "var(--amber-text)";
         }
       }
 
-      // 13. Explain Bottlenecks Dialog
-      const btnExplain = document.getElementById("btnExplainBottlenecks");
-      if (btnExplain) {
-        btnExplain.addEventListener("click", () => {
-          alert("⚡ LemLib Autonomous Bottleneck Diagnostic Rules:\n\n1. Accel Slew Saturation: Rapid velocity request where actual acceleration is bounded by motor slew (Lag > 5.5 in/s).\n2. Deceleration Lag: Momentum overshoot during aggressive braking curves.\n3. Top-End Speed Cap: Target velocity exceeding physical drivetrain gearing.\n4. Wheel Slip: Centripetal force exceeding wheel friction limit.");
-        });
-      }
 
       // 14. High-Precision Coordinate Converter (Tool 13)
       const coordInputX = document.getElementById("coordInputX");

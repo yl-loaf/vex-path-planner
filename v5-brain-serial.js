@@ -265,9 +265,9 @@
       }
       if (this.status.controllerConnected) {
         if (this.status.controllerBatteryPct !== null && this.status.controllerBatteryPct > 0) {
-          return `🎮 ${this.status.controllerBatteryPct}% (Bot Linked)`;
+          return `${this.status.controllerBatteryPct}% (Bot Linked)`;
         }
-        return "🎮 USB (Bot Linked)";
+        return "USB (Bot Linked)";
       }
       return "--%";
     }
@@ -1122,7 +1122,7 @@
         };
 
         this.emit("terminal", `[CDC2] Flashing Complete: 'slot_${slotNum}.ini' & 'slot_${slotNum}.bin' written to Slot ${slotNum} (CRC16 & CRC32 OK).\n`);
-        this.emit("terminal", `✅ Program '${cleanName}' flashed to Slot ${slotNum} on VEX V5 Brain!\n`);
+        this.emit("terminal", `Program '${cleanName}' flashed to Slot ${slotNum} on VEX V5 Brain!\n`);
         this.emit("status", this.status);
 
         // Query slots to sync state with Brain

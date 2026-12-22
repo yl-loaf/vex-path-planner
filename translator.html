@@ -19,8 +19,8 @@
   <meta property="og:description" content="Parse raw C++ autonomous code into visual blocks, synchronized with the user profile and auton slots." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..800;1,9..144,300..700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261113.k1" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=20261222.k1" />
   <script>
     (function () {
       try {
@@ -32,75 +32,71 @@
 </head>
 <body class="translator-page-body">
   <div id="app" class="translator-app-container">
-    <header class="translator-nav-header">
-      <div class="header-left">
-        <div class="translator-breadcrumb" style="font-family:var(--font-mono);font-size:0.75rem;">
-          <a href="index.html" class="translator-back-link" title="Return to Visual Path Planner">← Planner</a>
-          <span class="breadcrumb-sep">/</span>
-          <span class="breadcrumb-current">C++ Code Translator</span>
-        </div>
-        <h1 class="translator-title" style="font-family:var(--font-display);letter-spacing:-0.02em;">VEX C++ Autonomous Ingest &amp; Parser</h1>
-        <p class="subtitle" style="font-size:0.85rem;color:var(--muted);">Multi-library AST parser (LemLib, EZ-Template, RW-Template, JAR-Template) · Synchronized with active profile &amp; slots</p>
-      </div>
-      <div class="header-actions">
-        <button type="button" id="btnTranslatorThemeToggle" class="btn-theme-toggle" aria-label="Toggle theme" title="Toggle Light/Dark Theme">
+    <header class="suite-header">
+      <a href="index.html#home" class="suite-brand" title="Home">VEX LemLib</a>
+      <nav class="suite-nav" aria-label="Main">
+        <a href="index.html" class="suite-nav-link">Planner</a>
+        <a href="ide.html" class="suite-nav-link">IDE</a>
+        <a href="translator.html" class="suite-nav-link active" aria-current="page">Translator</a>
+        <a href="tools.html" class="suite-nav-link">Tools</a>
+        <a href="tm.html" class="suite-nav-link">Competition</a>
+        <a href="team.html" class="suite-nav-link">Team</a>
+        <a href="documentation.html" class="suite-nav-link">Docs</a>
+      </nav>
+      <div class="suite-header-right">
+        <button type="button" id="btnTranslatorThemeToggle" class="btn-theme-toggle" aria-label="Toggle theme">
           <span class="theme-toggle-icon"></span>
           <span class="theme-toggle-text">Theme</span>
         </button>
-        <a href="tm.html" class="btn-return-planner" title="VEX Competition &amp; Tournament Manager">
-          Comp TM
-        </a>
-        <a href="stats.html" class="btn-return-planner" title="View visitor stats">
-          Telemetry <span id="globalVisitorBadgeTrans" style="color:#fbbf24;font-size:0.72rem;">...</span>
-        </a>
-        <button type="button" id="btnTransOpenTools" class="btn-return-planner" title="Open Engineering Tools Suite in Fullscreen">
-          Tools Suite
-        </button>
-        <a href="documentation.html" class="btn-return-planner" title="Open Documentation &amp; API Guide">
-          Docs
-        </a>
         <div id="authArea" class="auth-area">
-          <button id="btnGoogleSignIn" type="button" class="primary" title="Sign in with Google (saved across sessions)">Sign in with Google</button>
+          <span id="cloudStatus" class="cloud-status" title="Cloud sync status"></span>
           <span id="authUser" class="auth-user" hidden></span>
+          <button id="btnGoogleSignIn" type="button" title="Sign in with Google">Sign in</button>
           <button id="btnSwitchAccount" type="button" class="switch-account-btn" hidden title="Switch Google account">Switch</button>
           <button id="btnSignOut" type="button" hidden title="Sign out of Google account">Sign out</button>
-          <span id="cloudStatus" class="cloud-status" title="Cloud sync status"></span>
         </div>
-        <a href="index.html" class="btn-return-planner" title="Open Visual Path Planner">Visual Planner →</a>
       </div>
     </header>
+    <div class="page-toolbar">
+      <div class="page-toolbar-left">
+        <h1 class="page-title">C++ translator</h1>
+        <span class="toolbar-meta">Turns LemLib, EZ-Template, RW-Template and JAR-Template code into planner blocks</span>
+      </div>
+      <div class="page-toolbar-right">
+
+      </div>
+    </div>
 
     <!-- Main Translator Workspace (Split Column Layout) -->
     <main class="translator-grid-layout">
       <!-- Left Column: Code Input & Sample Presets -->
-      <section class="translator-col translator-input-pane" style="border-radius: 4px;box-shadow:none;border:1px solid var(--border);">
+      <section class="translator-col translator-input-pane" style="border-radius: var(--radius);box-shadow:none;border:1px solid var(--border);">
         <div class="translator-pane-header">
           <div class="pane-title-wrap">
-            <span class="pane-step-badge" style="border-radius: 4px;font-family:var(--font-mono);">[INGEST · 01]</span>
-            <h2 style="font-family:var(--font-display);">Paste Raw VEX C++ Source</h2>
+            <h2 style="">C++ code</h2>
           </div>
-          <span class="pane-tag" id="cppTranslatorDialectTag" style="border-radius: 4px;font-family:var(--font-mono);">Multi-Library C++</span>
+          <span class="pane-tag" id="cppTranslatorDialectTag" style="border-radius: var(--radius);font-family:var(--font-mono);">Any library</span>
         </div>
 
         <div class="cpp-presets-bar">
-          <label for="cppTranslatorLibrary" class="cpp-presets-label" style="font-family:var(--font-mono);font-size:0.72rem;text-transform:uppercase;">Library:</label>
-          <select id="cppTranslatorLibrary" title="Select C++ autonomous library dialect or Auto-Detect" style="font-family:var(--font-mono);font-size:0.74rem;padding:4px 8px;border-radius:4px;border:1px solid var(--border);background:var(--bg);color:var(--text);">
+          <label for="cppTranslatorLibrary" class="cpp-presets-label" style="font-size:0.72rem;">Library:</label>
+          <select id="cppTranslatorLibrary" title="Select C++ autonomous library dialect or Auto-Detect" style="font-family:var(--font-mono);font-size:0.74rem;padding:4px 8px;border-radius:var(--radius);border:1px solid var(--border);background:var(--bg);color:var(--text);">
             <option value="auto">Auto-Detect</option>
             <option value="lemlib">LemLib (PROS)</option>
             <option value="ez_template">EZ-Template (PROS)</option>
             <option value="rw_template">RW-Template (VEXcode)</option>
             <option value="jar_template">JAR-Template (VEXcode)</option>
           </select>
-          <span class="cpp-presets-label" style="font-family:var(--font-mono);font-size:0.72rem;text-transform:uppercase;margin-left:6px;">Samples:</span>
-          <button type="button" class="btn-cpp-sample" data-sample="preload_rush" style="border-radius: 4px;font-family:var(--font-mono);">Preload Rush</button>
-          <button type="button" class="btn-cpp-sample" data-sample="multitask_subsystems" style="border-radius: 4px;font-family:var(--font-mono);">Subsystems</button>
-          <button type="button" class="btn-cpp-sample" data-sample="boomerang_swings" style="border-radius: 4px;font-family:var(--font-mono);">Swings &amp; Curves</button>
-          <button type="button" class="btn-cpp-sample" data-sample="clear" style="border-radius: 4px;font-family:var(--font-mono);">Clear</button>
+          <span class="cpp-presets-label" style="font-family:var(--font-mono);font-size:0.72rem;margin-left:6px;">Samples:</span>
+          <button type="button" class="btn-cpp-sample" data-sample="preload_rush" style="border-radius: var(--radius);">Preload Rush</button>
+          <button type="button" class="btn-cpp-sample" data-sample="multitask_subsystems" style="border-radius: var(--radius);">Subsystems</button>
+          <button type="button" class="btn-cpp-sample" data-sample="boomerang_swings" style="border-radius: var(--radius);">Swings &amp; Curves</button>
+          <button type="button" class="btn-cpp-sample" data-sample="clear" style="border-radius: var(--radius);">Clear</button>
         </div>
 
         <div class="translator-code-box">
           <label for="cppCodeInput" class="translator-editor-label">
-            <span style="font-family:var(--font-mono);font-size:0.72rem;text-transform:uppercase;">Source Buffer:</span>
+            <span style="font-family:var(--font-mono);font-size:0.72rem;">Autonomous routine</span>
             <span class="translator-char-counter" id="cppCharCounter" style="font-family:var(--font-mono);">0 chars</span>
           </label>
           <textarea id="cppCodeInput" class="translator-code-area" spellcheck="false" placeholder="// Paste any LemLib, EZ-Template, RW-Template, or JAR-Template autonomous routine here...
@@ -115,207 +111,144 @@ void autonomous() {
         </div>
 
         <!-- Syntax & Parsing Capabilities Banner -->
-        <div class="translator-features-box" style="border-radius: 4px;border:1px solid var(--border);background:var(--card);">
-          <h3 style="font-family:var(--font-mono);font-size:0.75rem;text-transform:uppercase;color:var(--text-heading);">Supported Grammars &amp; Inferences:</h3>
+        <div class="translator-features-box" style="border-radius: var(--radius);border:1px solid var(--border);background:var(--card);">
+          <h3 style="font-size:0.75rem;color:var(--text-heading);">Recognised calls</h3>
           <ul class="translator-features-list" style="font-size:0.8rem;line-height:1.5;">
             <li><strong>LemLib (PROS):</strong> <code>setPose</code>, <code>moveToPoint</code>, <code>moveToPose</code>, <code>turnToHeading</code>, <code>turnToPoint</code>, <code>swingToHeading</code>, struct params</li>
             <li><strong>EZ-Template (PROS):</strong> <code>odom_xyt_set</code>, <code>pid_odom_set</code> (single &amp; vector lists), <code>pid_drive_set</code>, <code>pid_turn_set</code>, <code>pid_swing_set</code>, <code>pid_wait*</code></li>
             <li><strong>RW-Template (VEXcode):</strong> <code>setOdom</code>, <code>moveToPoint</code>, <code>driveTo</code>, <code>turnToAngle</code>, <code>turnToPoint</code>, <code>swing</code>, <code>wait(ms, msec)</code></li>
             <li><strong>JAR-Template (VEXcode):</strong> <code>set_coordinates</code>, <code>drive_to_point</code>, <code>drive_to_pose</code>, <code>drive_distance</code>, <code>turn_to_angle</code>, <code>left/right_swing_to_angle</code></li>
-            <li><strong>Subsystems &amp; Concurrency:</strong> Preserves non-motion commands (<code>intake</code>, <code>lift</code>, <code>clamp</code>) as custom/async blocks</li>
+            <li><strong>Subsystems:</strong> Other commands (<code>intake</code>, <code>lift</code>, <code>clamp</code>) become custom blocks</li>
           </ul>
         </div>
       </section>
 
       <!-- Right Column: Live Analysis, Actions Sequence, Target Slot & Apply -->
-      <section class="translator-col translator-output-pane" style="border-radius: 4px;box-shadow:none;border:1px solid var(--border);">
+      <section class="translator-col translator-output-pane" style="border-radius: var(--radius);box-shadow:none;border:1px solid var(--border);">
         <div class="translator-pane-header">
           <div class="pane-title-wrap">
-            <span class="pane-step-badge" style="border-radius: 4px;font-family:var(--font-mono);">[AST DECOMPOSITION · 02]</span>
-            <h2 style="font-family:var(--font-display);">Parsed Action Sequence</h2>
+            <h2 style="">Blocks</h2>
           </div>
-          <span id="cppLiveBadge" class="pane-status-pill ok" style="border-radius: 4px;font-family:var(--font-mono);">[AST READY]</span>
+          <span id="cppLiveBadge" class="pane-status-pill ok" style="border-radius: var(--radius);font-family:var(--font-mono);">Ready</span>
         </div>
 
         <!-- Metric Statistics Bar -->
-        <div class="cpp-analysis-card" style="border-radius: 4px;border:1px solid var(--border);">
+        <div class="cpp-analysis-card" style="border-radius: var(--radius);border:1px solid var(--border);">
           <div class="cpp-analysis-header">
             <span id="cppAnalysisStatus" class="cpp-analysis-status" style="font-family:var(--font-mono);font-size:0.75rem;">Ready to parse</span>
-            <span id="cppAnalysisCount" class="cpp-analysis-count" style="font-family:var(--font-mono);font-size:0.75rem;">0 items detected</span>
+            <span id="cppAnalysisCount" class="cpp-analysis-count" style="font-family:var(--font-mono);font-size:0.75rem;">0 items</span>
           </div>
           <div class="cpp-analysis-grid">
-            <div class="cpp-stat-box" style="border-radius: 4px;border:1px solid var(--border);">
+            <div class="cpp-stat-box" style="border-radius: var(--radius);border:1px solid var(--border);">
               <div class="cpp-stat-val" id="cppStatPose" style="font-family:var(--font-mono);">—</div>
-              <div class="cpp-stat-lbl" style="font-family:var(--font-mono);font-size:0.62rem;">Start Pose (X, Y, θ)</div>
+              <div class="cpp-stat-lbl" style="font-family:var(--font-mono);font-size:0.75rem;">Start pose</div>
             </div>
-            <div class="cpp-stat-box" style="border-radius: 4px;border:1px solid var(--border);">
+            <div class="cpp-stat-box" style="border-radius: var(--radius);border:1px solid var(--border);">
               <div class="cpp-stat-val" id="cppStatMotions" style="font-family:var(--font-mono);">0</div>
-              <div class="cpp-stat-lbl" style="font-family:var(--font-mono);font-size:0.62rem;">Motion Steps</div>
+              <div class="cpp-stat-lbl" style="font-family:var(--font-mono);font-size:0.75rem;">Motion Steps</div>
             </div>
-            <div class="cpp-stat-box" style="border-radius: 4px;border:1px solid var(--border);">
+            <div class="cpp-stat-box" style="border-radius: var(--radius);border:1px solid var(--border);">
               <div class="cpp-stat-val" id="cppStatCustom" style="font-family:var(--font-mono);">0</div>
-              <div class="cpp-stat-lbl" style="font-family:var(--font-mono);font-size:0.62rem;">Subsystem Blocks</div>
+              <div class="cpp-stat-lbl" style="font-family:var(--font-mono);font-size:0.75rem;">Subsystems</div>
             </div>
-            <div class="cpp-stat-box" style="border-radius: 4px;border:1px solid var(--border);">
+            <div class="cpp-stat-box" style="border-radius: var(--radius);border:1px solid var(--border);">
               <div class="cpp-stat-val" id="cppStatAsync" style="font-family:var(--font-mono);">0</div>
-              <div class="cpp-stat-lbl" style="font-family:var(--font-mono);font-size:0.62rem;">Concurrent Tasks</div>
+              <div class="cpp-stat-lbl" style="font-family:var(--font-mono);font-size:0.75rem;">Async</div>
             </div>
-            <div class="cpp-stat-box" style="border-radius: 4px;border:1px solid var(--border);">
+            <div class="cpp-stat-box" style="border-radius: var(--radius);border:1px solid var(--border);">
               <div class="cpp-stat-val" id="cppStatComments" style="font-family:var(--font-mono);">0</div>
-              <div class="cpp-stat-lbl" style="font-family:var(--font-mono);font-size:0.62rem;">Extracted Comments</div>
+              <div class="cpp-stat-lbl" style="font-family:var(--font-mono);font-size:0.75rem;">Comments</div>
             </div>
           </div>
 
           <!-- Action Sequence Breakdown -->
           <div class="translator-sequence-header">
-            <span class="sequence-title" style="font-family:var(--font-mono);font-size:0.75rem;text-transform:uppercase;">Structured Action Timeline:</span>
-            <span class="sequence-hint">Resolved block schedule for planner and simulator ingestion</span>
+            <span class="sequence-title" style="font-family:var(--font-mono);font-size:0.75rem;">Steps</span>
           </div>
-          <div id="cppParsedPreviewList" class="translator-parsed-scroll-list" style="border-radius: 4px;border:1px solid var(--border);">
+          <div id="cppParsedPreviewList" class="translator-parsed-scroll-list" style="border-radius: var(--radius);border:1px solid var(--border);">
             <!-- Dynamic parsed blocks will appear here -->
           </div>
         </div>
 
         <!-- Target Destination Slot Selection -->
-        <div class="translator-destination-card" style="border-radius: 4px;border:1px solid var(--border);background:var(--card);">
+        <div class="translator-destination-card" style="border-radius: var(--radius);border:1px solid var(--border);background:var(--card);">
           <div class="dest-card-title">
-            <span style="font-family:var(--font-mono);font-size:0.75rem;text-transform:uppercase;">[TARGET AUTON SLOT DESTINATION]</span>
+            <span style="font-family:var(--font-mono);font-size:0.75rem;">Save to</span>
           </div>
           <div class="dest-options-list">
             <label class="dest-option-row">
               <input type="radio" name="cppImportTarget" value="active" checked />
               <div class="dest-text-col">
-                <span class="dest-main-text">Replace Active Slot (<strong id="cppActiveRoutineName">Routine 1</strong>)</span>
-                <span class="dest-sub-text">Overwrites the currently selected routine slot with the parsed actions</span>
+                <span class="dest-main-text">Replace the open routine (<strong id="cppActiveRoutineName">Routine 1</strong>)</span>
+                <span class="dest-sub-text">Its current blocks are overwritten</span>
               </div>
             </label>
 
             <label class="dest-option-row">
               <input type="radio" name="cppImportTarget" value="new" />
               <div class="dest-text-col">
-                <span class="dest-main-text">Create New Autonomous Slot:</span>
-                <span class="dest-sub-text">Appends a new autonomous routine to profile roster</span>
+                <span class="dest-main-text">New routine</span>
+                <span class="dest-sub-text">Added after your existing routines</span>
               </div>
-              <input type="text" id="cppNewRoutineName" class="cpp-routine-name-input" value="Imported Auton" placeholder="Routine Name" style="border-radius: 4px;font-family:var(--font-mono);" />
+              <input type="text" id="cppNewRoutineName" class="cpp-routine-name-input" value="Imported Auton" placeholder="Routine Name" style="border-radius: var(--radius);font-family:var(--font-mono);" />
             </label>
 
             <label class="dest-option-row" id="existingSlotRow">
               <input type="radio" name="cppImportTarget" value="specific" />
               <div class="dest-text-col">
-                <span class="dest-main-text">Target Existing Slot:</span>
-                <span class="dest-sub-text">Write into specific existing profile slot index</span>
+                <span class="dest-main-text">Another routine</span>
+                <span class="dest-sub-text">Its current blocks are overwritten</span>
               </div>
-              <select id="cppTargetSlotSelect" class="cpp-slot-select" disabled style="border-radius: 4px;font-family:var(--font-mono);"></select>
+              <select id="cppTargetSlotSelect" class="cpp-slot-select" disabled style="border-radius: var(--radius);font-family:var(--font-mono);"></select>
             </label>
           </div>
         </div>
 
         <!-- Error Banner -->
-        <div id="cppErrorMsg" class="cpp-error-msg" hidden style="border-radius: 4px;"></div>
+        <div id="cppErrorMsg" class="cpp-error-msg" hidden style="border-radius: var(--radius);"></div>
 
         <!-- Translation & Commit Action Bar -->
         <div class="translator-commit-bar">
-          <a href="index.html" class="btn-cancel-return" style="border-radius: 4px;font-family:var(--font-mono);">Cancel &amp; Return</a>
-          <button type="button" id="btnTranslateAndOpen" class="primary btn-apply-translation" style="border-radius: 4px;font-family:var(--font-mono);background:#0284c7;border:1px solid #0284c7;">
-            Apply to Routine &amp; Open Visual Planner
+          <a href="index.html" class="btn-cancel-return" style="border-radius: var(--radius);">Cancel</a>
+          <button type="button" id="btnTranslateAndOpen" class="primary btn-apply-translation" style="border-radius: var(--radius);background:var(--accent);border:1px solid var(--accent);">
+            Save and open planner
           </button>
         </div>
       </section>
     </main>
 
     <!-- Comprehensive Blocks & Auton FAQ Section -->
-    <section class="translator-faq-section" style="max-width:1400px;margin:30px auto;padding:28px;background:var(--panel);border:1px solid var(--border);border-radius: 4px;color:var(--text);">
-      <h2 style="font-family:var(--font-display);font-size:1.4rem;margin-bottom:8px;color:var(--text-heading);letter-spacing:-0.01em;">
-        C++ Parser Specification &amp; Technical Reference
-      </h2>
-      <p style="color:var(--muted);margin-bottom:24px;font-size:0.88rem;">
-        Deterministic AST tokenization across LemLib, EZ-Template, RW-Template, and JAR-Template with autonomous slot binding.
-      </p>
-
-      <div class="faq-grid" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(320px, 1fr));gap:16px;">
-        <div class="faq-card" style="background:var(--card);border:1px solid var(--border);border-radius: 4px;padding:18px;">
-          <h3 style="color:var(--text-heading);font-size:0.95rem;margin-bottom:8px;font-family:var(--font-display);">1. Multi-Library Method Mapping</h3>
-          <p style="color:var(--muted);font-size:0.85rem;line-height:1.5;">
-            Automatically detects or manually parses LemLib (<code>moveToPoint</code>), EZ-Template (<code>pid_odom_set</code>, <code>pid_drive_set</code>), RW-Template (<code>moveToPoint(x, y, dir, ms)</code>), and JAR-Template (<code>drive_to_point</code>, <code>drive_to_pose</code>), mapping relative distances into 2D field coordinates.
-          </p>
-        </div>
-
-        <div class="faq-card" style="background:var(--card);border:1px solid var(--border);border-radius: 4px;padding:18px;">
-          <h3 style="color:var(--text-heading);font-size:0.95rem;margin-bottom:8px;font-family:var(--font-display);">2. Units, Structs &amp; Voltage Scaling</h3>
-          <p style="color:var(--muted);font-size:0.85rem;line-height:1.5;">
-            Resolves LemLib designator structs (<code>.forwards</code>, <code>.maxSpeed</code>, <code>.lead</code>), EZ-Template Okapi unit suffixes (<code>24_in</code>, <code>90_deg</code>), and VEXcode <code>0–12V</code> caps into unified planner properties.
-          </p>
-        </div>
-
-        <div class="faq-card" style="background:var(--card);border:1px solid var(--border);border-radius: 4px;padding:18px;">
-          <h3 style="color:var(--text-heading);font-size:0.95rem;margin-bottom:8px;font-family:var(--font-display);">3. Asynchronous Concurrency Analysis</h3>
-          <p style="color:var(--muted);font-size:0.85rem;line-height:1.5;">
-            Detects non-blocking subsystem tasks and <code>{.async = true}</code> flags, structuring parallel execution branches so intakes and pneumatics fire without pausing chassis odometry tracking.
-          </p>
-        </div>
-
-        <div class="faq-card" style="background:var(--card);border:1px solid var(--border);border-radius: 4px;padding:18px;">
-          <h3 style="color:var(--text-heading);font-size:0.95rem;margin-bottom:8px;font-family:var(--font-display);">4. Routine Target Ingestion</h3>
-          <p style="color:var(--muted);font-size:0.85rem;line-height:1.5;">
-            Applying writes the parsed AST sequence directly into the active slot or new autonomous profile. Changes immediately register across both local storage and cloud persistence.
-          </p>
-        </div>
-      </div>
+    <section class="translator-notes">
+      <h2>How calls are converted</h2>
+      <dl>
+        <dt>Library</dt><dd>Detected from the calls in your code, or set it yourself. Relative moves such as <code>pid_drive_set</code>, <code>driveTo</code> and <code>drive_distance</code> become field coordinates from the start pose.</dd>
+        <dt>Parameters</dt><dd>LemLib option structs, EZ-Template unit suffixes and voltage caps become speed, timeout and exit settings on each block.</dd>
+        <dt>Async</dt><dd><code>pros::Task</code> and <code>{.async = true}</code> become blocks that run alongside the drive.</dd>
+        <dt>Saving</dt><dd>Nothing changes until you press Save. The routine is then written to your browser, and to your account if you are signed in.</dd>
+      </dl>
     </section>
 
     <footer class="build-footer" style="font-family:var(--font-mono);font-size:0.75rem;">
-      <span>LemLib Autonomous Parser Engine · Build <span id="buildNumber">…</span></span>
+      <span>Build <span id="buildNumber">…</span></span>
       <span class="cloud-sync-footer-indicator" id="footerSyncStatus">Profile: Local Storage / Cloud Sync</span>
     </footer>
   </div>
 
-  <div id="toastNotification" class="toast-notify" style="border-radius: 4px;font-family:var(--font-mono);"></div>
+  <div id="toastNotification" class="toast-notify" style="border-radius: var(--radius);font-family:var(--font-mono);"></div>
 
   <!-- Scripts -->
-  <script src="version.js?v=20261113.k1"></script>
+  <script src="version.js?v=20261222.k1"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script src="firebase-config.js?v=20261113.k1"></script>
+  <script src="firebase-config.js?v=20261222.k1"></script>
   <script src="analytics-tracker.js"></script>
-  <script src="session-guard.js?v=20261113.k1"></script>
-  <script src="theme.js?v=20261113.k1"></script>
-  <script src="cpp-parser.js?v=20261113.k1"></script>
-  <script src="translator-page.js?v=20261113.k1"></script>
-  <script src="tutorial.js?v=20261113.k1"></script>
+  <script src="session-guard.js?v=20261222.k1"></script>
+  <script src="theme.js?v=20261222.k1"></script>
+  <script src="cpp-parser.js?v=20261222.k1"></script>
+  <script src="translator-page.js?v=20261222.k1"></script>
+  <script src="tutorial.js?v=20261222.k1"></script>
   <script>
-    function fetchJsonp(url) {
-      return new Promise((resolve, reject) => {
-        const callbackName = 'jsonp_cb_' + Math.random().toString(36).substring(2, 9);
-        const script = document.createElement('script');
-        const separator = url.includes('?') ? '&' : '?';
-        script.src = url + separator + 'callback=' + callbackName;
-        
-        const timer = setTimeout(() => {
-          cleanup();
-          reject(new Error('JSONP timeout'));
-        }, 10000);
-
-        window[callbackName] = (data) => {
-          cleanup();
-          resolve(data);
-        };
-
-        script.onerror = () => {
-          cleanup();
-          reject(new Error('JSONP load error'));
-        };
-
-        function cleanup() {
-          clearTimeout(timer);
-          if (script.parentNode) script.parentNode.removeChild(script);
-          delete window[callbackName];
-        }
-
-        document.head.appendChild(script);
-      });
-    }
-
     (async function() {
       const SHEET_URL = 'https://script.google.com/macros/s/AKfycby3PFK7T7E29mYRW5in0iHebY9UrfLJU8ZTq83boI4pxCsbKIG3vrg6Hz6HxBKaKtQoGw/exec';
       let clientId = localStorage.getItem('vex_client_id');
@@ -326,48 +259,7 @@ void autonomous() {
       try {
         const img = new Image();
         img.src = SHEET_URL + '?action=track&page=translator&clientId=' + clientId + '&ua=' + encodeURIComponent(navigator.userAgent);
-        
-        const data = await fetchJsonp(SHEET_URL);
-        const badge = document.getElementById('globalVisitorBadgeTrans');
-        if (badge && data && data.totalViews !== undefined) {
-          badge.textContent = data.totalViews.toLocaleString();
-        }
-      } catch(e) {
-        try {
-          var statsUrl = window.getApiUrl ? window.getApiUrl('/api/stats') : '/api/stats';
-          if (statsUrl) {
-            var res = await fetch(statsUrl);
-            if (!res.ok) throw new Error();
-            var data = await res.json();
-            const badge = document.getElementById('globalVisitorBadgeTrans');
-            if (badge && data && data.totalViews !== undefined) {
-              badge.textContent = data.totalViews.toLocaleString();
-            }
-          } else {
-            throw new Error('Static host - fallback to local counter');
-          }
-        } catch (err) {
-          const badge = document.getElementById('globalVisitorBadgeTrans');
-          if (badge) badge.textContent = localStorage.getItem('vex_total_views') || '128';
-        }
-      }
-
-      var btnTools = document.getElementById('btnTransOpenTools');
-      if (btnTools) {
-        btnTools.addEventListener('click', function(e) {
-          e.preventDefault();
-          var targetUrl = 'tools.html#fullscreen';
-          if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-            document.documentElement.requestFullscreen().then(function() {
-              window.location.href = targetUrl;
-            }).catch(function() {
-              window.location.href = targetUrl;
-            });
-          } else {
-            window.location.href = targetUrl;
-          }
-        });
-      }
+      } catch (e) {}
     })();
   </script>
 </body>

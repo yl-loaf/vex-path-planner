@@ -14,13 +14,13 @@
   <meta name="description" content="Live visitor statistics and website analytics dashboard for the VEX V5 LemLib Suite." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..800;1,9..144,300..700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261113.k1" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=20261222.k1" />
   <!-- Firebase SDK Compat CDN -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script src="firebase-config.js?v=20261113.k1"></script>
+  <script src="firebase-config.js?v=20261222.k1"></script>
   <script src="analytics-tracker.js"></script>
   <script>
     (function () {
@@ -47,10 +47,9 @@
       flex-wrap: wrap;
     }
     .stats-header h1 {
-      font-family: var(--font-display);
+      font-family: var(--font-sans);
       font-size: 2.1rem;
       font-weight: 700;
-      letter-spacing: -0.02em;
       margin: 0 0 6px 0;
       color: var(--text-heading);
     }
@@ -68,7 +67,7 @@
     .stat-card {
       background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 4px;
+      border-radius: var(--radius);
       padding: 20px 22px;
       position: relative;
       box-shadow: none;
@@ -76,8 +75,6 @@
     .stat-card-title {
       font-family: var(--font-mono);
       font-size: 0.72rem;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
       color: var(--muted);
       margin-bottom: 8px;
       font-weight: 600;
@@ -87,7 +84,6 @@
       font-size: 2.4rem;
       font-weight: 700;
       color: var(--text-heading);
-      letter-spacing: -0.02em;
       font-variant-numeric: tabular-nums;
     }
     .stat-card-desc {
@@ -95,23 +91,20 @@
       font-size: 0.72rem;
       color: var(--muted);
       margin-top: 8px;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
     }
     .stats-section {
       background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 4px;
+      border-radius: var(--radius);
       padding: 24px;
       margin-bottom: 28px;
       box-shadow: none;
     }
     .stats-section h3 {
-      font-family: var(--font-display);
+      font-family: var(--font-sans);
       font-size: 1.15rem;
       margin-bottom: 18px;
       color: var(--text-heading);
-      letter-spacing: -0.01em;
       display: flex;
       align-items: center;
       gap: 10px;
@@ -119,7 +112,7 @@
     .table-container {
       overflow-x: auto;
       border: 1px solid var(--border);
-      border-radius: 4px;
+      border-radius: var(--radius);
     }
     table {
       width: 100%;
@@ -132,10 +125,7 @@
       border-bottom: 1px solid var(--border);
     }
     th {
-      font-family: var(--font-mono);
       font-size: 0.72rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
       color: var(--muted);
       font-weight: 700;
       background: var(--card);
@@ -144,113 +134,86 @@
       border-bottom: none;
     }
     tr:hover td {
-      background: rgba(255,255,255,0.015);
+      background: var(--hover);
     }
-    .badge {
-      display: inline-block;
-      padding: 2px 6px;
-      border-radius: 4px;
-      font-size: 0.68rem;
-      font-family: var(--font-mono);
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      border: 1px solid transparent;
-    }
-    .badge-home { background: rgba(56,189,248,0.12); color: #38bdf8; border-color: rgba(56,189,248,0.3); }
-    .badge-ide { background: rgba(99,102,241,0.12); color: #818cf8; border-color: rgba(99,102,241,0.3); }
-    .badge-translator { background: rgba(34,197,94,0.12); color: #4ade80; border-color: rgba(34,197,94,0.3); }
-    .badge-stats { background: rgba(245,158,11,0.12); color: #fbbf24; border-color: rgba(245,158,11,0.3); }
-    .badge-other { background: rgba(148,163,184,0.12); color: #94a3b8; border-color: rgba(148,163,184,0.3); }
-    .nav-actions {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      flex-wrap: wrap;
-    }
-    .btn-nav {
-      background: transparent;
-      color: var(--muted);
-      border: none;
-      padding: 4px 6px;
-      border-radius: 0;
-      font-family: var(--font-mono);
-      font-size: 0.8rem;
-      font-weight: 600;
-      cursor: pointer;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transition: color 0.15s ease;
-    }
-    .btn-nav:hover {
-      background: transparent;
-      color: var(--text-heading);
-      text-decoration: underline;
-      text-underline-offset: 4px;
-    }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    td.empty { text-align: center; color: var(--muted); padding: 24px; }
+    input[type="range"] { width: 100%; min-width: 0; }
+    .tool-card { min-width: 0; }
   </style>
 </head>
 <body>
-  <div class="stats-container">
-    <div class="stats-header">
-      <div>
-        <h1>Platform Visitor Telemetry</h1>
-        <p>Live session telemetry, aggregate module routing requests, and autonomous suite activity.</p>
-      </div>
-      <div class="nav-actions">
-        <button type="button" id="btnStatsThemeToggle" class="btn-theme-toggle" aria-label="Toggle theme" title="Toggle Light/Dark Theme">
+  <header class="suite-header">
+      <a href="index.html#home" class="suite-brand" title="Home">VEX LemLib</a>
+      <nav class="suite-nav" aria-label="Main">
+        <a href="index.html" class="suite-nav-link">Planner</a>
+        <a href="ide.html" class="suite-nav-link">IDE</a>
+        <a href="translator.html" class="suite-nav-link">Translator</a>
+        <a href="tools.html" class="suite-nav-link">Tools</a>
+        <a href="tm.html" class="suite-nav-link">Competition</a>
+        <a href="team.html" class="suite-nav-link">Team</a>
+        <a href="documentation.html" class="suite-nav-link">Docs</a>
+      </nav>
+      <div class="suite-header-right">
+        <button type="button" id="btnStatsThemeToggle" class="btn-theme-toggle" aria-label="Toggle theme">
           <span class="theme-toggle-icon"></span>
           <span class="theme-toggle-text">Theme</span>
         </button>
-        <a href="index.html" class="btn-nav">Planner</a>
-        <a href="ide.html" class="btn-nav">PROS IDE</a>
-        <a href="tm.html" class="btn-nav">Comp TM</a>
-        <a href="tools.html" class="btn-nav" id="btnStatsOpenTools">Tools Suite</a>
-        <a href="documentation.html" class="btn-nav">Docs</a>
-        <a href="translator.html" class="btn-nav">Translator</a>
+      </div>
+    </header>
+    <div class="page-toolbar">
+      <div class="page-toolbar-left">
+        <h1 class="page-title">Site statistics</h1>
+
+      </div>
+      <div class="page-toolbar-right">
+
       </div>
     </div>
+  <div class="stats-container">
+
 
     <!-- Overview Cards -->
     <div class="stats-grid">
       <div class="stat-card">
-        <div class="stat-card-title">[TOTAL ROUTING REQUESTS]</div>
+        <div class="stat-card-title">Page views</div>
         <div class="stat-card-value" id="valTotalViews">--</div>
-        <div class="stat-card-desc">Cumulative HTTP &amp; Session Ingests</div>
+        <div class="stat-card-desc">All time</div>
       </div>
       <div class="stat-card">
-        <div class="stat-card-title">[PRIMARY TRAFFIC DESTINATION]</div>
+        <div class="stat-card-title">Most visited page</div>
         <div class="stat-card-value" id="valTopPage" style="font-size: 1.45rem; padding-top: 10px;">--</div>
-        <div class="stat-card-desc">Highest Density Volume Target</div>
+        <div class="stat-card-desc">By page views</div>
       </div>
     </div>
 
     <!-- Page Breakdown Section -->
     <div class="stats-section">
-      <h3>Distribution by Architectural Module</h3>
-      <div class="stats-grid" style="margin-bottom: 0;" id="pageBreakdownGrid">
-        <!-- Dynamically populated page breakdown -->
+      <h3>Views by page</h3>
+      <div class="table-container">
+        <table>
+          <thead><tr><th>Page</th><th class="num">Views</th></tr></thead>
+          <tbody id="pageBreakdownBody"></tbody>
+        </table>
       </div>
     </div>
 
     <!-- Recent Visits Table -->
     <div class="stats-section">
       <h3>
-        Access Log Manifest
+        Recent visits
       </h3>
       <div class="table-container">
         <table>
           <thead>
             <tr>
-              <th>Timestamp</th>
-              <th>Module / Page</th>
+              <th>Time</th>
+              <th>Page</th>
             </tr>
           </thead>
           <tbody id="recentVisitsBody">
             <tr>
-              <td colspan="2" style="text-align: center; color: var(--muted); font-family: var(--font-mono); padding: 24px;">Loading telemetry records...</td>
+              <td colspan="2" style="text-align: center; color: var(--muted); font-family: var(--font-mono); padding: 24px;">Loading…</td>
             </tr>
           </tbody>
         </table>
@@ -259,39 +222,7 @@
   </div>
 
   <script>
-    const GOOGLE_SHEET_URL = 'https://script.google.com/macros/s/AKfycbynTInKDOZc6vtuD-ak_B3C3V1t7_on6Xqnutk3pOOqbLUFknfzEa4Z4ASWExzqPwKWzg/exec';
-
-    function fetchJsonp(url) {
-      return new Promise((resolve, reject) => {
-        const callbackName = 'jsonp_cb_' + Math.random().toString(36).substring(2, 9);
-        const script = document.createElement('script');
-        const separator = url.includes('?') ? '&' : '?';
-        script.src = url + separator + 'callback=' + callbackName;
-        
-        const timer = setTimeout(() => {
-          cleanup();
-          reject(new Error('JSONP timeout'));
-        }, 10000);
-
-        window[callbackName] = (data) => {
-          cleanup();
-          resolve(data);
-        };
-
-        script.onerror = () => {
-          cleanup();
-          reject(new Error('JSONP load error'));
-        };
-
-        function cleanup() {
-          clearTimeout(timer);
-          if (script.parentNode) script.parentNode.removeChild(script);
-          delete window[callbackName];
-        }
-
-        document.head.appendChild(script);
-      });
-    }
+    const PAGE_NAMES = { home: 'Planner', ide: 'IDE', translator: 'Translator', tools: 'Tools', team: 'Team', admin: 'Team admin', documentation: 'Docs', stats: 'Site statistics', other: 'Other' };
 
     async function fetchStats() {
       function getApiUrl(path) {
@@ -307,12 +238,6 @@
       }
 
       let data = null;
-      let clientId = localStorage.getItem('vex_client_id');
-      if (!clientId) {
-        clientId = 'user_' + Math.random().toString(36).substring(2, 10) + '_' + Date.now().toString(36);
-        localStorage.setItem('vex_client_id', clientId);
-      }
-
       // Fetch stats from Firestore (fully compatible with static GitHub Pages hosting)
       try {
         if (typeof firebase !== 'undefined' && firebase.firestore) {
@@ -327,55 +252,32 @@
         console.warn("Firestore stats load warning:", e);
       }
 
-      // Fallback to local storage if Firestore is unavailable
       if (!data) {
         try {
-          let localViews = parseInt(localStorage.getItem('vex_total_views') || '128', 10) + 1;
-          localStorage.setItem('vex_total_views', localViews);
-          data = {
-            totalViews: localViews,
-            pages: { home: Math.floor(localViews * 0.6), ide: Math.floor(localViews * 0.3), translator: Math.floor(localViews * 0.1), stats: Math.floor(localViews * 0.05), other: 0 },
-            visitors: [
-              { timestamp: new Date().toISOString(), page: 'stats', ip: 'Local Session', userAgent: navigator.userAgent }
-            ]
-          };
+          const url = getApiUrl('/api/stats');
+          const res = url ? await fetch(url) : null;
+          if (res && res.ok) data = await res.json();
         } catch (e) {}
+      }
+
+      if (!data) {
+        document.getElementById('valTotalViews').textContent = '–';
+        document.getElementById('valTopPage').textContent = '–';
+        document.getElementById('pageBreakdownBody').innerHTML = '<tr><td colspan="2" class="empty">Statistics are unavailable right now.</td></tr>';
+        document.getElementById('recentVisitsBody').innerHTML = '<tr><td colspan="2" class="empty">Statistics are unavailable right now.</td></tr>';
       }
 
       if (data) {
         document.getElementById('valTotalViews').textContent = (data.totalViews || 0).toLocaleString();
 
-        const pages = data.pages || { home: 0, ide: 0, translator: 0, stats: 0, other: 0 };
-        
-        let topPageName = 'Home / Planner';
-        let maxViews = pages.home || 0;
-        if ((pages.ide || 0) > maxViews) { maxViews = pages.ide; topPageName = 'PROS C++ IDE'; }
-        if ((pages.translator || 0) > maxViews) { maxViews = pages.translator; topPageName = 'C++ Translator'; }
-        if ((pages.stats || 0) > maxViews) { maxViews = pages.stats; topPageName = 'Visitor Stats'; }
-        document.getElementById('valTopPage').textContent = topPageName;
-
-        const pageNames = {
-          home: { title: 'Planner & Simulation', badge: 'badge-home', code: 'MOD-01' },
-          ide: { title: 'PROS C++ IDE', badge: 'badge-ide', code: 'MOD-02' },
-          translator: { title: 'C++ Code Translator', badge: 'badge-translator', code: 'MOD-03' },
-          stats: { title: 'Platform Telemetry', badge: 'badge-stats', code: 'MOD-04' },
-          other: { title: 'Static Bundle Assets', badge: 'badge-other', code: 'SYS-00' }
-        };
-
-        const breakdownGrid = document.getElementById('pageBreakdownGrid');
-        breakdownGrid.innerHTML = Object.entries(pageNames).map(([key, info]) => {
-          const count = pages[key] || 0;
-          return `
-            <div class="stat-card" style="padding: 16px;">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                <span class="badge ${info.badge}">${info.title}</span>
-                <span style="font-family: var(--font-mono); font-size: 0.68rem; color: var(--muted);">${info.code}</span>
-              </div>
-              <div style="font-size: 1.8rem; font-weight: 700; font-family: var(--font-mono); font-variant-numeric: tabular-nums;">${count.toLocaleString()}</div>
-              <div class="stat-card-desc" style="color: var(--muted);">Direct routing hits</div>
-            </div>
-          `;
-        }).join('');
+        const pages = data.pages || {};
+        const ranked = Object.keys(PAGE_NAMES)
+          .map((key) => [PAGE_NAMES[key], pages[key] || 0])
+          .sort((a, b) => b[1] - a[1]);
+        document.getElementById('valTopPage').textContent = ranked[0][1] > 0 ? ranked[0][0] : '–';
+        document.getElementById('pageBreakdownBody').innerHTML = ranked
+          .map(([name, count]) => `<tr><td>${name}</td><td class="num">${count.toLocaleString()}</td></tr>`)
+          .join('');
 
         const tbody = document.getElementById('recentVisitsBody');
         const visitors = data.visitors || [];
@@ -385,17 +287,10 @@
           tbody.innerHTML = visitors.map(v => {
             const d = new Date(v.timestamp);
             const dateStr = isNaN(d.getTime()) ? v.timestamp : (d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
-            let badgeClass = 'badge-other';
-            let pageLabel = v.page;
-            if (v.page === 'home') { badgeClass = 'badge-home'; pageLabel = 'Visual Planner / Home'; }
-            else if (v.page === 'ide') { badgeClass = 'badge-ide'; pageLabel = 'PROS C++ IDE'; }
-            else if (v.page === 'translator') { badgeClass = 'badge-translator'; pageLabel = 'C++ Translator'; }
-            else if (v.page === 'stats') { badgeClass = 'badge-stats'; pageLabel = 'Stats Dashboard'; }
-
             return `
               <tr>
                 <td>${dateStr}</td>
-                <td><span class="badge ${badgeClass}">${pageLabel}</span></td>
+                <td>${PAGE_NAMES[v.page] || 'Other'}</td>
               </tr>
             `;
           }).join('');
@@ -405,23 +300,6 @@
 
     fetchStats();
     setInterval(fetchStats, 10000);
-
-    const btnTools = document.getElementById('btnStatsOpenTools');
-    if (btnTools) {
-      btnTools.addEventListener('click', (e) => {
-        e.preventDefault();
-        const targetUrl = 'tools.html#fullscreen';
-        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-          document.documentElement.requestFullscreen().then(() => {
-            window.location.href = targetUrl;
-          }).catch(() => {
-            window.location.href = targetUrl;
-          });
-        } else {
-          window.location.href = targetUrl;
-        }
-      });
-    }
   </script>
   <script src="theme.js"></script>
 </body>

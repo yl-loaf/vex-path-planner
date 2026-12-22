@@ -359,7 +359,7 @@
     const libLabel = LIB_LABELS[res.library] || "LemLib";
 
     if (liveBadge) {
-      liveBadge.textContent = `[AST READY · ${libLabel}]`;
+      liveBadge.textContent = `Ready, ${libLabel}`;
     }
     if (dialectTag) {
       dialectTag.textContent = `${libLabel} C++`;
@@ -380,11 +380,11 @@
 
     if (analysisStatus) {
       if (res.actions.length > 0) {
-        analysisStatus.innerHTML = `<span style="color:#34d399;font-weight:700;">✓ Parsed ${res.actions.length} action blocks (${escapeHtml(libLabel)})</span>`;
+        analysisStatus.innerHTML = `<span style="color:var(--green-text);font-weight:700;">✓ Parsed ${res.actions.length} action blocks (${escapeHtml(libLabel)})</span>`;
       } else if (res.startPose) {
-        analysisStatus.innerHTML = `<span style="color:#38bdf8;font-weight:700;">✓ Parsed start pose (${escapeHtml(libLabel)})</span>`;
+        analysisStatus.innerHTML = `<span style="color:var(--accent-text);font-weight:700;">✓ Parsed start pose (${escapeHtml(libLabel)})</span>`;
       } else {
-        analysisStatus.innerHTML = `<span style="color:#fbbf24;font-weight:700;">⚠️ No movement actions recognized (${escapeHtml(libLabel)})</span>`;
+        analysisStatus.innerHTML = `<span style="color:var(--amber-text);font-weight:700;">No movement actions recognized (${escapeHtml(libLabel)})</span>`;
       }
     }
 
@@ -408,7 +408,7 @@
                 : `chassis.setPose(${res.startPose.x}, ${res.startPose.y}, ${res.startPose.theta}°)`;
           html += `
             <div class="parsed-block-item start-block">
-              <div class="block-badge start">🏁 START POSE</div>
+              <div class="block-badge start">START POSE</div>
               <div class="block-info">
                 <span class="block-main">${escapeHtml(poseCall)}</span>
                 <span class="block-sub">Initial field coordinate &amp; heading (${escapeHtml(libLabel)})</span>
@@ -420,25 +420,18 @@
           const isAsync = a.async;
           const isCustom = a.type === "custom";
           let badgeType = "move";
-          let icon = "🎯";
           if (isCustom) {
             badgeType = "custom";
-            icon = "⚡";
           } else if (a.type === "wait") {
             badgeType = "wait";
-            icon = "📍";
           } else if (a.type === "ifElse") {
             badgeType = "control";
-            icon = "🔀";
           } else if (a.type === "loop") {
             badgeType = "control";
-            icon = "🔁";
           } else if (a.type.includes("turn")) {
             badgeType = "turn";
-            icon = "🔄";
           } else if (a.type.includes("swing")) {
             badgeType = "swing";
-            icon = "🌊";
           }
 
           let titleText = a.type;
@@ -500,12 +493,12 @@
           }
 
           const commentHtml = a.label ? `<span class="block-comment">// ${escapeHtml(a.label)}</span>` : "";
-          const asyncBadge = isAsync ? `<span class="badge multitask-badge">⚡ MULTITASK</span>` : "";
+          const asyncBadge = isAsync ? `<span class="badge multitask-badge">MULTITASK</span>` : "";
 
           html += `
             <div class="parsed-block-item ${isAsync ? 'multitask-item' : ''} ${isCustom ? 'custom-item' : ''}">
               <div class="block-num">${i + 1}</div>
-              <div class="block-badge ${badgeType}">${icon} ${a.type}</div>
+              <div class="block-badge ${badgeType}">${a.type}</div>
               <div class="block-info">
                 <div class="block-main-row">
                   <span class="block-main">${escapeHtml(titleText)}</span>

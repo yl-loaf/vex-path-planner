@@ -15,8 +15,8 @@
   <meta name="description" content="VEX Robotics Competition Tournament Manager inspired by DWAB Tech VEX TM: match queue, field control timer, hardware inspection, scorekeeper, rankings, elimination brackets, and audience/pit displays." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..800;1,9..144,300..700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261113.k1" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=20261222.k1" />
   <script>
     (function () {
       try {
@@ -30,32 +30,36 @@
   <!-- Standard Suite Top Bar (Hidden in standalone ?display=audience or ?display=pit modes) -->
   <div id="tmAppShell" class="tm-shell">
     <header class="suite-header">
-      <div class="suite-header-left">
-        <a href="index.html" class="suite-brand" title="VEX V5 LemLib Suite">VEX LemLib</a>
-        <span class="suite-sep" aria-hidden="true">/</span>
-        <span class="suite-context font-mono" id="tmHeaderEventName">Competition Manager</span>
-      </div>
-
-      <nav class="suite-nav" aria-label="Primary Suite Navigation">
+      <a href="index.html#home" class="suite-brand" title="Home">VEX LemLib</a>
+      <nav class="suite-nav" aria-label="Main">
         <a href="index.html" class="suite-nav-link">Planner</a>
         <a href="ide.html" class="suite-nav-link">IDE</a>
+        <a href="translator.html" class="suite-nav-link">Translator</a>
         <a href="tools.html" class="suite-nav-link">Tools</a>
-        <a href="tm.html" class="suite-nav-link active">Comp TM</a>
+        <a href="tm.html" class="suite-nav-link active" aria-current="page">Competition</a>
         <a href="team.html" class="suite-nav-link">Team</a>
         <a href="documentation.html" class="suite-nav-link">Docs</a>
       </nav>
-
       <div class="suite-header-right">
-        <button type="button" id="btnTmConnectBrain" class="suite-btn-subtle font-mono" title="Connect VEX V5 Controller via USB to run live Field Control on your robot">
-          <span class="status-indicator" id="tmBrainIndicator"></span>
-          <span id="tmBrainStatusLabel">Brain: Offline</span>
-        </button>
-        <button type="button" id="btnTmMuteAudio" class="suite-btn-subtle" title="Toggle match buzzer and horn audio cues">Audio: On</button>
-        <button type="button" id="btnTmThemeToggle" class="btn-theme-toggle" aria-label="Toggle theme" title="Toggle Light/Dark Theme">
+        <button type="button" id="btnTmThemeToggle" class="btn-theme-toggle" aria-label="Toggle theme">
+          <span class="theme-toggle-icon"></span>
           <span class="theme-toggle-text">Theme</span>
         </button>
       </div>
     </header>
+    <div class="page-toolbar">
+      <div class="page-toolbar-left">
+        <h1 class="page-title">Competition manager</h1>
+        <span class="toolbar-project" id="tmHeaderEventName">No event</span>
+      </div>
+      <div class="page-toolbar-right">
+        <button type="button" id="btnTmConnectBrain" class="toolbar-btn" title="Connect VEX V5 Controller via USB to run live Field Control on your robot">
+          <span class="status-indicator" id="tmBrainIndicator"></span>
+          <span id="tmBrainStatusLabel">Brain: Offline</span>
+        </button>
+        <button type="button" id="btnTmMuteAudio" class="toolbar-btn" title="Toggle match buzzer and horn audio cues">Audio: On</button>
+      </div>
+    </div>
 
     <div class="tm-workspace">
       <!-- Left Rail Navigation -->
@@ -105,8 +109,8 @@
         <section class="tm-view active" id="tmViewField">
           <div class="tm-view-header">
             <div>
-              <h1>Field Control &amp; Match Timer</h1>
-              <p>Operate VEX match timing, autonomous bonus calls, match queue progression, and direct V5 Controller competition states.</p>
+              <h1>Field control</h1>
+              <p>Run the match timer and move through the queue.</p>
             </div>
             <div class="tm-view-actions">
               <select id="tmFieldSelect" class="tm-select-compact" title="Select competition field"></select>
@@ -157,7 +161,7 @@
               <!-- V5 USB Competition Bridge Callout -->
               <div class="tm-hw-bridge-bar">
                 <div class="tm-hw-info">
-                  <strong>VEX V5 Controller Competition Link</strong>
+                  <strong>V5 controller</strong>
                   <span id="tmHwBridgeDetail">Connect a V5 Controller via USB in the top bar to automatically push Disabled / Auton / Driver packets during the match timer.</span>
                 </div>
                 <div class="tm-hw-manual-btns">
@@ -207,8 +211,8 @@
         <section class="tm-view" id="tmViewQueue">
           <div class="tm-view-header">
             <div>
-              <h1>Qualification Schedule &amp; Match Queue</h1>
-              <p>Generate balanced 2v2 qualification schedules and manage DWAB TM match states (UNPLAYED, QUEUED, ON_DECK, ACTIVE, SCORED, SUBMITTED).</p>
+              <h1>Match queue</h1>
+              <p>Create the qualification schedule and track each match.</p>
             </div>
             <div class="tm-view-actions">
               <label class="tm-inline-field">
@@ -256,7 +260,7 @@
           <div class="tm-view-header">
             <div>
               <h1>Scorekeeper Console</h1>
-              <p>Official V5RC Override (2026-27) &amp; generic match scoring sheet plus 60-second Robot Skills entry.</p>
+              <p>Enter match scores and skills runs.</p>
             </div>
             <div class="tm-view-actions">
               <div class="tm-seg-group">
@@ -463,8 +467,8 @@
         <section class="tm-view" id="tmViewRankings">
           <div class="tm-view-header">
             <div>
-              <h1>Qualification Rankings &amp; Skills Standings</h1>
-              <p>Live tiebreaker computation following official VEX rules: Win Points (WP), Autonomous Points (AP), Strength of Schedule (SP), and High Score.</p>
+              <h1>Rankings and skills</h1>
+              <p>Ordered by win points, then autonomous points, strength of schedule and high score.</p>
             </div>
             <div class="tm-view-actions">
               <button type="button" id="btnTmExportRankingsCsv" class="suite-btn-subtle">Export CSV</button>
@@ -524,8 +528,8 @@
         <section class="tm-view" id="tmViewBracket">
           <div class="tm-view-header">
             <div>
-              <h1>Alliance Selection &amp; Elimination Bracket</h1>
-              <p>Draft tournament alliances from qualification rankings and run Quarterfinals, Semifinals, and Finals.</p>
+              <h1>Alliances and bracket</h1>
+              <p>Pick alliances from the rankings and run the bracket.</p>
             </div>
             <div class="tm-view-actions">
               <select id="tmAllianceCountSelect" class="tm-select-compact">
@@ -560,8 +564,8 @@
         <section class="tm-view" id="tmViewTeams">
           <div class="tm-view-header">
             <div>
-              <h1>Teams &amp; Hardware Inspection</h1>
-              <p>Manage registered teams, check-in status, CSV roster imports, and VEX V5 hardware compliance checklists.</p>
+              <h1>Teams and inspection</h1>
+              <p>Check teams in and record robot inspection.</p>
             </div>
             <div class="tm-view-actions">
               <button type="button" id="btnTmOpenCsvImport" class="suite-btn-subtle">Bulk CSV Import</button>
@@ -621,8 +625,8 @@
         <section class="tm-view" id="tmViewDisplays">
           <div class="tm-view-header">
             <div>
-              <h1>Audience &amp; Pit Displays</h1>
-              <p>Control what appears on arena projectors and pit monitors. Pop-out windows stay synchronized in real time.</p>
+              <h1>Audience and pit displays</h1>
+              <p>Open a display in its own window and choose what it shows.</p>
             </div>
             <div class="tm-view-actions">
               <a href="?display=audience" target="_blank" rel="noopener" class="tm-btn-primary">Launch Audience Window</a>
@@ -648,8 +652,8 @@
         <section class="tm-view" id="tmViewSetup">
           <div class="tm-view-header">
             <div>
-              <h1>Event Setup &amp; DWAB TM Bridge</h1>
-              <p>Configure event metadata, match timing, field sets, backups, or link to an external DWAB Tech VEX Tournament Manager instance.</p>
+              <h1>Event setup</h1>
+              <p>Event details, match timing, fields and backups.</p>
             </div>
           </div>
 
@@ -702,7 +706,7 @@
             </div>
 
             <div class="tm-panel">
-              <div class="tm-panel-head"><h2>DWAB Tech VEX TM LAN Server Bridge</h2></div>
+              <div class="tm-panel-head"><h2>Tournament Manager server</h2></div>
               <p class="tm-helper-copy">
                 Connect to a desktop VEX Tournament Manager web server on your local network (e.g. <code>http://192.168.1.50</code> or <code>http://localhost:8080</code>) to verify server reachability and inspect live API endpoints, or run 100% standalone right here.
               </p>
@@ -717,7 +721,7 @@
                   <button type="button" id="btnTmTestDwab" class="tm-btn-primary">Probe TM Server</button>
                   <span id="tmDwabStatusText" class="tm-muted-meta font-mono">Standalone mode active</span>
                 </div>
-                <pre id="tmDwabOutput" class="tm-code-well">Standalone Tournament Engine active. Changes persist to /api/tm/state and broadcast to Audience/Pit displays.</pre>
+                <pre id="tmDwabOutput" class="tm-code-well">Running on its own. Changes are saved and shown on the displays.</pre>
               </div>
             </div>
           </div>
@@ -745,7 +749,7 @@
     <div class="modal-box tm-modal-box">
       <div class="tm-modal-head">
         <h3 id="tmTeamModalTitle">Add Team</h3>
-        <button type="button" id="btnTmTeamModalClose" class="modal-close-btn">✕</button>
+        <button type="button" id="btnTmTeamModalClose" class="modal-close-btn">&times;</button>
       </div>
       <form id="tmTeamForm" class="tm-stack-form">
         <input type="hidden" id="tmEditTeamIdx" value="-1" />
@@ -776,7 +780,7 @@
     <div class="modal-box tm-modal-box">
       <div class="tm-modal-head">
         <h3>Bulk Import Teams (CSV)</h3>
-        <button type="button" id="btnTmCsvClose" class="modal-close-btn">✕</button>
+        <button type="button" id="btnTmCsvClose" class="modal-close-btn">&times;</button>
       </div>
       <div class="tm-stack-form">
         <p class="tm-helper-copy">Paste one team per line: <code>TeamNumber, TeamName, Organization, City</code></p>
@@ -796,7 +800,7 @@
     <div class="modal-box tm-modal-box">
       <div class="tm-modal-head">
         <h3 id="tmInspModalTitle">Hardware Inspection</h3>
-        <button type="button" id="btnTmInspClose" class="modal-close-btn">✕</button>
+        <button type="button" id="btnTmInspClose" class="modal-close-btn">&times;</button>
       </div>
       <div class="tm-stack-form">
         <div class="tm-insp-checklist" id="tmInspChecklist">
@@ -836,7 +840,7 @@
     <div class="modal-box tm-modal-box">
       <div class="tm-modal-head">
         <h3 id="tmElimModalTitle">Score Elimination Match</h3>
-        <button type="button" id="btnTmElimClose" class="modal-close-btn">✕</button>
+        <button type="button" id="btnTmElimClose" class="modal-close-btn">&times;</button>
       </div>
       <div class="tm-stack-form">
         <div class="tm-form-row-2">
@@ -855,9 +859,9 @@
     </div>
   </div>
 
-  <script src="version.js?v=20261113.k1"></script>
-  <script src="theme.js?v=20261113.k1"></script>
-  <script src="v5-brain-serial.js?v=20261113.k1"></script>
-  <script src="tm.js?v=20261113.k1"></script>
+  <script src="version.js?v=20261222.k1"></script>
+  <script src="theme.js?v=20261222.k1"></script>
+  <script src="v5-brain-serial.js?v=20261222.k1"></script>
+  <script src="tm.js?v=20261222.k1"></script>
 </body>
 </html>

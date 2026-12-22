@@ -24,7 +24,7 @@
       modal.hidden = false;
       modal.classList.add("open");
     } else {
-      console.warn("⚠️ Modal with ID not found:", id);
+      console.warn("Modal with ID not found:", id);
     }
   };
 
@@ -153,7 +153,7 @@
       saveLocal(options.interactive === true);
     }
     if (options.notify && typeof showToast === "function") {
-      showToast(`📚 Switched active library to ${LIB_LABELS[lib] || lib}`);
+      showToast(`Switched active library to ${LIB_LABELS[lib] || lib}`);
     }
     return lib;
   }
@@ -464,167 +464,22 @@
     } else if (snipCode) {
       a = defaultAction("custom");
       a.customCode = snipCode;
-      a.label = (label || "").trim().replace(/^[🟢🟣🔵🟡🔴🔁🌊]\s*/, "") || "subsystem command";
+      a.label = (label || "").trim() || "subsystem command";
     }
     return a;
   }
 
-  function createPaletteBeamEffect(x1, y1, x2, y2) {
-    try {
-      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-      svg.setAttribute("class", "palette-transition-beam-svg");
-      svg.style.cssText = "position:fixed;top:0;left:0;width:100vw;height:100vh;pointer-events:none;z-index:9999;overflow:visible;";
-      
-      const dx = x2 - x1;
-      const dy = y2 - y1;
-      const cx = x1 + dx * 0.25 - dy * 0.12;
-      const cy = y1 + dy * 0.78;
-
-      const defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
-      const gradId = "beamGrad_" + Math.random().toString(36).substring(2, 8);
-      defs.innerHTML = `
-        <linearGradient id="${gradId}" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.95"/>
-          <stop offset="50%" stop-color="#818cf8" stop-opacity="0.85"/>
-          <stop offset="100%" stop-color="#34d399" stop-opacity="0.95"/>
-        </linearGradient>
-      `;
-      svg.appendChild(defs);
-
-      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-      path.setAttribute("d", `M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}`);
-      path.setAttribute("fill", "none");
-      path.setAttribute("stroke", `url(#${gradId})`);
-      path.setAttribute("stroke-width", "3");
-      path.setAttribute("stroke-dasharray", "8, 6");
-      path.setAttribute("stroke-linecap", "round");
-      path.setAttribute("class", "palette-transition-beam-path");
-      svg.appendChild(path);
-
-      document.body.appendChild(svg);
-      setTimeout(() => {
-        if (svg && svg.parentNode) svg.parentNode.removeChild(svg);
-      }, 500);
-    } catch (_) {}
-  }
-
-  function animatePaletteToFlowTransition(opts) {
-    const { source, actId, dropEvent, label } = opts || {};
+  // Show the new block: bring it into view and highlight it briefly.
+  function revealAddedBlock(actId) {
     if (!actId) return;
-
-    // Switch to flowchart tab so target is in view and measurable
     switchPlannerTab("flowchart");
-
     setTimeout(() => {
-      const targetCard = document.querySelector(`.action-card[data-id="${actId}"], [data-nested-child-id="${actId}"]`);
-      if (!targetCard) return;
-
-      const targetRect = targetCard.getBoundingClientRect();
-      const isFromDrop = dropEvent && typeof dropEvent.clientX === "number" && dropEvent.clientX > 0;
-
-      let startX, startY, startW, startH;
-      if (isFromDrop) {
-        startW = source && source.startRect ? source.startRect.width : Math.min(180, targetRect.width * 0.7);
-        startH = source && source.startRect ? source.startRect.height : 36;
-        startX = dropEvent.clientX - startW / 2;
-        startY = dropEvent.clientY - startH / 2;
-      } else if (source && source.startRect) {
-        startX = source.startRect.left;
-        startY = source.startRect.top;
-        startW = source.startRect.width;
-        startH = source.startRect.height;
-      } else {
-        const flowEl = document.getElementById("actionFlow");
-        const fRect = flowEl ? flowEl.getBoundingClientRect() : { left: 100, top: 100 };
-        startX = fRect.left + 40;
-        startY = fRect.top - 40;
-        startW = 160;
-        startH = 36;
-      }
-
-      const bg = (source && source.bg) || "linear-gradient(135deg, #38bdf8, #0284c7)";
-      const displayText = (source && source.text) || label || "Action Block";
-
-      // Create flying clone ghost
-      const flying = document.createElement("div");
-      flying.className = "palette-flying-transition-ghost";
-      flying.style.cssText = `
-        position: fixed;
-        left: ${startX}px;
-        top: ${startY}px;
-        width: ${startW}px;
-        height: ${startH}px;
-        background: ${bg};
-        border-radius: 8px;
-        z-index: 10000;
-        pointer-events: none;
-        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6), 0 0 16px rgba(56, 189, 248, 0.7);
-        color: #ffffff;
-        font-family: ui-monospace, monospace;
-        font-size: 0.75rem;
-        font-weight: 700;
-        display: flex;
-        align-items: center;
-        padding: 0 12px;
-        box-sizing: border-box;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        transform-origin: center center;
-        transition: transform 0.34s cubic-bezier(0.16, 1, 0.3, 1),
-                    width 0.34s cubic-bezier(0.16, 1, 0.3, 1),
-                    height 0.34s cubic-bezier(0.16, 1, 0.3, 1),
-                    opacity 0.34s cubic-bezier(0.16, 1, 0.3, 1),
-                    border-radius 0.34s cubic-bezier(0.16, 1, 0.3, 1);
-      `;
-      flying.innerHTML = `<span style="display:inline-block;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(displayText)}</span>`;
-      document.body.appendChild(flying);
-
-      if (source && source.element) {
-        source.element.classList.add("palette-btn-launched");
-        setTimeout(() => {
-          if (source.element) source.element.classList.remove("palette-btn-launched");
-        }, 400);
-      }
-
-      targetCard.classList.add("palette-target-landing");
-
-      // Draw SVG beam connection
-      createPaletteBeamEffect(
-        startX + startW / 2,
-        startY + startH / 2,
-        targetRect.left + targetRect.width / 2,
-        targetRect.top + targetRect.height / 2
-      );
-
-      requestAnimationFrame(() => {
-        const latestTargetRect = targetCard.getBoundingClientRect();
-        const dx = latestTargetRect.left - startX;
-        const dy = latestTargetRect.top - startY;
-
-        flying.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
-        flying.style.width = `${latestTargetRect.width}px`;
-        flying.style.height = `${latestTargetRect.height}px`;
-        flying.style.borderRadius = "10px";
-        flying.style.opacity = "0.7";
-
-        setTimeout(() => {
-          if (flying && flying.parentNode) {
-            flying.parentNode.removeChild(flying);
-          }
-          targetCard.classList.remove("palette-target-landing");
-          targetCard.classList.add("palette-card-drop-pulse");
-
-          const r = targetCard.getBoundingClientRect();
-          if (r.top < 80 || r.bottom > window.innerHeight) {
-            targetCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
-          }
-
-          setTimeout(() => {
-            targetCard.classList.remove("palette-card-drop-pulse");
-          }, 600);
-        }, 340);
-      });
+      const card = document.querySelector(`.action-card[data-id="${actId}"], [data-nested-child-id="${actId}"]`);
+      if (!card) return;
+      const r = card.getBoundingClientRect();
+      if (r.top < 80 || r.bottom > window.innerHeight) card.scrollIntoView({ block: "nearest" });
+      card.classList.add("block-added");
+      setTimeout(() => card.classList.remove("block-added"), 700);
     }, 40);
   }
 
@@ -668,9 +523,9 @@
       tIdx = Math.max(0, Math.min(actions.length, tIdx));
       actions.splice(tIdx, 0, movedAct);
       if (source.source === "palette") {
-        showToast(`✨ Added '${movedAct.type || movedAct.label}' to routine`);
+        showToast(`Added '${movedAct.type || movedAct.label}' to routine`);
       } else {
-        showToast(`🔄 Reordered ${movedAct.type} in routine`);
+        showToast(`Reordered ${movedAct.type} in routine`);
       }
     } else if (dest.target === "loop") {
       const targetLoop = actions.find((x) => x.id === dest.targetLoopId);
@@ -680,9 +535,9 @@
         cIdx = Math.max(0, Math.min(targetLoop.children.length, cIdx));
         targetLoop.children.splice(cIdx, 0, movedAct);
         if (source.source === "palette") {
-          showToast(`✨ Added '${movedAct.type || movedAct.label}' into loop`);
+          showToast(`Added '${movedAct.type || movedAct.label}' into loop`);
         } else {
-          showToast(`🔄 Moved ${movedAct.type} block into loop`);
+          showToast(`Moved ${movedAct.type} block into loop`);
         }
       } else {
         actions.push(movedAct);
@@ -697,9 +552,9 @@
           cIdx = Math.max(0, Math.min(targetIf.elseChildren.length, cIdx));
           targetIf.elseChildren.splice(cIdx, 0, movedAct);
           if (source.source === "palette") {
-            showToast(`✨ Added '${movedAct.type || movedAct.label}' into Else branch`);
+            showToast(`Added '${movedAct.type || movedAct.label}' into Else branch`);
           } else {
-            showToast(`🔄 Moved ${movedAct.type} block into Else branch`);
+            showToast(`Moved ${movedAct.type} block into Else branch`);
           }
         } else {
           if (!Array.isArray(targetIf.thenChildren)) targetIf.thenChildren = [];
@@ -707,9 +562,9 @@
           cIdx = Math.max(0, Math.min(targetIf.thenChildren.length, cIdx));
           targetIf.thenChildren.splice(cIdx, 0, movedAct);
           if (source.source === "palette") {
-            showToast(`✨ Added '${movedAct.type || movedAct.label}' into Then branch`);
+            showToast(`Added '${movedAct.type || movedAct.label}' into Then branch`);
           } else {
-            showToast(`🔄 Moved ${movedAct.type} block into Then branch`);
+            showToast(`Moved ${movedAct.type} block into Then branch`);
           }
         }
       } else {
@@ -725,12 +580,7 @@
     try { updateTimeDisplay(); } catch (_) {}
 
     if (source.source === "palette") {
-      animatePaletteToFlowTransition({
-        source,
-        actId: movedAct.id,
-        dropEvent,
-        label: movedAct.type || movedAct.label,
-      });
+      revealAddedBlock(movedAct.id);
     }
   }
 
@@ -761,7 +611,7 @@
     draw();
     generateCode();
     try { updateTimeDisplay(); } catch (_) {}
-    showToast(`➕ Added ${type} block to loop (${loop.children.length} total)`);
+    showToast(`Added ${type} block to loop (${loop.children.length} total)`);
   }
 
   function addBlockToIfElse(ifId, branch, type) {
@@ -793,7 +643,7 @@
     draw();
     generateCode();
     try { updateTimeDisplay(); } catch (_) {}
-    showToast(`➕ Added ${type} block to ${branch === 'else' ? 'Else' : 'Then'} branch (${list.length} total)`);
+    showToast(`Added ${type} block to ${branch === 'else' ? 'Else' : 'Then'} branch (${list.length} total)`);
   }
 
   function bindActive() {
@@ -1238,15 +1088,15 @@
       if (elMm) elMm.style.display = "none";
       if (elDelta) elDelta.textContent = deltaStr;
       if (elPrecBtn) {
-        if (!activeStep || activeStep <= 0) elPrecBtn.textContent = "🎯 Free";
-        else if (activeStep <= 0.0001) elPrecBtn.textContent = "🎯 0.0001″";
-        else if (activeStep <= 0.0005) elPrecBtn.textContent = "🎯 0.0005″";
-        else if (activeStep <= 0.001) elPrecBtn.textContent = "🎯 0.001″";
-        else if (activeStep <= 0.005) elPrecBtn.textContent = "🎯 0.005″";
-        else elPrecBtn.textContent = `🎯 ${activeStep}″`;
+        if (!activeStep || activeStep <= 0) elPrecBtn.textContent = "Free";
+        else if (activeStep <= 0.0001) elPrecBtn.textContent = "0.0001″";
+        else if (activeStep <= 0.0005) elPrecBtn.textContent = "0.0005″";
+        else if (activeStep <= 0.001) elPrecBtn.textContent = "0.001″";
+        else if (activeStep <= 0.005) elPrecBtn.textContent = "0.005″";
+        else elPrecBtn.textContent = `${activeStep}″`;
       }
     } else if (coordsEl) {
-      coordsEl.textContent = `X: ${xStr}  Y: ${yStr} | ${deltaStr} [🎯 ${activeStep ? activeStep + '"' : "Free"}]`;
+      coordsEl.textContent = `X: ${xStr}  Y: ${yStr} | ${deltaStr} [${activeStep ? activeStep + '"' : "Free"}]`;
     }
 
     // Sync active state in precision dropdown menu
@@ -1275,7 +1125,7 @@
         ? `${coordPrecision}″ (High-Res · 3-Decimals)`
         : `${coordPrecision}″`;
     }
-    showToast(`🎯 Pointer resolution set to ${label}`);
+    showToast(`Pointer resolution set to ${label}`);
     updateCoordsDisplay(hoverPointer.x, hoverPointer.y, coordPrecision);
     draw();
   }
@@ -2157,7 +2007,7 @@
 
     const p0 = fromPose || pose;
     const maxSpeedFrac = Math.max(0.2, (action.maxSpeed != null ? action.maxSpeed : (bot.defaultMaxSpeed || 127)) / 127);
-    
+
     // Top theoretical linear velocity in inches/sec based on drive motor and wheel diameter
     const wheelDiam = bot.wheelDiam || 3.25;
     const rpm = bot.driveRpm || 600;
@@ -3056,7 +2906,7 @@
     if (window.ProjectManager && window.ProjectManager.project) {
       const proj = window.ProjectManager.project;
       const isIdeActive = proj.lastAutonEditor === "ide" || proj.rawCppPreserved;
-      
+
       if (isInteractive) {
         // User is actively editing the visual paths - visual editor takes over
         proj.lastAutonEditor = "blocks";
@@ -3330,7 +3180,7 @@
       ctx.font = "bold 9px sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText("💥 HIT", 0, -w / 2 - 12);
+      ctx.fillText("HIT", 0, -w / 2 - 12);
       ctx.restore();
     }
 
@@ -3548,7 +3398,7 @@
 
         if (isHit) {
           ctx.font = "bold 12px sans-serif";
-          ctx.fillText("💥", centerC.cx, centerC.cy - 14);
+          ctx.fillText("×", centerC.cx, centerC.cy - 14);
         }
         ctx.restore();
       }
@@ -3638,7 +3488,7 @@
         if (isHit) {
           ctx.fillStyle = "#fff";
           ctx.font = "bold 11px sans-serif";
-          ctx.fillText("💥", cx, cy - r - 8);
+          ctx.fillText("×", cx, cy - r - 8);
         } else if (isClamped) {
           ctx.fillStyle = "#f59e0b";
           ctx.font = "bold 8px sans-serif";
@@ -3710,7 +3560,7 @@
       ctx.font = "bold 9px sans-serif";
       ctx.fillStyle = "#fff";
       ctx.textAlign = "center";
-      ctx.fillText("💥", cx, cy - 8);
+      ctx.fillText("×", cx, cy - 8);
     }
     ctx.restore();
   }
@@ -4144,7 +3994,7 @@
       ctx.fill();
       ctx.fillStyle = "#fff";
       ctx.font = "11px sans-serif";
-      ctx.fillText(String(i) + (isRev ? "R" : "") + (isAsync ? "⚡" : ""), p.cx + 8, p.cy - 6);
+      ctx.fillText(String(i) + (isRev ? "R" : "") + (isAsync ? "~" : ""), p.cx + 8, p.cy - 6);
 
       // Sharp angle transition badge on canvas waypoint
       const canvasSharpTurns = analyzeSharpAngleTransitions();
@@ -4153,7 +4003,7 @@
         ctx.save();
         ctx.fillStyle = "#f59e0b";
         ctx.font = "bold 10px sans-serif";
-        ctx.fillText(`⚡ ${canvasSharpTurn.angleDelta}°`, p.cx + 8, p.cy + 10);
+        ctx.fillText(`${canvasSharpTurn.angleDelta}°`, p.cx + 8, p.cy + 10);
         ctx.restore();
       }
 
@@ -4235,7 +4085,7 @@
     const s = fieldToCanvas(pose.x, pose.y);
     ctx.fillStyle = startCol.hit ? "#ef4444" : "#22c55e";
     ctx.font = "bold 11px sans-serif";
-    ctx.fillText(startCol.hit ? "START 💥 COLLISION" : "START", s.cx + 12, s.cy - 10);
+    ctx.fillText(startCol.hit ? "START COLLISION" : "START", s.cx + 12, s.cy - 10);
 
     if (poses.length > 1) {
       const end = poses[poses.length - 1];
@@ -4246,7 +4096,7 @@
       ctx.fillStyle = endCol.hit ? "#ef4444" : "#fbbf24";
       ctx.font = "11px ui-monospace, monospace";
       ctx.fillText(
-        `END (${end.x.toFixed(1)}, ${end.y.toFixed(1)}) θ=${end.theta.toFixed(0)}°${endCol.hit ? " 💥 HIT" : ""}`,
+        `END (${end.x.toFixed(1)}, ${end.y.toFixed(1)}) θ=${end.theta.toFixed(0)}°${endCol.hit ? " HIT" : ""}`,
         ep.cx + 14,
         ep.cy + 14
       );
@@ -4581,11 +4431,11 @@
 
     const precText = mPrec
       ? (mPrec.precedenceStep === "A"
-          ? `🏆 Precedence: ${mPrec.leadTitle} (+${mPrec.diff.toFixed(2)}s)`
+          ? `Precedence: ${mPrec.leadTitle} (+${mPrec.diff.toFixed(2)}s)`
           : (mPrec.precedenceStep === "B"
-              ? `🏆 Precedence: ${mPrec.leadTitle} (+${mPrec.diff.toFixed(2)}s)`
-              : "🏆 Precedence: Equal Duration"))
-      : "⚡ Concurrent Execution";
+              ? `Precedence: ${mPrec.leadTitle} (+${mPrec.diff.toFixed(2)}s)`
+              : "Precedence: Equal Duration"))
+      : "Concurrent Execution";
 
     return `
       <svg class="flowchart-svg" viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Seamless Multitask Concurrency Flowchart">
@@ -4634,7 +4484,7 @@
         <g id="fc-node-b-${uid}">
           <rect x="25" y="124" width="135" height="48" rx="8" fill="#1e1b4b" stroke="#a855f7" stroke-width="2" />
           <rect x="25" y="124" width="135" height="15" rx="8" fill="rgba(168,85,247,0.2)" />
-          <text x="32" y="135" font-size="7.5" font-weight="800" fill="#d8b4fe">⚡ THREAD 1 · SUBSYSTEM</text>
+          <text x="32" y="135" font-size="7.5" font-weight="800" fill="#d8b4fe">THREAD 1 · SUBSYSTEM</text>
           <text x="92" y="150" text-anchor="middle" font-size="9.5" font-weight="700" fill="#fae8ff">${escapeXml(stepB.title)}</text>
           <text x="92" y="161" class="fc-custom-snip" text-anchor="middle" font-size="7.5" font-family="monospace" fill="#c084fc">${escapeXml(stepB.sub)} · ${escapeXml(stepB.durStr || "")}</text>
         </g>
@@ -4643,7 +4493,7 @@
         <g id="fc-node-c-${uid}">
           <rect x="180" y="124" width="135" height="48" rx="8" fill="#0f172a" stroke="#3b82f6" stroke-width="2" />
           <rect x="180" y="124" width="135" height="15" rx="8" fill="rgba(59,130,246,0.2)" />
-          <text x="187" y="135" font-size="7.5" font-weight="800" fill="#93c5fd">🤖 THREAD 2 · CHASSIS</text>
+          <text x="187" y="135" font-size="7.5" font-weight="800" fill="#93c5fd">THREAD 2 · CHASSIS</text>
           <text x="247" y="150" text-anchor="middle" font-size="9.5" font-weight="700" fill="#eff6ff">${escapeXml(stepC.title)}</text>
           <text x="247" y="161" text-anchor="middle" font-size="7.5" fill="#60a5fa">${escapeXml(stepC.sub || "chassis.moveToPoint()")} · ${escapeXml(stepC.durStr || "")}</text>
         </g>
@@ -4672,7 +4522,7 @@
         <!-- Unified Convergence Sync Node -->
         <g id="fc-node-sync-${uid}">
           <rect x="45" y="322" width="250" height="34" rx="8" fill="#064e3b" stroke="#10b981" stroke-width="1.8" />
-          <text x="170" y="337" text-anchor="middle" font-size="9" font-weight="800" fill="#d1fae5">⚡ SYNC &amp; RE-JOIN POINT</text>
+          <text x="170" y="337" text-anchor="middle" font-size="9" font-weight="800" fill="#d1fae5">SYNC &amp; RE-JOIN POINT</text>
           <text x="170" y="349" text-anchor="middle" font-size="7.5" font-family="monospace" fill="#a7f3d0">chassis.waitUntilDone();</text>
         </g>
 
@@ -4692,7 +4542,7 @@
   function generateRoutineFlowchartSvg() {
     if (!actions || actions.length === 0) {
       return `
-        <div style="padding:40px 20px;text-align:center;color:#94a3b8;">
+        <div style="padding:40px 20px;text-align:center;color:var(--muted);">
           <p style="margin-bottom:8px;font-size:0.9rem;">No actions in this routine yet.</p>
           <span style="font-size:0.75rem;">Click <strong>+ Add</strong> in the sidebar to build your path.</span>
         </div>`;
@@ -4764,18 +4614,18 @@
         const detB = getActionDetails(item.actB, item.idxB);
         const precLabel = item.mPrec
           ? (item.mPrec.precedenceStep === "A"
-              ? `🏆 Step ${item.idxA + 1} takes precedence (${item.mPrec.leadDur.toFixed(2)}s)`
+              ? `Step ${item.idxA + 1} takes precedence (${item.mPrec.leadDur.toFixed(2)}s)`
               : (item.mPrec.precedenceStep === "B"
-                  ? `🏆 Step ${item.idxB + 1} takes precedence (${item.mPrec.leadDur.toFixed(2)}s)`
-                  : "🏆 Equal duration"))
-          : "⚡ Parallel Multitask";
+                  ? `Step ${item.idxB + 1} takes precedence (${item.mPrec.leadDur.toFixed(2)}s)`
+                  : "Equal duration"))
+          : "Parallel Multitask";
 
         svgRows += `
           <g>
             <!-- Parallel bracket / fork indicator -->
             <path d="M 210 ${curY - 14} C 210 ${curY - 4}, 110 ${curY - 4}, 110 ${curY}" stroke="#c084fc" stroke-width="1.8" fill="none" marker-end="url(#fc-arr-purple-all)"/>
             <path d="M 210 ${curY - 14} C 210 ${curY - 4}, 310 ${curY - 4}, 310 ${curY}" stroke="#60a5fa" stroke-width="1.8" stroke-dasharray="3,3" fill="none" marker-end="url(#fc-arr-blue-all)"/>
-            <text x="210" y="${curY - 6}" text-anchor="middle" font-size="7" font-weight="700" fill="#c084fc">⚡ PARALLEL CONCURRENT ⚡</text>
+            <text x="210" y="${curY - 6}" text-anchor="middle" font-size="7" font-weight="700" fill="#c084fc">PARALLEL CONCURRENT </text>
 
             <!-- Left track card (Subsystem / Custom) -->
             <rect x="25" y="${curY}" width="170" height="46" rx="8" fill="#1e1b4b" stroke="#a855f7" stroke-width="1.8"/>
@@ -4836,10 +4686,10 @@
       <div class="flowchart-panel">
         <div class="flowchart-header">
           <span class="flowchart-title">
-            <span>⚡</span> Seamless Multitask Flowchart
+ Seamless Task graph
           </span>
           <button type="button" class="btn-flowchart-expand" data-act="enlarge-flowchart" data-idx="${idx}" title="Enlarge seamless diagram in dialog">
-            🔍 Enlarge
+            Enlarge
           </button>
         </div>
         <div class="flowchart-svg-wrap">
@@ -4967,9 +4817,9 @@
       <div class="${cardCls}" ${cardAttrs} draggable="true">
         <div class="card-title">
           <span class="drag-handle" title="Drag to reorder or move between blocks" draggable="true">⠿</span>
-          <span class="badge ${badgeClass(child.type)}" style="font-size:0.7rem;padding:2px 6px;">${cIdx + 1}. ${child.type}</span>
-          ${childSummary ? `<span class="collapsed-summary-badge" style="font-size:0.68rem;">${escapeHtml(childSummary)}</span>` : ""}
-          ${child.forwards === false ? '<span class="badge reverse" style="font-size:0.65rem;padding:1px 4px;">REV</span>' : ""}
+          <span class="badge ${badgeClass(child.type)}" style="font-size:0.75rem;padding:2px 6px;">${cIdx + 1}. ${child.type}</span>
+          ${childSummary ? `<span class="collapsed-summary-badge" style="font-size:0.75rem;">${escapeHtml(childSummary)}</span>` : ""}
+          ${child.forwards === false ? '<span class="badge reverse" style="font-size:0.75rem;padding:1px 4px;">REV</span>' : ""}
           <div style="margin-left:auto;display:flex;align-items:center;gap:3px">
             <button type="button" class="icon" data-act="${dupAct}" ${parentAttrs} title="Duplicate nested block"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;pointer-events:none;"><path d="M8 3.5h9.5a3 3 0 0 1 3 3v9.5"/><rect x="3.5" y="7.5" width="13" height="13" rx="3"/><line x1="6.5" y1="14" x2="13.5" y2="14"/><line x1="10" y1="10.5" x2="10" y2="17.5"/></svg></button>
             <button type="button" class="icon" data-act="${upAct}" ${parentAttrs} title="Move up">↑</button>
@@ -4997,18 +4847,17 @@
     // Top LemLib Bot Specs & PID summary banner in block interface
     const botBanner = document.createElement("div");
     botBanner.className = "action-flow-bot-banner";
-    botBanner.style.cssText = "margin-bottom:12px;background:rgba(15,23,42,0.92);border:1px solid #1e293b;border-radius:8px;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;";
+    botBanner.style.cssText = "margin-bottom:12px;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:8px 12px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;";
     botBanner.innerHTML = `
       <div style="display:flex;align-items:center;gap:8px;">
-        <span style="font-size:1.1rem;">🤖</span>
         <div style="display:flex;flex-direction:column;">
-          <span style="font-size:0.75rem;font-weight:700;color:#f1f5f9;">LemLib Drivetrain: ${bot.trackWidth || 12}" Track · ${bot.wheelDiam || 3.25}" Wheels · ${bot.driveRpm || 600} RPM</span>
-          <span style="font-size:0.68rem;color:#94a3b8;">Lateral PID: (${bot.lateralKp || 8}, ${bot.lateralKi || 0}, ${bot.lateralKd || 30}) · Angular PID: (${bot.angularKp || 2}, ${bot.angularKi || 0}, ${bot.angularKd || 10})</span>
+          <span style="font-size:0.75rem;font-weight:700;color:var(--text-heading);">LemLib Drivetrain: ${bot.trackWidth || 12}" Track · ${bot.wheelDiam || 3.25}" Wheels · ${bot.driveRpm || 600} RPM</span>
+          <span style="font-size:0.75rem;color:var(--muted);">Lateral PID: (${bot.lateralKp || 8}, ${bot.lateralKi || 0}, ${bot.lateralKd || 30}) · Angular PID: (${bot.angularKp || 2}, ${bot.angularKi || 0}, ${bot.angularKd || 10})</span>
         </div>
       </div>
       <div style="display:flex;gap:6px;">
-        <button type="button" class="btn-xs-clean" id="btnQuickTunePidFromFlow" style="font-size:0.68rem;color:#38bdf8;border-color:rgba(56,189,248,0.3);cursor:pointer;">🎛️ Tune PID</button>
-        <button type="button" class="btn-xs-clean" id="btnQuickConfigBotFromFlow" style="font-size:0.68rem;cursor:pointer;">⚙️ Bot Specs</button>
+        <button type="button" class="btn-xs-clean" id="btnQuickTunePidFromFlow" style="font-size:0.75rem;color:var(--accent-text);border-color:var(--accent-line);cursor:pointer;">Tune PID</button>
+        <button type="button" class="btn-xs-clean" id="btnQuickConfigBotFromFlow" style="font-size:0.75rem;cursor:pointer;">Bot Specs</button>
       </div>
     `;
     const tuneBtn = botBanner.querySelector("#btnQuickTunePidFromFlow");
@@ -5037,12 +4886,11 @@
     const routineOptionsHtml = paths.map((p) => `<option value="${p.id}" ${p.id === activePathId ? "selected" : ""}>auton_${p.name.toLowerCase().replace(/[^a-z0-9]/g, "_")}()</option>`).join("");
     hatBlock.innerHTML = `
       <div class="hat-title">
-        <span style="font-size:1.2rem;">🚩</span>
         <span>when autonomous</span>
         <select class="hat-select" id="hatRoutineSelect">${routineOptionsHtml}</select>
         <span>starts</span>
       </div>
-      <div style="font-size:0.72rem;font-weight:700;background:rgba(0,0,0,0.35);padding:3px 10px;border-radius:12px;border:1px solid rgba(255,255,255,0.25);">
+      <div style="font-size:0.72rem;font-weight:700;background:var(--card-inner);padding:3px 10px;border-radius:var(--radius);border:1px solid var(--border);">
         ${actions.length} ${actions.length === 1 ? 'block' : 'blocks'}
       </div>
     `;
@@ -5076,18 +4924,17 @@
           mPrecConn = getMultitaskPrecedence(prev, idx - 1, a, idx, poses);
           const precTag = mPrecConn
             ? (mPrecConn.precedenceStep === "A"
-                ? `⚡ Step ${idx} (${mPrecConn.nameA}) takes precedence (+${mPrecConn.diff.toFixed(2)}s)`
+                ? `Step ${idx} (${mPrecConn.nameA}) takes precedence (+${mPrecConn.diff.toFixed(2)}s)`
                 : (mPrecConn.precedenceStep === "B"
-                    ? `⚡ Step ${idx + 1} (${mPrecConn.nameB}) takes precedence (+${mPrecConn.diff.toFixed(2)}s)`
-                    : `⚡ Equal duration (${mPrecConn.durA.toFixed(2)}s)`))
+                    ? `Step ${idx + 1} (${mPrecConn.nameB}) takes precedence (+${mPrecConn.diff.toFixed(2)}s)`
+                    : `Equal duration (${mPrecConn.durA.toFixed(2)}s)`))
             : "MULTITASKING (RUNS CONCURRENTLY)";
 
           conn.className = "connector multitask-connector";
           conn.innerHTML = `
             <div class="multitask-connector-bar"></div>
             <div class="multitask-connector-pill" title="${mPrecConn ? escapeHtml(mPrecConn.summary) : 'Concurrent Multitask Execution'}">
-              <span>⚡</span> ${escapeHtml(precTag)} <span>⚡</span>
-            </div>
+ ${escapeHtml(precTag)}            </div>
             <div class="multitask-connector-bar"></div>`;
         } else {
           conn.className = "connector";
@@ -5151,13 +4998,13 @@
         if (matchedCond) {
           liveBadgeHtml = `
             <span class="scratch-cond-live-badge ${matchedCond.value ? 'is-true' : 'is-false'}" data-act="toggle-cond-badge" data-var="${escapeHtml(matchedCond.name)}" title="Variable '${matchedCond.name}' = ${matchedCond.value}. Click to toggle truth value.">
-              ${matchedCond.value ? '🟢 true' : '⚪ false'}
+              ${matchedCond.value ? 'true' : 'false'}
             </span>
           `;
         } else if (matchedNegCond) {
           liveBadgeHtml = `
             <span class="scratch-cond-live-badge ${!matchedNegCond.value ? 'is-true' : 'is-false'}" data-act="toggle-cond-badge" data-var="${escapeHtml(matchedNegCond.name)}" title="Variable '${matchedNegCond.name}' = ${matchedNegCond.value} (Inverted). Click to toggle.">
-              ${!matchedNegCond.value ? '🟢 true' : '⚪ false'}
+              ${!matchedNegCond.value ? 'true' : 'false'}
             </span>
           `;
         }
@@ -5173,7 +5020,7 @@
           `<button type="button" class="cond-chip ${(condExpr === 'true') ? 'active' : ''}" data-act="set-condition" data-cond="true">true</button>`,
           ...conditions.slice(0, 6).map((c) => {
             const isChipActive = condExpr === c.name;
-            return `<button type="button" class="cond-chip ${isChipActive ? 'active' : ''}" data-act="set-condition" data-cond="${escapeHtml(c.name)}" title="${escapeHtml(c.description || c.name)}">${c.value ? '🟢' : '⚪'} ${escapeHtml(c.name)}</button>`;
+            return `<button type="button" class="cond-chip ${isChipActive ? 'active' : ''}" data-act="set-condition" data-cond="${escapeHtml(c.name)}" title="${escapeHtml(c.description || c.name)}">${c.value ? '' : ''} ${escapeHtml(c.name)}</button>`;
           })
         ].join("");
 
@@ -5182,13 +5029,13 @@
             <div class="scratch-if-header">
               <span class="scratch-keyword">if</span>
               <div class="scratch-condition-slot" title="C++ boolean condition expression">
-                <span class="scratch-hex-point">◀</span>
+                <span class="scratch-hex-point">&#8249;</span>
                 <input type="text" data-f="condition" class="scratch-condition-input" value="${escapeHtml(a.condition || 'true')}" placeholder="isGoalLoaded, true, etc." />
-                <span class="scratch-hex-point">▶</span>
+                <span class="scratch-hex-point">&#8250;</span>
               </div>
               <div class="scratch-condition-select-wrap">
                 <select class="scratch-condition-select" data-act="select-cond-var" title="Select defined variable from Condition Manager">
-                  <option value="">⚙️ Variables ▾</option>
+                  <option value="">Variables ▾</option>
                   <optgroup label="Defined Conditions">
                     ${condOptionsHtml}
                   </optgroup>
@@ -5198,7 +5045,7 @@
                     <option value="!isGoalLoaded">!isGoalLoaded</option>
                     <option value="dist < 10">dist &lt; 10</option>
                   </optgroup>
-                  <option value="__open_mgr__">🔀 Manage in Sidebar...</option>
+                  <option value="__open_mgr__">Manage in Sidebar...</option>
                 </select>
               </div>
               ${liveBadgeHtml}
@@ -5208,36 +5055,35 @@
                 <button type="button" class="scratch-sim-btn ${!isElseSim ? 'active' : ''}" data-act="set-sim-branch" data-branch="then">✓ Then (${a.thenChildren.length})</button>
                 <button type="button" class="scratch-sim-btn ${isElseSim ? 'active' : ''}" data-act="set-sim-branch" data-branch="else">Else (${a.elseChildren.length})</button>
               </div>
-              <button type="button" class="btn-scratch-cond-mgr" data-act="goto-cond-mgr" title="Open Condition Manager in sidebar">🔀 Conditions</button>
+              <button type="button" class="btn-scratch-cond-mgr" data-act="goto-cond-mgr" title="Open Condition Manager in sidebar">Conditions</button>
             </div>
             <div class="scratch-cond-presets">
               <span class="scratch-preset-lbl">Variables:</span>
               ${condChipsHtml}
-              <button type="button" class="btn-cond-action" data-act="goto-cond-mgr" style="margin-left:auto;font-size:0.65rem;">+ Manage</button>
+              <button type="button" class="btn-cond-action" data-act="goto-cond-mgr" style="margin-left:auto;font-size:0.75rem;">+ Manage</button>
             </div>
 
             <!-- THEN ARM (If true...) -->
             <div class="scratch-c-arm ifelse-c-arm ifelse-then-arm" data-if-id="${a.id}" data-branch="then">
               <div class="scratch-branch-header then-header">
-                <span class="scratch-branch-badge">🟢 If true:</span>
+                <span class="scratch-branch-badge">If true:</span>
                 <input type="text" data-f="thenLabel" class="scratch-branch-title-input" value="${escapeHtml(a.thenLabel || 'Move forward')}" placeholder="Move forward" />
-                <span style="margin-left:auto;font-size:0.75rem;color:#6ee7b7;font-weight:700;">${a.thenChildren.length} ${a.thenChildren.length === 1 ? 'block' : 'blocks'}</span>
+                <span style="margin-left:auto;font-size:0.75rem;color:var(--green-text);font-weight:700;">${a.thenChildren.length} ${a.thenChildren.length === 1 ? 'block' : 'blocks'}</span>
               </div>
               <div class="ifelse-children-container" data-if-id="${a.id}" data-branch="then">
                 ${a.thenChildren.map((child, cIdx) => renderNestedActionCard(child, cIdx, a, "ifelse", "then")).join("")}
               </div>
               ${a.thenChildren.length === 0 ? `
                 <div class="loop-empty-drop-zone ifelse-empty-drop-zone then-zone" data-if-id="${a.id}" data-branch="then">
-                  <span class="loop-drop-icon">📥</span>
                   <span>No blocks in Then branch.<br><strong>Drag blocks here</strong> or use the buttons below.</span>
                 </div>
               ` : `
                 <div class="loop-drop-target ifelse-drop-target then-target" data-if-id="${a.id}" data-branch="then">
-                  ➕ Drop block here to append to Then branch
+                  Drop block here to append to Then branch
                 </div>
               `}
               <div class="loop-add-toolbar">
-                <span style="font-size:0.72rem;font-weight:700;color:#10b981;margin-right:2px;">Add Block:</span>
+                <span style="font-size:0.72rem;font-weight:700;color:var(--green-text);margin-right:2px;">Add Block:</span>
                 <button type="button" class="btn-ifelse-add-quick then-btn" data-act="ifelse-add" data-if-id="${a.id}" data-branch="then" data-type="moveToPoint">+ Move Point</button>
                 <button type="button" class="btn-ifelse-add-quick then-btn" data-act="ifelse-add" data-if-id="${a.id}" data-branch="then" data-type="turnToHeading">+ Turn Heading</button>
                 <button type="button" class="btn-ifelse-add-quick then-btn" data-act="ifelse-add" data-if-id="${a.id}" data-branch="then" data-type="wait">+ Wait</button>
@@ -5260,25 +5106,24 @@
             <!-- ELSE ARM (Else...) -->
             <div class="scratch-c-arm ifelse-c-arm ifelse-else-arm" data-if-id="${a.id}" data-branch="else">
               <div class="scratch-branch-header else-header">
-                <span class="scratch-branch-badge">🟠 Else:</span>
+                <span class="scratch-branch-badge">Else:</span>
                 <input type="text" data-f="elseLabel" class="scratch-branch-title-input" value="${escapeHtml(a.elseLabel || 'Move backwards')}" placeholder="Move backwards" />
-                <span style="margin-left:auto;font-size:0.75rem;color:#fdba74;font-weight:700;">${a.elseChildren.length} ${a.elseChildren.length === 1 ? 'block' : 'blocks'}</span>
+                <span style="margin-left:auto;font-size:0.75rem;color:var(--amber-text);font-weight:700;">${a.elseChildren.length} ${a.elseChildren.length === 1 ? 'block' : 'blocks'}</span>
               </div>
               <div class="ifelse-children-container" data-if-id="${a.id}" data-branch="else">
                 ${a.elseChildren.map((child, cIdx) => renderNestedActionCard(child, cIdx, a, "ifelse", "else")).join("")}
               </div>
               ${a.elseChildren.length === 0 ? `
                 <div class="loop-empty-drop-zone ifelse-empty-drop-zone else-zone" data-if-id="${a.id}" data-branch="else">
-                  <span class="loop-drop-icon">📥</span>
                   <span>No blocks in Else branch.<br><strong>Drag blocks here</strong> or use the buttons below.</span>
                 </div>
               ` : `
                 <div class="loop-drop-target ifelse-drop-target else-target" data-if-id="${a.id}" data-branch="else">
-                  ➕ Drop block here to append to Else branch
+                  Drop block here to append to Else branch
                 </div>
               `}
               <div class="loop-add-toolbar">
-                <span style="font-size:0.72rem;font-weight:700;color:#f97316;margin-right:2px;">Add Block:</span>
+                <span style="font-size:0.72rem;font-weight:700;color:var(--amber-text);margin-right:2px;">Add Block:</span>
                 <button type="button" class="btn-ifelse-add-quick else-btn" data-act="ifelse-add" data-if-id="${a.id}" data-branch="else" data-type="moveToPoint">+ Move Point</button>
                 <button type="button" class="btn-ifelse-add-quick else-btn" data-act="ifelse-add" data-if-id="${a.id}" data-branch="else" data-type="turnToHeading">+ Turn Heading</button>
                 <button type="button" class="btn-ifelse-add-quick else-btn" data-act="ifelse-add" data-if-id="${a.id}" data-branch="else" data-type="wait">+ Wait</button>
@@ -5298,7 +5143,7 @@
           <div class="move-comment-row">
             <label class="move-comment-label">
               <span class="move-comment-header">
-                <span class="move-comment-tag">💬 Decision Comment (C++ code)</span>
+                <span class="move-comment-tag">Decision Comment (C++ code)</span>
                 <span class="move-comment-preview">${a.label ? `// ${escapeHtml(cleanCommentText(a.label))}` : "e.g. // alliance decision"}</span>
               </span>
               <input type="text" data-f="label" class="move-comment-input" value="${escapeHtml(a.label || '')}" placeholder="e.g. alliance color check or stake decision"/>
@@ -5327,9 +5172,9 @@
 
               ${mode === "until" ? `
               <div class="scratch-condition-slot" title="C++ boolean expression condition to stop the loop when true">
-                <span class="scratch-hex-point">◀</span>
+                <span class="scratch-hex-point">&#8249;</span>
                 <input type="text" data-f="condition" class="scratch-condition-input" value="${escapeHtml(a.condition || '!limit_switch.get_value()')}" placeholder="!limit_switch.get_value()" />
-                <span class="scratch-hex-point">▶</span>
+                <span class="scratch-hex-point">&#8250;</span>
               </div>
               ` : ""}
 
@@ -5341,7 +5186,7 @@
               ` : ""}
 
               ${mode === "forever" ? `
-              <span class="scratch-loop-infinite-label">(infinite 🔄)</span>
+              <span class="scratch-loop-infinite-label">(infinite )</span>
               ` : ""}
             </div>
 
@@ -5357,25 +5202,24 @@
             <!-- LOOP BODY ARM -->
             <div class="scratch-c-arm loop-c-arm" data-loop-id="${a.id}">
               <div class="scratch-branch-header loop-header">
-                <span class="scratch-branch-badge">🔄 Repeat Body:</span>
+                <span class="scratch-branch-badge">Repeat Body:</span>
                 <input type="text" data-f="loopLabel" class="scratch-branch-title-input" value="${escapeHtml(a.loopLabel || 'Move forward')}" placeholder="Move forward" />
-                <span style="margin-left:auto;font-size:0.75rem;color:#fed7aa;font-weight:700;">${a.children.length} ${a.children.length === 1 ? 'block' : 'blocks'}</span>
+                <span style="margin-left:auto;font-size:0.75rem;color:var(--amber-text);font-weight:700;">${a.children.length} ${a.children.length === 1 ? 'block' : 'blocks'}</span>
               </div>
               <div class="loop-children-container" data-loop-id="${a.id}">
                 ${a.children.map((child, cIdx) => renderChildActionCard(child, cIdx, a)).join("")}
               </div>
               ${a.children.length === 0 ? `
                 <div class="loop-empty-drop-zone" data-loop-id="${a.id}">
-                  <span class="loop-drop-icon">📥</span>
                   <span>No blocks in loop yet.<br><strong>Drag blocks here</strong> or use the buttons below to add blocks.</span>
                 </div>
               ` : `
                 <div class="loop-drop-target" data-loop-id="${a.id}">
-                  ➕ Drop block here to append to loop
+                  Drop block here to append to loop
                 </div>
               `}
               <div class="loop-add-toolbar">
-                <span style="font-size:0.72rem;font-weight:700;color:#f97316;margin-right:2px;">Add Block:</span>
+                <span style="font-size:0.72rem;font-weight:700;color:var(--amber-text);margin-right:2px;">Add Block:</span>
                 <button type="button" class="btn-loop-add-quick" data-act="loop-add" data-loop-id="${a.id}" data-type="moveToPoint">+ Move Point</button>
                 <button type="button" class="btn-loop-add-quick" data-act="loop-add" data-loop-id="${a.id}" data-type="turnToHeading">+ Turn Heading</button>
                 <button type="button" class="btn-loop-add-quick" data-act="loop-add" data-loop-id="${a.id}" data-type="wait">+ Wait</button>
@@ -5395,7 +5239,7 @@
           <div class="move-comment-row">
             <label class="move-comment-label">
               <span class="move-comment-header">
-                <span class="move-comment-tag">💬 Loop Comment (C++ code)</span>
+                <span class="move-comment-tag">Loop Comment (C++ code)</span>
                 <span class="move-comment-preview">${a.label ? `// ${escapeHtml(cleanCommentText(a.label))}` : "e.g. // wait until limit switch triggered"}</span>
               </span>
               <input type="text" data-f="label" class="move-comment-input" value="${escapeHtml(a.label || '')}" placeholder="e.g. sensor wait loop"/>
@@ -5421,7 +5265,7 @@
                 <span class="calc-sub-hint">inches (${escapeHtml(distFnLabel)})</span>
               </label>
               <div class="wait-chips-row">
-                <span style="font-size:0.68rem;color:#64748b;">Presets:</span>
+                <span style="font-size:0.75rem;color:var(--muted);">Presets:</span>
                 <button type="button" class="wait-chip ${distVal === 6 ? 'active' : ''}" data-act="set-wait-dist" data-dist="6">6"</button>
                 <button type="button" class="wait-chip ${distVal === 12 ? 'active' : ''}" data-act="set-wait-dist" data-dist="12">12" (Default)</button>
                 <button type="button" class="wait-chip ${distVal === 18 ? 'active' : ''}" data-act="set-wait-dist" data-dist="18">18"</button>
@@ -5429,14 +5273,14 @@
                 <button type="button" class="wait-chip ${distVal === 36 ? 'active' : ''}" data-act="set-wait-dist" data-dist="36">36"</button>
               </div>
               <div class="wait-hint-box">
-                💡 <strong>${escapeHtml(distFnLabel)}</strong> triggers concurrent subsystem actions when the robot has travelled ${distVal}" into its movement.
+                <strong>${escapeHtml(distFnLabel)}</strong> triggers concurrent subsystem actions when the robot has travelled ${distVal}" into its movement.
               </div>
             </div>`;
         } else if (mode === "done") {
           paramSection = `
             <div class="wait-param-row">
               <div class="wait-hint-box">
-                ⏳ <strong>${escapeHtml(doneFnLabel)}</strong> blocks execution until the preceding movement has settled within tolerance.
+                <strong>${escapeHtml(doneFnLabel)}</strong> blocks execution until the preceding movement has settled within tolerance.
               </div>
             </div>`;
         } else if (mode === "time") {
@@ -5447,40 +5291,40 @@
                 <span class="calc-sub-hint">ms (${isVexcodeLib ? "wait(ms, msec)" : "pros::delay"})</span>
               </label>
               <div class="wait-chips-row">
-                <span style="font-size:0.68rem;color:#64748b;">Presets:</span>
+                <span style="font-size:0.75rem;color:var(--muted);">Presets:</span>
                 <button type="button" class="wait-chip ${delayVal === 100 ? 'active' : ''}" data-act="set-wait-delay" data-ms="100">100ms</button>
                 <button type="button" class="wait-chip ${delayVal === 250 ? 'active' : ''}" data-act="set-wait-delay" data-ms="250">250ms</button>
                 <button type="button" class="wait-chip ${delayVal === 500 ? 'active' : ''}" data-act="set-wait-delay" data-ms="500">500ms</button>
                 <button type="button" class="wait-chip ${delayVal === 1000 ? 'active' : ''}" data-act="set-wait-delay" data-ms="1000">1.0s</button>
               </div>
               <div class="wait-hint-box">
-                ⏱️ <strong>${escapeHtml(timeFnLabel)}</strong> pauses the current execution thread for ${delayVal} milliseconds.
+                <strong>${escapeHtml(timeFnLabel)}</strong> pauses the current execution thread for ${delayVal} milliseconds.
               </div>
             </div>`;
         }
 
         body = `
           <div class="wait-mode-selector">
-            <button type="button" class="wait-mode-btn ${mode === 'distance' ? 'active' : ''}" data-act="set-wait-mode" data-mode="distance">📏 Distance (${distVal}")</button>
-            <button type="button" class="wait-mode-btn ${mode === 'done' ? 'active' : ''}" data-act="set-wait-mode" data-mode="done">⏳ Wait Until Done</button>
-            <button type="button" class="wait-mode-btn ${mode === 'time' ? 'active' : ''}" data-act="set-wait-mode" data-mode="time">⏱️ ${isVexcodeLib ? "VEX Wait" : "PROS Delay"} (${delayVal}ms)</button>
+            <button type="button" class="wait-mode-btn ${mode === 'distance' ? 'active' : ''}" data-act="set-wait-mode" data-mode="distance">Distance (${distVal}")</button>
+            <button type="button" class="wait-mode-btn ${mode === 'done' ? 'active' : ''}" data-act="set-wait-mode" data-mode="done">Wait Until Done</button>
+            <button type="button" class="wait-mode-btn ${mode === 'time' ? 'active' : ''}" data-act="set-wait-mode" data-mode="time">${isVexcodeLib ? "VEX Wait" : "PROS Delay"} (${delayVal}ms)</button>
           </div>
           ${paramSection}
           <label class="wide" style="margin-top:8px;">Subsystem Action Code / Comment (runs at trigger event)
             <textarea data-f="customCode" rows="2" placeholder="// e.g. // pin collected, // pin deposited, or intake.move(127);">${escapeHtml(a.customCode || '')}</textarea>
           </label>
           <div class="multitask-presets-row">
-            <span style="font-size:0.68rem;color:#facc15;font-weight:700;">Override:</span>
-            <button type="button" class="snippet-chip" data-snip="// pin collected" title="Grab nearest pin and carry on robot">📌 // pin collected</button>
-            <button type="button" class="snippet-chip" data-snip="// pin deposited" title="Drop carried pin into nearest goal">🥅 // pin deposited</button>
-            <button type="button" class="snippet-chip" data-snip="// turn toggle CW" title="Turn nearest wall toggle Clockwise (Red)">🔄 // turn toggle CW</button>
-            <button type="button" class="snippet-chip" data-snip="// turn toggle CCW" title="Turn nearest wall toggle Counter-Clockwise (Blue)">🔁 // turn toggle CCW</button>
-            <button type="button" class="btn-comment-tut-launch" title="Open step-by-step tutorial on how to use autonomous comments" style="background:rgba(56,189,248,0.15);color:#38bdf8;border:1px solid rgba(56,189,248,0.35);font-size:0.68rem;font-weight:700;padding:2px 8px;border-radius:4px;cursor:pointer;">❓ Guide</button>
+            <span style="font-size:0.75rem;color:var(--amber-text);font-weight:700;">Override:</span>
+            <button type="button" class="snippet-chip" data-snip="// pin collected" title="Grab nearest pin and carry on robot">// pin collected</button>
+            <button type="button" class="snippet-chip" data-snip="// pin deposited" title="Drop carried pin into nearest goal">// pin deposited</button>
+            <button type="button" class="snippet-chip" data-snip="// turn toggle CW" title="Turn nearest wall toggle Clockwise (Red)">// turn toggle CW</button>
+            <button type="button" class="snippet-chip" data-snip="// turn toggle CCW" title="Turn nearest wall toggle Counter-Clockwise (Blue)">// turn toggle CCW</button>
+            <button type="button" class="btn-comment-tut-launch" title="Open step-by-step tutorial on how to use autonomous comments" style="background:var(--accent-soft);color:var(--accent-text);border:1px solid var(--accent-line);font-size:0.75rem;font-weight:700;padding:2px 8px;border-radius:var(--radius);cursor:pointer;">Guide</button>
           </div>
           <div class="move-comment-row">
             <label class="move-comment-label">
               <span class="move-comment-header">
-                <span class="move-comment-tag">💬 Event Comment</span>
+                <span class="move-comment-tag">Event Comment</span>
                 <span class="move-comment-preview">${a.label ? `// ${escapeHtml(cleanCommentText(a.label))}` : "e.g. // pin collected or // turn toggle CW"}</span>
               </span>
               <input type="text" data-f="label" class="move-comment-input" value="${escapeHtml(a.label || '')}" placeholder="e.g. // pin collected, // pin deposited, // turn toggle CW"/>
@@ -5501,88 +5345,86 @@
           ${detectedIf ? `
           <div class="custom-if-detected-banner" id="banner-if-detect-${idx}">
             <div class="if-detected-info">
-              <span class="if-detected-icon">✨</span>
               <div class="if-detected-text">
                 <div class="if-detected-title-row">
                   <span class="if-detected-title">Detected C++ If-Else Loop!</span>
                   <span class="if-detected-cond-badge">if (${escapeHtml(detectedIf.condition)})</span>
                 </div>
                 <div class="if-detected-branches">
-                  <span class="if-detected-branch-item">🟢 Then: <strong>${escapeHtml(detectedIf.thenLabel)}</strong></span>
-                  <span class="if-detected-branch-item">🟠 Else: <strong>${escapeHtml(detectedIf.elseLabel)}</strong></span>
+                  <span class="if-detected-branch-item">Then: <strong>${escapeHtml(detectedIf.thenLabel)}</strong></span>
+                  <span class="if-detected-branch-item">Else: <strong>${escapeHtml(detectedIf.elseLabel)}</strong></span>
                 </div>
               </div>
             </div>
             <button type="button" class="btn-convert-to-scratch" data-act="convert-custom-to-if" data-idx="${idx}" title="Convert this custom code block into a visual Scratch If-Else block">
-              ⚡ Convert to Scratch Block
+              Convert to Scratch Block
             </button>
           </div>` : (detectedMotion && detectedMotion.hasMotion ? `
           <div class="custom-if-detected-banner" id="banner-if-detect-${idx}">
             <div class="if-detected-info">
-              <span class="if-detected-icon">🧭</span>
               <div class="if-detected-text">
                 <div class="if-detected-title-row">
-                  <span class="if-detected-title" style="color: #38bdf8;">Inferred Motion Active in Sim!</span>
-                  <span class="if-detected-cond-badge" style="background: rgba(56,189,248,0.18); border-color: #38bdf8; color: #7dd3fc;">${detectedMotion.motionActions.length} motion${detectedMotion.motionActions.length > 1 ? "s" : ""}</span>
+                  <span class="if-detected-title" style="color: var(--accent-text);">Inferred Motion Active in Sim!</span>
+                  <span class="if-detected-cond-badge" style="background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text);">${detectedMotion.motionActions.length} motion${detectedMotion.motionActions.length > 1 ? "s" : ""}</span>
                 </div>
                 <div class="if-detected-branches">
-                  <span class="if-detected-branch-item">📍 Trajectory: <strong>${escapeHtml(detectedMotion.summaryLabel)}</strong></span>
+                  <span class="if-detected-branch-item">Trajectory: <strong>${escapeHtml(detectedMotion.summaryLabel)}</strong></span>
                 </div>
               </div>
             </div>
             <button type="button" class="btn-convert-to-scratch" data-act="convert-custom-to-motion" data-idx="${idx}" title="Expand inferred motion into visual movement block(s)">
-              ⚡ Expand to Block${detectedMotion.motionActions.length > 1 ? "s" : ""}
+              Expand to Block${detectedMotion.motionActions.length > 1 ? "s" : ""}
             </button>
           </div>` : "")}
           <label class="wide">Custom C++ / Comment (injected as-is)
             <textarea data-f="customCode" rows="3" placeholder="// e.g. // pin collected, // turn toggle CW, or intake.move(127);">${escapeHtml(a.customCode)}</textarea>
           </label>
           <div class="multitask-presets-row">
-            <span style="font-size:0.68rem;color:#facc15;font-weight:700;">Override:</span>
-            <button type="button" class="snippet-chip" data-snip="// pin collected" title="Grab nearest pin and carry on robot">📌 // pin collected</button>
-            <button type="button" class="snippet-chip" data-snip="// pin deposited" title="Drop carried pin into nearest goal">🥅 // pin deposited</button>
-            <button type="button" class="snippet-chip" data-snip="// turn toggle CW" title="Turn nearest wall toggle Clockwise (Red)">🔄 // turn toggle CW</button>
-            <button type="button" class="snippet-chip" data-snip="// turn toggle CCW" title="Turn nearest wall toggle Counter-Clockwise (Blue)">🔁 // turn toggle CCW</button>
-            <button type="button" class="btn-comment-tut-launch" title="Open step-by-step tutorial on how to use autonomous comments" style="background:rgba(56,189,248,0.15);color:#38bdf8;border:1px solid rgba(56,189,248,0.35);font-size:0.68rem;font-weight:700;padding:2px 8px;border-radius:4px;cursor:pointer;">❓ Guide</button>
+            <span style="font-size:0.75rem;color:var(--amber-text);font-weight:700;">Override:</span>
+            <button type="button" class="snippet-chip" data-snip="// pin collected" title="Grab nearest pin and carry on robot">// pin collected</button>
+            <button type="button" class="snippet-chip" data-snip="// pin deposited" title="Drop carried pin into nearest goal">// pin deposited</button>
+            <button type="button" class="snippet-chip" data-snip="// turn toggle CW" title="Turn nearest wall toggle Clockwise (Red)">// turn toggle CW</button>
+            <button type="button" class="snippet-chip" data-snip="// turn toggle CCW" title="Turn nearest wall toggle Counter-Clockwise (Blue)">// turn toggle CCW</button>
+            <button type="button" class="btn-comment-tut-launch" title="Open step-by-step tutorial on how to use autonomous comments" style="background:var(--accent-soft);color:var(--accent-text);border:1px solid var(--accent-line);font-size:0.75rem;font-weight:700;padding:2px 8px;border-radius:var(--radius);cursor:pointer;">Guide</button>
           </div>
           <div class="multitask-presets-row" style="margin-top:4px;">
-            <span style="font-size:0.68rem;color:#94a3b8;">C++:</span>
+            <span style="font-size:0.75rem;color:var(--muted);">C++:</span>
             ${(() => {
               const lib = getActiveLibrary();
               if (lib === "ez_template") {
-                return `<button type="button" class="snippet-chip" data-snip="intake.move(127);">⚡ Intake On</button>
-                        <button type="button" class="snippet-chip" data-snip="intake.move(0);">🛑 Intake Off</button>
-                        <button type="button" class="snippet-chip" data-snip="clamp.set(true);">🦾 Clamp</button>
-                        <button type="button" class="snippet-chip" data-snip="if (isRed) {\n  chassis.pid_odom_set({{24_in, 24_in}, ez::fwd, 110});\n  chassis.pid_wait();\n} else {\n  chassis.pid_odom_set({{-24_in, -24_in}, ez::rev, 110});\n  chassis.pid_wait();\n}">🔀 If-Else</button>
-                        <button type="button" class="snippet-chip" data-snip="chassis.pid_wait_until(12_in);">⏱️ Wait 12"</button>
-                        <button type="button" class="snippet-chip" data-snip="chassis.pid_wait();">⏳ PID Wait</button>`;
+                return `<button type="button" class="snippet-chip" data-snip="intake.move(127);">Intake On</button>
+                        <button type="button" class="snippet-chip" data-snip="intake.move(0);">Intake Off</button>
+                        <button type="button" class="snippet-chip" data-snip="clamp.set(true);">Clamp</button>
+                        <button type="button" class="snippet-chip" data-snip="if (isRed) {\n  chassis.pid_odom_set({{24_in, 24_in}, ez::fwd, 110});\n  chassis.pid_wait();\n} else {\n  chassis.pid_odom_set({{-24_in, -24_in}, ez::rev, 110});\n  chassis.pid_wait();\n}">If-Else</button>
+                        <button type="button" class="snippet-chip" data-snip="chassis.pid_wait_until(12_in);">Wait 12"</button>
+                        <button type="button" class="snippet-chip" data-snip="chassis.pid_wait();">PID Wait</button>`;
               }
               if (lib === "rw_template") {
-                return `<button type="button" class="snippet-chip" data-snip="intake.spin(fwd, 12, volt);">⚡ Intake On</button>
-                        <button type="button" class="snippet-chip" data-snip="intake.stop();">🛑 Intake Off</button>
-                        <button type="button" class="snippet-chip" data-snip="clamp.set(true);">🦾 Clamp</button>
-                        <button type="button" class="snippet-chip" data-snip="if (isRed) {\n  moveToPoint(24, 24, 1, 2000);\n} else {\n  moveToPoint(-24, -24, -1, 2000);\n}">🔀 If-Else</button>
-                        <button type="button" class="snippet-chip" data-snip="wait(250, msec);">⏱️ Wait 250ms</button>`;
+                return `<button type="button" class="snippet-chip" data-snip="intake.spin(fwd, 12, volt);">Intake On</button>
+                        <button type="button" class="snippet-chip" data-snip="intake.stop();">Intake Off</button>
+                        <button type="button" class="snippet-chip" data-snip="clamp.set(true);">Clamp</button>
+                        <button type="button" class="snippet-chip" data-snip="if (isRed) {\n  moveToPoint(24, 24, 1, 2000);\n} else {\n  moveToPoint(-24, -24, -1, 2000);\n}">If-Else</button>
+                        <button type="button" class="snippet-chip" data-snip="wait(250, msec);">Wait 250ms</button>`;
               }
               if (lib === "jar_template") {
-                return `<button type="button" class="snippet-chip" data-snip="intake.spin(fwd, 12, volt);">⚡ Intake On</button>
-                        <button type="button" class="snippet-chip" data-snip="intake.stop();">🛑 Intake Off</button>
-                        <button type="button" class="snippet-chip" data-snip="clamp.set(true);">🦾 Clamp</button>
-                        <button type="button" class="snippet-chip" data-snip="if (isRed) {\n  chassis.drive_to_point(24, 24);\n} else {\n  chassis.drive_to_point(-24, -24);\n}">🔀 If-Else</button>
-                        <button type="button" class="snippet-chip" data-snip="wait(250, msec);">⏱️ Wait 250ms</button>`;
+                return `<button type="button" class="snippet-chip" data-snip="intake.spin(fwd, 12, volt);">Intake On</button>
+                        <button type="button" class="snippet-chip" data-snip="intake.stop();">Intake Off</button>
+                        <button type="button" class="snippet-chip" data-snip="clamp.set(true);">Clamp</button>
+                        <button type="button" class="snippet-chip" data-snip="if (isRed) {\n  chassis.drive_to_point(24, 24);\n} else {\n  chassis.drive_to_point(-24, -24);\n}">If-Else</button>
+                        <button type="button" class="snippet-chip" data-snip="wait(250, msec);">Wait 250ms</button>`;
               }
-              return `<button type="button" class="snippet-chip" data-snip="intake.move(127);">⚡ Intake On</button>
-                      <button type="button" class="snippet-chip" data-snip="intake.move(0);">🛑 Intake Off</button>
-                      <button type="button" class="snippet-chip" data-snip="clamp.set_value(true);">🦾 Clamp</button>
-                      <button type="button" class="snippet-chip" data-snip="if (isRed) {\n  chassis.moveToPoint(24, 24, 2000);\n} else {\n  chassis.moveToPoint(-24, -24, 2000, {.forwards = false});\n}">🔀 If-Else Loop</button>
-                      <button type="button" class="snippet-chip" data-snip="chassis.waitUntil(12);">⏱️ Wait 12"</button>
-                      <button type="button" class="snippet-chip" data-snip="chassis.waitUntilDone();">⏳ Wait Done</button>`;
+              return `<button type="button" class="snippet-chip" data-snip="intake.move(127);">Intake On</button>
+                      <button type="button" class="snippet-chip" data-snip="intake.move(0);">Intake Off</button>
+                      <button type="button" class="snippet-chip" data-snip="clamp.set_value(true);">Clamp</button>
+                      <button type="button" class="snippet-chip" data-snip="if (isRed) {\n  chassis.moveToPoint(24, 24, 2000);\n} else {\n  chassis.moveToPoint(-24, -24, 2000, {.forwards = false});\n}">If-Else Loop</button>
+                      <button type="button" class="snippet-chip" data-snip="chassis.waitUntil(12);">Wait 12"</button>
+                      <button type="button" class="snippet-chip" data-snip="chassis.waitUntilDone();">Wait Done</button>`;
             })()}
           </div>
           <div class="custom-duration-row">
             <div class="custom-duration-header">
               <span class="custom-duration-label">
-                ⏱️ Estimated Time to Complete
+                Estimated Time to Complete
                 <span class="custom-duration-hint">(0s = Instant / Continuous background, e.g. spinning intake)</span>
               </span>
               <span class="custom-duration-badge ${durVal > 0 ? "has-duration" : "instant"}">
@@ -5596,7 +5438,7 @@
                 <span class="custom-duration-unit">sec</span>
               </label>
               <div class="custom-duration-presets">
-                <button type="button" class="btn-dur-preset ${durVal === 0 ? "active" : ""}" data-act="set-dur" data-dur="0" title="0s means non-blocking / instant (e.g. spinning intake)">⚡ 0s (Spin Intake)</button>
+                <button type="button" class="btn-dur-preset ${durVal === 0 ? "active" : ""}" data-act="set-dur" data-dur="0" title="0s means non-blocking / instant (e.g. spinning intake)">0s (Spin Intake)</button>
                 <button type="button" class="btn-dur-preset ${durVal === 0.2 ? "active" : ""}" data-act="set-dur" data-dur="0.2">0.2s</button>
                 <button type="button" class="btn-dur-preset ${durVal === 0.5 ? "active" : ""}" data-act="set-dur" data-dur="0.5">0.5s</button>
                 <button type="button" class="btn-dur-preset ${durVal === 1.0 ? "active" : ""}" data-act="set-dur" data-dur="1.0">1.0s</button>
@@ -5607,7 +5449,7 @@
           ${mPrecCard ? `
           <div class="multitask-precedence-box">
             <div class="m-prec-header">
-              <span class="m-prec-title">🏆 Multitask Precedence &amp; Timing</span>
+              <span class="m-prec-title">Multitask Precedence &amp; Timing</span>
               <span class="m-prec-tag ${mPrecCard.precedenceStep === "A" ? "tag-self" : "tag-other"}">
                 ${mPrecCard.precedenceStep === "A" ? "THIS ACTION TAKES PRECEDENCE" : (mPrecCard.precedenceStep === "B" ? "NEXT ACTION TAKES PRECEDENCE" : "EQUAL PRECEDENCE")}
               </span>
@@ -5631,7 +5473,6 @@
             <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
               <label class="multitask-toggle-label">
                 <input type="checkbox" data-f="async" ${a.async ? "checked" : ""}/>
-                <span class="multitask-indicator">⚡</span>
                 <span class="multitask-text-col">
                   <span class="multitask-title">Multitask / Async (Non-blocking)</span>
                   <span class="multitask-sub">Runs concurrently in the background</span>
@@ -5639,7 +5480,7 @@
                 <span class="multitask-pill ${a.async ? "active" : ""}">${a.async ? "PARALLEL" : "BLOCKING"}</span>
               </label>
               <button type="button" class="btn-flowchart-toggle ${(a.async || a.showFlowchart) ? "active" : ""}" data-act="toggle-flowchart" data-idx="${idx}" title="Toggle flowchart diagram">
-                📊 Flowchart
+                Flowchart
               </button>
             </div>
             ${(a.async || a.showFlowchart) ? renderFlowchartHtml(a, idx) : ""}
@@ -5647,7 +5488,7 @@
           <div class="move-comment-row">
             <label class="move-comment-label">
               <span class="move-comment-header">
-                <span class="move-comment-tag">💬 Task Comment</span>
+                <span class="move-comment-tag">Task Comment</span>
                 <span class="move-comment-preview">${a.label ? `// ${escapeHtml(cleanCommentText(a.label))}` : "e.g. // spin intake"}</span>
               </span>
               <input type="text" data-f="label" class="move-comment-input" value="${escapeHtml(a.label || '')}" placeholder="e.g. spin intake motor or deploy clamp"/>
@@ -5692,35 +5533,35 @@
           const curLead2 = a.lead2 != null ? Number(a.lead2) : lead2;
 
           let rClass = "status-smooth";
-          let rBadge = "🟢 Smooth & Fast";
+          let rBadge = "Smooth & Fast";
           if (metrics.minRadius < 15) {
             rClass = "status-sharp";
-            rBadge = "🛑 Sharp Turn (<15\")";
+            rBadge = "Sharp Turn (<15\")";
           } else if (metrics.minRadius < 25) {
             rClass = "status-moderate";
-            rBadge = "🟡 Moderate (15\"-25\")";
+            rBadge = "Moderate (15\"-25\")";
           }
 
           bezierBox = `
             <div class="bezier-curvature-hud">
-              <span class="bezier-stat-pill">📏 Arc: <strong>${metrics.arcLength.toFixed(1)}"</strong></span>
-              <span class="bezier-stat-pill ${rClass}">🌀 R_min: <strong>${metrics.minRadius < 200 ? metrics.minRadius.toFixed(1) + '"' : 'Straight'}</strong> (${rBadge})</span>
-              <span class="bezier-stat-pill">⚡ κ_max: <strong>${metrics.maxCurvature.toFixed(3)}</strong></span>
+              <span class="bezier-stat-pill">Arc: <strong>${metrics.arcLength.toFixed(1)}"</strong></span>
+              <span class="bezier-stat-pill ${rClass}">R_min: <strong>${metrics.minRadius < 200 ? metrics.minRadius.toFixed(1) + '"' : 'Straight'}</strong> (${rBadge})</span>
+              <span class="bezier-stat-pill">κ_max: <strong>${metrics.maxCurvature.toFixed(3)}</strong></span>
             </div>
             <div class="bezier-handle-box">
               <div class="bezier-handle-header">
-                <span>🌊 Easy Arc Curvature &amp; Trajectory</span>
-                <span style="font-size:0.7rem;color:#94a3b8;">${isTangentLocked ? '🔒 Tangent Locked (Smooth)' : '🔓 Free Handles'}</span>
+                <span>Easy Arc Curvature &amp; Trajectory</span>
+                <span style="font-size:0.75rem;color:var(--muted);">${isTangentLocked ? 'Tangent Locked (Smooth)' : 'Free Handles'}</span>
               </div>
 
               <!-- Quick One-Click Presets -->
               <div class="bezier-preset-bar">
                 <button type="button" class="bezier-preset-btn" data-act-bz="bend-left" data-id="${a.id}" title="Bend path left">↶ Bend Left</button>
-                <button type="button" class="bezier-preset-btn" data-act-bz="straight" data-id="${a.id}" title="Reset to straight line">📏 Straight</button>
+                <button type="button" class="bezier-preset-btn" data-act-bz="straight" data-id="${a.id}" title="Reset to straight line">Straight</button>
                 <button type="button" class="bezier-preset-btn" data-act-bz="bend-right" data-id="${a.id}" title="Bend path right">↷ Bend Right</button>
-                <button type="button" class="bezier-preset-btn" data-act-bz="flip" data-id="${a.id}" title="Flip curve direction">🔄 Flip Arc</button>
-                <button type="button" class="bezier-preset-btn" data-act-bz="scurve" data-id="${a.id}" title="Create S-curve chicane">〰️ S-Curve</button>
-                <button type="button" class="bezier-preset-btn" data-act-bz="auto" data-id="${a.id}" title="Auto-tune tangents for optimal speed">📐 Auto Tangents</button>
+                <button type="button" class="bezier-preset-btn" data-act-bz="flip" data-id="${a.id}" title="Flip curve direction">Flip Arc</button>
+                <button type="button" class="bezier-preset-btn" data-act-bz="scurve" data-id="${a.id}" title="Create S-curve chicane">〰 S-Curve</button>
+                <button type="button" class="bezier-preset-btn" data-act-bz="auto" data-id="${a.id}" title="Auto-tune tangents for optimal speed">Auto Tangents</button>
               </div>
 
               <!-- Smooth Bulge / Curvature Slider -->
@@ -5734,25 +5575,25 @@
 
               <!-- Tangent Mode & Leads -->
               <div class="bezier-tangent-toggle-bar">
-                <span style="font-size:0.72rem;font-weight:600;color:#94a3b8;">Tangents:</span>
+                <span style="font-size:0.72rem;font-weight:600;color:var(--muted);">Tangents:</span>
                 <button type="button" class="bezier-tangent-btn ${isTangentLocked ? 'active' : ''}" data-act-bz="lock-tangents" data-id="${a.id}" title="Keep trajectory aligned with robot headings to prevent jerks">
-                  🔒 Tangent Locked (Smooth)
+                  Tangent Locked (Smooth)
                 </button>
                 <button type="button" class="bezier-tangent-btn ${!isTangentLocked ? 'active' : ''}" data-act-bz="free-tangents" data-id="${a.id}" title="Unlock independent 2D control point coordinates">
-                  🔓 Free 2D Handles
+                  Free 2D Handles
                 </button>
               </div>
 
               <div class="bezier-lead-grid">
                 <div class="bezier-lead-box">
-                  <div class="bezier-lead-head" style="color:#06b6d4;">
+                  <div class="bezier-lead-head" style="color:var(--accent-text);">
                     <span>Departure Lead (L1)</span>
                     <strong data-readout="lead1">${curLead1}"</strong>
                   </div>
                   <input type="range" data-f="lead1" min="4" max="60" step="1" value="${curLead1}" title="How far robot follows start heading before curving"/>
                 </div>
                 <div class="bezier-lead-box">
-                  <div class="bezier-lead-head" style="color:#f59e0b;">
+                  <div class="bezier-lead-head" style="color:var(--amber-text);">
                     <span>Arrival Lead (L2)</span>
                     <strong data-readout="lead2">${curLead2}"</strong>
                   </div>
@@ -5762,14 +5603,14 @@
 
               <!-- Collapsible Raw Coordinates for Power Users -->
               <details class="bezier-advanced-details">
-                <summary>⚙️ Advanced: Raw Control Points (CP1, CP2)</summary>
+                <summary>Advanced: Raw Control Points (CP1, CP2)</summary>
                 <div class="row" style="margin-top:6px;margin-bottom:6px;">
-                  <label style="color:#06b6d4;">CP1 X <input type="number" data-f="cp1X" step="0.5" value="${a.cp1X != null ? a.cp1X : Math.round(cp1.x * 10) / 10}"/></label>
-                  <label style="color:#06b6d4;">CP1 Y <input type="number" data-f="cp1Y" step="0.5" value="${a.cp1Y != null ? a.cp1Y : Math.round(cp1.y * 10) / 10}"/></label>
+                  <label style="color:var(--accent-text);">CP1 X <input type="number" data-f="cp1X" step="0.5" value="${a.cp1X != null ? a.cp1X : Math.round(cp1.x * 10) / 10}"/></label>
+                  <label style="color:var(--accent-text);">CP1 Y <input type="number" data-f="cp1Y" step="0.5" value="${a.cp1Y != null ? a.cp1Y : Math.round(cp1.y * 10) / 10}"/></label>
                 </div>
                 <div class="row">
-                  <label style="color:#f59e0b;">CP2 X <input type="number" data-f="cp2X" step="0.5" value="${a.cp2X != null ? a.cp2X : Math.round(cp2.x * 10) / 10}"/></label>
-                  <label style="color:#f59e0b;">CP2 Y <input type="number" data-f="cp2Y" step="0.5" value="${a.cp2Y != null ? a.cp2Y : Math.round(cp2.y * 10) / 10}"/></label>
+                  <label style="color:var(--amber-text);">CP2 X <input type="number" data-f="cp2X" step="0.5" value="${a.cp2X != null ? a.cp2X : Math.round(cp2.x * 10) / 10}"/></label>
+                  <label style="color:var(--amber-text);">CP2 Y <input type="number" data-f="cp2Y" step="0.5" value="${a.cp2Y != null ? a.cp2Y : Math.round(cp2.y * 10) / 10}"/></label>
                 </div>
               </details>
             </div>`;
@@ -5814,7 +5655,7 @@
           ${mPrecCard ? `
           <div class="multitask-precedence-box">
             <div class="m-prec-header">
-              <span class="m-prec-title">🏆 Multitask Precedence &amp; Timing</span>
+              <span class="m-prec-title">Multitask Precedence &amp; Timing</span>
               <span class="m-prec-tag ${mPrecCard.precedenceStep === "A" ? "tag-self" : "tag-other"}">
                 ${mPrecCard.precedenceStep === "A" ? "CHASSIS MOTION TAKES PRECEDENCE" : (mPrecCard.precedenceStep === "B" ? "CONCURRENT TASK TAKES PRECEDENCE" : "EQUAL PRECEDENCE")}
               </span>
@@ -5838,7 +5679,6 @@
             <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
               <label class="multitask-toggle-label">
                 <input type="checkbox" data-f="async" ${a.async ? "checked" : ""}/>
-                <span class="multitask-indicator">⚡</span>
                 <span class="multitask-text-col">
                   <span class="multitask-title">Multitask (Async / Non-blocking)</span>
                   <span class="multitask-sub">Runs next action concurrently while this chassis motion executes</span>
@@ -5846,7 +5686,7 @@
                 <span class="multitask-pill ${a.async ? "active" : ""}">${a.async ? "PARALLEL" : "SEQUENTIAL"}</span>
               </label>
               <button type="button" class="btn-flowchart-toggle ${(a.async || a.showFlowchart) ? "active" : ""}" data-act="toggle-flowchart" data-idx="${idx}" title="Toggle flowchart diagram">
-                📊 Flowchart
+                Flowchart
               </button>
             </div>
             ${(a.async || a.showFlowchart) ? renderFlowchartHtml(a, idx) : ""}
@@ -5862,7 +5702,7 @@
           <div class="move-comment-row">
             <label class="move-comment-label">
               <span class="move-comment-header">
-                <span class="move-comment-tag">💬 Move Comment (C++ code)</span>
+                <span class="move-comment-tag">Move Comment (C++ code)</span>
                 <span class="move-comment-preview">${a.label ? `// ${escapeHtml(cleanCommentText(a.label))}` : "e.g. // rush goal"}</span>
               </span>
               <input type="text" data-f="label" class="move-comment-input" value="${escapeHtml(a.label || '')}" placeholder="e.g. rush goal, clamp mogo, or intake preload"/>
@@ -5895,11 +5735,11 @@
 
       const cleanLbl = cleanCommentText(a.label);
       const actCol = getActionCollision(a.id);
-      const colBadgeHtml = actCol ? `<span class="badge collision-badge" title="Collision detected: ${escapeHtml(actCol.obstacle.name)}">💥 Collision</span>` : "";
+      const colBadgeHtml = actCol ? `<span class="badge collision-badge" title="Collision detected: ${escapeHtml(actCol.obstacle.name)}">Collision</span>` : "";
 
       const activeSharpTurns = analyzeSharpAngleTransitions();
       const sharpItem = activeSharpTurns.find((st) => st.actionId === a.id);
-      const sharpBadgeHtml = sharpItem ? `<span class="badge sharp-turn-badge" title="Sharp angle transition (${sharpItem.angleDelta}°): LemLib chassis brakes to 0 in/s">⚡ ${sharpItem.angleDelta}° Sharp</span>` : "";
+      const sharpBadgeHtml = sharpItem ? `<span class="badge sharp-turn-badge" title="Sharp angle transition (${sharpItem.angleDelta}°): LemLib chassis brakes to 0 in/s">${sharpItem.angleDelta}° Sharp</span>` : "";
 
       card.innerHTML = `
         <div class="card-title" style="cursor: pointer; user-select: none;">
@@ -5908,7 +5748,7 @@
           ${summaryText ? `<span class="collapsed-summary-badge">${escapeHtml(summaryText)}</span>` : ""}
           ${colBadgeHtml}
           ${sharpBadgeHtml}
-          ${a.async ? '<span class="badge multitask-badge" title="Multitasking: Runs concurrently">⚡ Async</span>' : ""}
+          ${a.async ? '<span class="badge multitask-badge" title="Multitasking: Runs concurrently">Async</span>' : ""}
           ${a.forwards === false && a.type !== "custom" && a.type !== "ifElse" ? '<span class="badge reverse">REV</span>' : ""}
           <span class="hint-inline ${cleanLbl ? "has-comment" : ""}">${cleanLbl ? `// ${escapeHtml(cleanLbl)}` : ""}</span>
           <div style="margin-left:auto;display:flex;align-items:center;gap:4px">
@@ -5921,7 +5761,6 @@
         <div class="card-body">
           ${actCol ? `
             <div class="action-card-collision-alert">
-              <span class="col-icon">💥</span>
               <div>
                 <div class="col-title">Collision Alert: ${escapeHtml(actCol.obstacle.name)}</div>
                 <div class="col-desc">Chassis collides at (X: ${actCol.point.x.toFixed(1)}", Y: ${actCol.point.y.toFixed(1)}", θ: ${Math.round(actCol.point.theta)}°) at ~${actCol.point.t.toFixed(2)}s. Penetration depth: ~${actCol.penetration.toFixed(1)}".</div>
@@ -5931,20 +5770,19 @@
           ${sharpItem ? `
             <div class="action-card-sharp-turn-alert">
               <div style="display:flex;align-items:center;gap:8px;">
-                <span style="font-size:1.1rem;color:#f59e0b;">⚡</span>
                 <div>
-                  <strong style="color:#fef08a;font-size:0.8rem;">Velocity Drop Warning: ${sharpItem.angleDelta}° Sharp Transition</strong>
-                  <p style="margin:2px 0 6px 0;font-size:0.75rem;color:#cbd5e1;">
+                  <strong style="color:var(--amber-text);font-size:0.8rem;">Velocity Drop Warning: ${sharpItem.angleDelta}° Sharp Transition</strong>
+                  <p style="margin:2px 0 6px 0;font-size:0.75rem;color:var(--text);">
                     Path changes heading from ${sharpItem.inHeading}° to ${sharpItem.outHeading}°. LemLib chassis brakes to 0 in/s at Waypoint #${sharpItem.cornerWaypointNum}.
                   </p>
                 </div>
               </div>
               <div style="display:flex;gap:6px;margin-top:4px;">
                 <button type="button" class="btn-xs-fix-bezier" data-act-fix="bezier" data-id="${a.id}">
-                  ✨ Convert to Bezier Spline Arc
+                  Convert to Bezier Spline Arc
                 </button>
                 <button type="button" class="btn-xs-fix-exit" data-act-fix="earlyExit" data-id="${a.id}">
-                  🏃 Set 6" Early Exit Range
+                  Set 6" Early Exit Range
                 </button>
               </div>
             </div>
@@ -6134,20 +5972,19 @@
                 }
                 bannerEl.innerHTML = `
                   <div class="if-detected-info">
-                    <span class="if-detected-icon">✨</span>
                     <div class="if-detected-text">
                       <div class="if-detected-title-row">
                         <span class="if-detected-title">Detected C++ If-Else Loop!</span>
                         <span class="if-detected-cond-badge">if (${escapeHtml(detectedIf.condition)})</span>
                       </div>
                       <div class="if-detected-branches">
-                        <span class="if-detected-branch-item">🟢 Then: <strong>${escapeHtml(detectedIf.thenLabel)}</strong></span>
-                        <span class="if-detected-branch-item">🟠 Else: <strong>${escapeHtml(detectedIf.elseLabel)}</strong></span>
+                        <span class="if-detected-branch-item">Then: <strong>${escapeHtml(detectedIf.thenLabel)}</strong></span>
+                        <span class="if-detected-branch-item">Else: <strong>${escapeHtml(detectedIf.elseLabel)}</strong></span>
                       </div>
                     </div>
                   </div>
                   <button type="button" class="btn-convert-to-scratch" data-act="convert-custom-to-if" data-idx="${idx}" title="Convert this custom code block into a visual Scratch If-Else block">
-                    ⚡ Convert to Scratch Block
+                    Convert to Scratch Block
                   </button>
                 `;
                 const btnConv = bannerEl.querySelector('[data-act="convert-custom-to-if"]');
@@ -6167,7 +6004,7 @@
                     renderFlow();
                     draw();
                     generateCode();
-                    showToast("✨ Converted custom C++ code to Scratch If-Else block!");
+                    showToast("Converted custom C++ code to Scratch If-Else block!");
                   };
                 }
               } else if (detectedLoop) {
@@ -6180,19 +6017,18 @@
                 const modeLbl = detectedLoop.loopMode === "for" ? `for ${detectedLoop.times} times` : (detectedLoop.loopMode === "forever" ? "forever" : `until ${detectedLoop.condition}`);
                 bannerEl.innerHTML = `
                   <div class="if-detected-info">
-                    <span class="if-detected-icon">✨</span>
                     <div class="if-detected-text">
                       <div class="if-detected-title-row">
-                        <span class="if-detected-title" style="color: #fb923c;">Detected C++ Loop!</span>
-                        <span class="if-detected-cond-badge" style="background: rgba(249,115,22,0.25); border-color: #FF7B00; color: #f97316;">${escapeHtml(modeLbl)}</span>
+                        <span class="if-detected-title" style="color: var(--amber-text);">Detected C++ Loop!</span>
+                        <span class="if-detected-cond-badge" style="background: var(--amber-soft); border-color: var(--amber); color: var(--amber-text);">${escapeHtml(modeLbl)}</span>
                       </div>
                       <div class="if-detected-branches">
-                        <span class="if-detected-branch-item">🔄 Repeat: <strong>${escapeHtml(detectedLoop.loopLabel)}</strong></span>
+                        <span class="if-detected-branch-item">Repeat: <strong>${escapeHtml(detectedLoop.loopLabel)}</strong></span>
                       </div>
                     </div>
                   </div>
-                  <button type="button" class="btn-convert-to-scratch" style="background: linear-gradient(135deg, #FF7B00 0%, #ea580c 100%); box-shadow: 0 2px 8px rgba(234, 88, 12, 0.35);" data-act="convert-custom-to-loop" data-idx="${idx}" title="Convert this custom code block into a visual Scratch Loop block">
-                    ⚡ Convert to Loop Block
+                  <button type="button" class="btn-convert-to-scratch" style="background: var(--amber); box-shadow: none;" data-act="convert-custom-to-loop" data-idx="${idx}" title="Convert this custom code block into a visual Scratch Loop block">
+                    Convert to Loop Block
                   </button>
                 `;
                 const btnConv = bannerEl.querySelector('[data-act="convert-custom-to-loop"]');
@@ -6210,7 +6046,7 @@
                     renderFlow();
                     draw();
                     generateCode();
-                    showToast("✨ Converted custom C++ code to Scratch Loop block!");
+                    showToast("Converted custom C++ code to Scratch Loop block!");
                   };
                 }
               } else {
@@ -6229,19 +6065,18 @@
                   }
                   bannerEl.innerHTML = `
                     <div class="if-detected-info">
-                      <span class="if-detected-icon">🧭</span>
                       <div class="if-detected-text">
                         <div class="if-detected-title-row">
-                          <span class="if-detected-title" style="color: #38bdf8;">Inferred Motion Active in Sim!</span>
-                          <span class="if-detected-cond-badge" style="background: rgba(56,189,248,0.18); border-color: #38bdf8; color: #7dd3fc;">${detectedMotion.motionActions.length} motion${detectedMotion.motionActions.length > 1 ? "s" : ""}</span>
+                          <span class="if-detected-title" style="color: var(--accent-text);">Inferred Motion Active in Sim!</span>
+                          <span class="if-detected-cond-badge" style="background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text);">${detectedMotion.motionActions.length} motion${detectedMotion.motionActions.length > 1 ? "s" : ""}</span>
                         </div>
                         <div class="if-detected-branches">
-                          <span class="if-detected-branch-item">📍 Trajectory: <strong>${escapeHtml(detectedMotion.summaryLabel)}</strong></span>
+                          <span class="if-detected-branch-item">Trajectory: <strong>${escapeHtml(detectedMotion.summaryLabel)}</strong></span>
                         </div>
                       </div>
                     </div>
                     <button type="button" class="btn-convert-to-scratch" data-act="convert-custom-to-motion" data-idx="${idx}" title="Expand inferred motion into visual movement block(s)">
-                      ⚡ Expand to Block${detectedMotion.motionActions.length > 1 ? "s" : ""}
+                      Expand to Block${detectedMotion.motionActions.length > 1 ? "s" : ""}
                     </button>
                   `;
                   const btnConv = bannerEl.querySelector('[data-act="convert-custom-to-motion"]');
@@ -6258,7 +6093,7 @@
                       renderFlow();
                       draw();
                       generateCode();
-                      showToast(`✨ Expanded custom function into ${newBlocks.length} visual block(s)!`);
+                      showToast(`Expanded custom function into ${newBlocks.length} visual block(s)!`);
                     };
                   }
                 } else if (bannerEl) {
@@ -6295,7 +6130,7 @@
               renderFlow();
               draw();
               generateCode();
-              showToast("✨ Converted custom C++ code to Scratch If-Else block!");
+              showToast("Converted custom C++ code to Scratch If-Else block!");
             }
             return;
           }
@@ -6315,7 +6150,7 @@
               renderFlow();
               draw();
               generateCode();
-              showToast("✨ Converted custom C++ code to Scratch Loop block!");
+              showToast("Converted custom C++ code to Scratch Loop block!");
             }
             return;
           }
@@ -6337,7 +6172,7 @@
               renderFlow();
               draw();
               generateCode();
-              showToast(`✨ Expanded custom function into ${newBlocks.length} visual block(s)!`);
+              showToast(`Expanded custom function into ${newBlocks.length} visual block(s)!`);
             }
             return;
           }
@@ -6357,7 +6192,7 @@
             renderFlow();
             draw();
             updateTimeDisplay();
-            showToast(`🔀 Simulating ${a.activeSimBranch === 'else' ? 'Else (False)' : 'Then (True)'} branch on 2D field`);
+            showToast(`Simulating ${a.activeSimBranch === 'else' ? 'Else (False)' : 'Then (True)'} branch on 2D field`);
             return;
           }
           if (act === "goto-cond-mgr") {
@@ -6381,7 +6216,7 @@
             draw();
             updateTimeDisplay();
             generateCode();
-            showToast(`🔀 Set condition to '${a.condition}' (${evalRes ? 'Then' : 'Else'} branch active)`);
+            showToast(`Set condition to '${a.condition}' (${evalRes ? 'Then' : 'Else'} branch active)`);
             return;
           }
           if (act === "set-then-preset") {
@@ -6484,7 +6319,7 @@
             markDirty();
             renderFlow();
             generateCode();
-            showToast(`📏 Set wait trigger distance to ${a.distance}"`);
+            showToast(`Set wait trigger distance to ${a.distance}"`);
             return;
           }
           if (act === "set-wait-delay") {
@@ -6492,7 +6327,7 @@
             markDirty();
             renderFlow();
             generateCode();
-            showToast(`⏱️ Set delay duration to ${a.delayMs}ms`);
+            showToast(`Set delay duration to ${a.delayMs}ms`);
             return;
           }
           if (act === "set-dur") {
@@ -6503,9 +6338,9 @@
             generateCode();
             updateTimeDisplay();
             if (a.customDuration === 0) {
-              showToast(`⏱️ Set custom code duration to 0s (Non-blocking / e.g. spinning intake)`);
+              showToast(`Set custom code duration to 0s (Non-blocking / e.g. spinning intake)`);
             } else {
-              showToast(`⏱️ Set custom code duration to ${a.customDuration}s`);
+              showToast(`Set custom code duration to ${a.customDuration}s`);
             }
             return;
           }
@@ -6525,7 +6360,7 @@
             if (sessionStorage.getItem("disableDeleteWarning") === "true") {
               actions.splice(i, 1);
               if (selectedId === a.id) selectedId = null;
-              showToast(`🗑️ Block deleted.`);
+              showToast(`Block deleted.`);
             } else {
               openDeleteBlockModal(a.id);
               return;
@@ -6583,7 +6418,7 @@
             draw();
             updateTimeDisplay();
             generateCode();
-            showToast(`🔀 Set condition to '${val}' (${evalRes ? 'Then' : 'Else'} branch active)`);
+            showToast(`Set condition to '${val}' (${evalRes ? 'Then' : 'Else'} branch active)`);
           }
         });
       });
@@ -6747,7 +6582,7 @@
               if (sessionStorage.getItem("disableDeleteWarning") === "true") {
                 list.splice(childIdx, 1);
                 if (selectedId === child.id) selectedId = null;
-                showToast(`🗑️ Block deleted from ${branch === 'else' ? 'Else' : 'Then'} branch.`);
+                showToast(`Block deleted from ${branch === 'else' ? 'Else' : 'Then'} branch.`);
               } else {
                 openDeleteBlockModal(child.id);
                 return;
@@ -6877,7 +6712,7 @@
               if (sessionStorage.getItem("disableDeleteWarning") === "true") {
                 a.children.splice(childIdx, 1);
                 if (selectedId === child.id) selectedId = null;
-                showToast(`🗑️ Block deleted from loop.`);
+                showToast(`Block deleted from loop.`);
               } else {
                 openDeleteBlockModal(child.id);
                 return;
@@ -6993,7 +6828,6 @@
       const emptyZone = document.createElement("div");
       emptyZone.className = "action-flow-empty-dropzone";
       emptyZone.innerHTML = `
-        <div class="empty-dropzone-icon">📥</div>
         <div class="empty-dropzone-title">Routine is empty</div>
         <div class="empty-dropzone-subtitle">Drag blocks from the Palette above, or click any block to start building your routine</div>
       `;
@@ -7560,7 +7394,7 @@
 
     const asyncCount = actions.filter((a) => a.async).length;
     const asyncTag = asyncCount > 0 ? ` · ${asyncCount} Multitask` : "";
-    
+
     // Determine active robot pose for telemetry
     let activeRobotPose = pose;
     if (simRunning && simPath.length && simPath[simIdx]) {
@@ -7683,7 +7517,7 @@
           setDomClass(hudColChip, "sim-hud-chip chip-collision collision-alert");
           setDomText(hudColChip, `${rep.totalCollisions} Hit${rep.totalCollisions > 1 ? "s" : ""}`);
           if (hudColStatus) {
-            hudColStatus.textContent = `${rep.totalCollisions} Hits`;
+            hudColStatus.textContent = `${rep.totalCollisions} hit${rep.totalCollisions === 1 ? "" : "s"}`;
             hudColStatus.className = "hud-collision-badge hit";
           }
         }
@@ -7762,7 +7596,7 @@
       pathAnimFrameId = null;
     }
     if (!actions.length) {
-      showToast("⚠️ Add at least one movement action to simulate.");
+      showToast("Add at least one movement action to simulate.");
       return;
     }
     if (simRunning) {
@@ -7789,7 +7623,7 @@
     function frame(now) {
       if (!simRunning) return;
       const elapsed = ((now - startTime) / 1000) * simSpeed;
-      
+
       // High-performance binary search to find the correct index in O(log N)
       let low = 0;
       let high = simPath.length - 1;
@@ -7823,7 +7657,7 @@
           draw();
           drawPidTuningGraph(curElapsed);
           const hitNames = liveCol.obstacles.map((o) => o.name).join(", ");
-          showToast(`💥 Collision detected: ${hitNames}! Simulation auto-paused.`);
+          showToast(`Collision detected: ${hitNames}! Simulation auto-paused.`);
           return;
         }
       }
@@ -8016,13 +7850,13 @@
 
     if (timeValEl) timeValEl.textContent = `${elapsedTime.toFixed(2)}s / ${totalT.toFixed(1)}s`;
     if (targetValEl) {
-      targetValEl.textContent = tuningGraphType === "linear" 
-        ? `${targetVal.toFixed(1)} in/s` 
+      targetValEl.textContent = tuningGraphType === "linear"
+        ? `${targetVal.toFixed(1)} in/s`
         : `${targetVal.toFixed(1)} °/s`;
     }
     if (actualValEl) {
-      actualValEl.textContent = tuningGraphType === "linear" 
-        ? `${actualVal.toFixed(1)} in/s` 
+      actualValEl.textContent = tuningGraphType === "linear"
+        ? `${actualVal.toFixed(1)} in/s`
         : `${actualVal.toFixed(1)} °/s`;
     }
 
@@ -8277,7 +8111,7 @@
         ctx.textAlign = "center";
         const midX = (x1 + x2) / 2;
         if (bw > 20) {
-          ctx.fillText(`⚠️ Lag`, midX, padTop + 2);
+          ctx.fillText(`Lag`, midX, padTop + 2);
         }
       });
     }
@@ -8367,8 +8201,8 @@
         }
       }
     }
-    const curPt = (cursorT <= totalT && simPath[idx]) 
-      ? simPath[idx] 
+    const curPt = (cursorT <= totalT && simPath[idx])
+      ? simPath[idx]
       : { t: cursorT, vLin: 0, targetVLin: 0, aLin: 0 };
 
     const curTarget = Math.max(0, curPt.targetVLin || 0);
@@ -8402,7 +8236,7 @@
     if (accelEl) accelEl.textContent = `${curAccel >= 0 ? "+" : ""}${curAccel.toFixed(1)} in/s²`;
     if (errorEl) {
       errorEl.textContent = `${curError >= 0 ? "+" : ""}${curError.toFixed(1)} in/s`;
-      errorEl.style.color = Math.abs(curError) > 5.5 ? "#f87171" : "#cbd5e1";
+      errorEl.style.color = Math.abs(curError) > 5.5 ? "var(--red-text)" : "var(--text)";
     }
 
     // Update Bottleneck Diagnostics Box
@@ -8421,7 +8255,7 @@
       badgeEl.className = "bn-diag-badge badge-neutral";
       badgeEl.textContent = "No Actions";
       headlineEl.textContent = "Add actions to run 15s simulation";
-      listEl.innerHTML = `<div style="font-size:0.65rem; color:#64748b; padding:4px 0;">No autonomous actions defined yet.</div>`;
+      listEl.innerHTML = `<div style="font-size:0.75rem; color:var(--muted); padding:4px 0;">No autonomous actions defined yet.</div>`;
       adviceEl.innerHTML = `Add <code>moveToPoint</code> or <code>moveToPose</code> blocks to analyze acceleration.`;
       return;
     }
@@ -8430,10 +8264,10 @@
       badgeEl.className = "bn-diag-badge badge-ok";
       badgeEl.textContent = "Optimal Flow";
       headlineEl.textContent = `No Severe Bottlenecks (${durationSec.toFixed(0)}s Window)`;
-      listEl.innerHTML = `<div class="bn-item" style="border-left-color:#22c55e; background:rgba(34,197,94,0.08); color:#bbf7d0;">
-        ✨ Drivetrain cleanly follows commanded LemLib velocity profile with minimal tracking error.
+      listEl.innerHTML = `<div class="bn-item" style="border-left-color:var(--green); background:var(--green-soft); color:var(--green-text);">
+        Drivetrain cleanly follows commanded LemLib velocity profile with minimal tracking error.
       </div>`;
-      adviceEl.innerHTML = `💡 <strong>Tuning Tip:</strong> Drivetrain acceleration is well within motor limits. You can safely increase <code>maxSpeed</code> on straight lines for faster cycle times.`;
+      adviceEl.innerHTML = `<strong>Tuning Tip:</strong> Drivetrain acceleration is well within motor limits. You can safely increase <code>maxSpeed</code> on straight lines for faster cycle times.`;
     } else {
       badgeEl.className = "bn-diag-badge badge-warn";
       badgeEl.textContent = `${bottlenecks.length} Bottleneck${bottlenecks.length > 1 ? "s" : ""}`;
@@ -8442,9 +8276,8 @@
       let html = "";
       bottlenecks.slice(0, 4).forEach((bn) => {
         const cls = bn.severity === "high" ? "bn-item high" : "bn-item";
-        const icon = bn.type === "accel_lag" ? "⚡" : (bn.type === "top_speed" ? "🏎️" : (bn.type === "wheel_slip" ? "🛞" : "🛑"));
         html += `<div class="${cls}">
-          <strong>${icon} [${bn.startT.toFixed(1)}s – ${bn.endT.toFixed(1)}s]:</strong> ${bn.reason}
+          <strong>[${bn.startT.toFixed(1)}s – ${bn.endT.toFixed(1)}s]:</strong> ${bn.reason}
         </div>`;
       });
       listEl.innerHTML = html;
@@ -8469,7 +8302,7 @@
         tips.push(`Reduce angular slew or decrease sudden angular accelerations to prevent wheel traction breakaway.`);
       }
 
-      adviceEl.innerHTML = `🛠️ <strong>LemLib Tuning Recommendation:</strong> ${tips.join(" ")}`;
+      adviceEl.innerHTML = `<strong>LemLib Tuning Recommendation:</strong> ${tips.join(" ")}`;
     }
   }
 
@@ -8518,16 +8351,16 @@
       const bns = detectAccelerationBottlenecks(simPath, vMax, durationSec);
       const activeBn = bns.find((b) => hoverT >= b.startT && hoverT <= b.endT);
 
-      let bnStatusHtml = activeBn 
-        ? `<div style="color:#f87171; font-weight:bold; margin-top:2px;">⚠️ ${activeBn.reason}</div>`
-        : `<div style="color:#4ade80; margin-top:2px;">✅ Tracking OK</div>`;
+      let bnStatusHtml = activeBn
+        ? `<div style="color:var(--red-text); font-weight:bold; margin-top:2px;">${activeBn.reason}</div>`
+        : `<div style="color:var(--green-text); margin-top:2px;">Tracking OK</div>`;
 
       tooltip.innerHTML = `
-        <div style="font-weight:bold; border-bottom:1px solid #334155; padding-bottom:2px; margin-bottom:3px;">⏱️ Time: ${hoverT.toFixed(2)}s</div>
-        <div style="display:flex; justify-content:space-between; gap:10px;"><span style="color:#38bdf8;">Target Vel:</span><strong>${targetVal.toFixed(1)} in/s</strong></div>
-        <div style="display:flex; justify-content:space-between; gap:10px;"><span style="color:#4ade80;">Actual Vel:</span><strong>${actualVal.toFixed(1)} in/s</strong></div>
-        <div style="display:flex; justify-content:space-between; gap:10px;"><span style="color:#cbd5e1;">Velocity Lag:</span><strong style="color:${Math.abs(lag) > 5 ? '#f87171' : '#cbd5e1'};">${lag >= 0 ? '+' : ''}${lag.toFixed(1)} in/s</strong></div>
-        <div style="display:flex; justify-content:space-between; gap:10px;"><span style="color:#fb923c;">Accel (a):</span><strong>${accel.toFixed(1)} in/s²</strong></div>
+        <div style="font-weight:bold; border-bottom:1px solid var(--border); padding-bottom:2px; margin-bottom:3px;">Time: ${hoverT.toFixed(2)}s</div>
+        <div style="display:flex; justify-content:space-between; gap:10px;"><span style="color:var(--accent-text);">Target Vel:</span><strong>${targetVal.toFixed(1)} in/s</strong></div>
+        <div style="display:flex; justify-content:space-between; gap:10px;"><span style="color:var(--green-text);">Actual Vel:</span><strong>${actualVal.toFixed(1)} in/s</strong></div>
+        <div style="display:flex; justify-content:space-between; gap:10px;"><span style="color:var(--text);">Velocity Lag:</span><strong style="color:${Math.abs(lag) > 5 ? 'var(--red-text)' : 'var(--text)'};">${lag >= 0 ? '+' : ''}${lag.toFixed(1)} in/s</strong></div>
+        <div style="display:flex; justify-content:space-between; gap:10px;"><span style="color:var(--amber-text);">Accel (a):</span><strong>${accel.toFixed(1)} in/s²</strong></div>
         ${bnStatusHtml}
       `;
 
@@ -8553,7 +8386,7 @@
     }
     buildSimPath();
     if (!actions.length) {
-      showToast("⚠️ Add at least one movement action to run benchmark.");
+      showToast("Add at least one movement action to run benchmark.");
       return;
     }
 
@@ -8561,7 +8394,7 @@
     isBenchmarkRunning = true;
 
     const btnRun = document.getElementById("btnRun15sBenchmark");
-    if (btnRun) btnRun.innerHTML = `<span>⏸</span> Pause`;
+    if (btnRun) btnRun.innerHTML = ` Pause`;
 
     benchmarkStartTime = performance.now() - (currentBenchmarkElapsed * 1000);
     const totalT = simPath.length ? simPath[simPath.length - 1].t : 0;
@@ -8598,8 +8431,8 @@
         benchmarkRafId = requestAnimationFrame(benchmarkLoop);
       } else {
         isBenchmarkRunning = false;
-        if (btnRun) btnRun.innerHTML = `<span>🔄</span> Re-Run`;
-        showToast(`✅ ${durationSec.toFixed(0)}s Simulation complete! Acceleration bottlenecks analyzed.`);
+        if (btnRun) btnRun.innerHTML = ` Re-Run`;
+        showToast(`${durationSec.toFixed(0)}s Simulation complete! Acceleration bottlenecks analyzed.`);
       }
     }
     benchmarkRafId = requestAnimationFrame(benchmarkLoop);
@@ -8612,14 +8445,14 @@
       benchmarkRafId = null;
     }
     const btnRun = document.getElementById("btnRun15sBenchmark");
-    if (btnRun) btnRun.innerHTML = `<span>▶</span> Resume`;
+    if (btnRun) btnRun.innerHTML = ` Resume`;
   }
 
   function reset15sBenchmark() {
     pause15sBenchmark();
     currentBenchmarkElapsed = 0;
     const btnRun = document.getElementById("btnRun15sBenchmark");
-    if (btnRun) btnRun.innerHTML = `<span>▶</span> Run 15s Run`;
+    if (btnRun) btnRun.innerHTML = ` Run 15s Run`;
     drawVelocityBottleneckChart(0);
     drawPidTuningGraph(0);
     updateTimeDisplay(0, estimateTotalTime(), 0, 0, simPath[0]);
@@ -8685,7 +8518,7 @@
     }
     draw();
     if (bezierToolActive) {
-      showToast("🌊 Bezier Curve Tool enabled! Click & drag between waypoints to shape smooth curves.");
+      showToast("Bezier Curve Tool enabled! Click & drag between waypoints to shape smooth curves.");
     }
   }
 
@@ -8741,11 +8574,11 @@
       renderFlow();
       draw();
       generateCode();
-      showToast("📏 Straightened trajectory");
+      showToast("Straightened trajectory");
     } else if (act === "flip") {
       const nextBulge = -(curBulge || 10);
       setBezierBulge(actionId, nextBulge);
-      showToast(`🔄 Flipped curve arc (${nextBulge > 0 ? '+' : ''}${nextBulge}")`);
+      showToast(`Flipped curve arc (${nextBulge > 0 ? '+' : ''}${nextBulge}")`);
     } else if (act === "scurve") {
       a.bulge = 0;
       a.bulge1 = -12;
@@ -8760,7 +8593,7 @@
       renderFlow();
       draw();
       generateCode();
-      showToast("〰️ Created smooth S-curve chicane");
+      showToast("〰 Created smooth S-curve chicane");
     } else if (act === "auto") {
       a.bulge = 0;
       a.bulge1 = 0;
@@ -8779,7 +8612,7 @@
       renderFlow();
       draw();
       generateCode();
-      showToast(`📐 Auto-tuned tangents: Leads set to ${optLead}"`);
+      showToast(`Auto-tuned tangents: Leads set to ${optLead}"`);
     } else if (act === "lock-tangents") {
       a.freeHandles = false;
       a.cp1X = null;
@@ -8790,7 +8623,7 @@
       renderFlow();
       draw();
       generateCode();
-      showToast("🔒 Tangents locked: Robot trajectory guaranteed smooth");
+      showToast("Tangents locked: Robot trajectory guaranteed smooth");
     } else if (act === "free-tangents") {
       a.freeHandles = true;
       const idx = actions.findIndex((x) => x.id === actionId);
@@ -8805,7 +8638,7 @@
       renderFlow();
       draw();
       generateCode();
-      showToast("🔓 Free 2D handles enabled: Drag control points freely");
+      showToast("Free 2D handles enabled: Drag control points freely");
     }
   }
 
@@ -8825,7 +8658,7 @@
     qBar.style.display = "flex";
 
     const label = document.getElementById("bzbLabel");
-    if (label) label.textContent = `🌊 Waypoint #${idx + 1} Arc`;
+    if (label) label.textContent = `Waypoint #${idx + 1} Arc`;
 
     const slider = document.getElementById("bzbSlider");
     const valEl = document.getElementById("bzbVal");
@@ -8836,7 +8669,7 @@
     const tBtn = document.getElementById("btnBzLockTangent");
     if (tBtn) {
       const isLocked = a.freeHandles !== true;
-      tBtn.textContent = isLocked ? "🔒 Tangents: Locked" : "🔓 Tangents: Free";
+      tBtn.textContent = isLocked ? "Tangents: Locked" : "Tangents: Free";
       tBtn.classList.toggle("locked", isLocked);
     }
   }
@@ -8958,7 +8791,7 @@
         if (a) {
           selectedId = a.id;
           drag = { kind: "action", id: a.id, handle: "curveMid", fromPose: hit.fromPose };
-          showToast("🌊 Converted straight line to smooth Bezier curve! Drag to adjust curvature.");
+          showToast("Converted straight line to smooth Bezier curve! Drag to adjust curvature.");
         }
         renderFlow();
         draw();
@@ -8994,7 +8827,7 @@
       draw();
       generateCode();
       try { updateTimeDisplay(); } catch (_) {}
-      showToast(`🌊 Added Bezier curve waypoint #${actions.length} at (${newAct.x}, ${newAct.y}, ${newAct.theta}°)`);
+      showToast(`Added Bezier curve waypoint #${actions.length} at (${newAct.x}, ${newAct.y}, ${newAct.theta}°)`);
       e.preventDefault();
     }
   });
@@ -9159,10 +8992,10 @@
         a.cp2Y = null;
 
         const metrics = computeBezierMetrics(a, fromPt);
-        const bendDir = a.bulge > 0 ? "Right ↷" : a.bulge < 0 ? "Left ↶" : "Straight 📏";
+        const bendDir = a.bulge > 0 ? "Right ↷" : a.bulge < 0 ? "Left ↶" : "Straight ";
         a.timeout = computeDynamicTimeout(a, fromPt);
         if (coordsEl) {
-          coordsEl.textContent = `🌊 Arc Bend: ${a.bulge > 0 ? '+' : ''}${a.bulge}" (${bendDir}) | Timeout: ${a.timeout}ms | Arc: ${metrics.arcLength.toFixed(1)}"`;
+          coordsEl.textContent = `Arc Bend: ${a.bulge > 0 ? '+' : ''}${a.bulge}" (${bendDir}) | Timeout: ${a.timeout}ms | Arc: ${metrics.arcLength.toFixed(1)}"`;
         }
 
         const quickSlider = document.getElementById("bzbSlider");
@@ -9212,7 +9045,7 @@
         if (collisionConfig.enabled) {
           const dragCol = checkRobotCollisionAtPose(a.x, a.y, snappedTheta, collisionConfig.safetyBuffer);
           if (dragCol.hit && coordsEl) {
-            coordsEl.textContent += ` | ⚠️ COLLISION: ${dragCol.obstacles.map((o) => o.name).join(", ")}`;
+            coordsEl.textContent += ` | COLLISION: ${dragCol.obstacles.map((o) => o.name).join(", ")}`;
           }
         }
         if (si < actions.length - 1) {
@@ -9249,7 +9082,7 @@
           const theta = a.theta != null ? a.theta : (poses[si] ? poses[si].theta : 0);
           const dragCol = checkRobotCollisionAtPose(a.x, a.y, theta, collisionConfig.safetyBuffer);
           if (dragCol.hit && coordsEl) {
-            coordsEl.textContent += ` | ⚠️ COLLISION: ${dragCol.obstacles.map((o) => o.name).join(", ")}`;
+            coordsEl.textContent += ` | COLLISION: ${dragCol.obstacles.map((o) => o.name).join(", ")}`;
           }
         }
         markDirty();
@@ -9300,7 +9133,7 @@
         if (a) {
           selectedId = a.id;
           drag = { kind: "action", id: a.id, handle: "curveMid", fromPose: hit.fromPose };
-          showToast("🌊 Converted straight line to smooth Bezier curve! Drag to adjust curvature.");
+          showToast("Converted straight line to smooth Bezier curve! Drag to adjust curvature.");
         }
         renderFlow();
         draw();
@@ -9336,7 +9169,7 @@
       draw();
       generateCode();
       try { updateTimeDisplay(); } catch (_) {}
-      showToast(`🌊 Added Bezier curve waypoint #${actions.length} at (${newAct.x}, ${newAct.y}, ${newAct.theta}°)`);
+      showToast(`Added Bezier curve waypoint #${actions.length} at (${newAct.x}, ${newAct.y}, ${newAct.theta}°)`);
       e.preventDefault();
     }
   }, { passive: false });
@@ -9379,7 +9212,7 @@
           a.lead1 = Math.max(4, Math.min(80, Math.round(proj)));
           a.cp1X = null;
           a.cp1Y = null;
-          coordsEl.textContent = `CP1 (Departure Tangent): Lead: ${a.lead1}" | 🔒 Tangent Locked`;
+          coordsEl.textContent = `CP1 (Departure Tangent): Lead: ${a.lead1}" | Tangent Locked`;
         }
         if (isMove(a.type)) {
           a.timeout = computeDynamicTimeout(a, fromPt);
@@ -9407,7 +9240,7 @@
           a.lead2 = Math.max(4, Math.min(80, Math.round(proj)));
           a.cp2X = null;
           a.cp2Y = null;
-          coordsEl.textContent = `CP2 (Arrival Tangent): Lead: ${a.lead2}" | 🔒 Tangent Locked`;
+          coordsEl.textContent = `CP2 (Arrival Tangent): Lead: ${a.lead2}" | Tangent Locked`;
         }
         if (isMove(a.type)) {
           const poses = computePoses();
@@ -9457,9 +9290,9 @@
         a.cp2Y = null;
 
         const metrics = computeBezierMetrics(a, fromPt);
-        const bendDir = a.bulge > 0 ? "Right ↷" : a.bulge < 0 ? "Left ↶" : "Straight 📏";
+        const bendDir = a.bulge > 0 ? "Right ↷" : a.bulge < 0 ? "Left ↶" : "Straight ";
         a.timeout = computeDynamicTimeout(a, fromPt);
-        coordsEl.textContent = `🌊 Arc Bend: ${a.bulge > 0 ? '+' : ''}${a.bulge}" (${bendDir}) | Timeout: ${a.timeout}ms | Arc: ${metrics.arcLength.toFixed(1)}"`;
+        coordsEl.textContent = `Arc Bend: ${a.bulge > 0 ? '+' : ''}${a.bulge}" (${bendDir}) | Timeout: ${a.timeout}ms | Arc: ${metrics.arcLength.toFixed(1)}"`;
 
         const quickSlider = document.getElementById("bzbSlider");
         const quickVal = document.getElementById("bzbVal");
@@ -9595,7 +9428,7 @@
         const type = btn.getAttribute("data-act-type");
         const snipCode = btn.getAttribute("data-snip-add");
         const category = btn.getAttribute("data-category") || "motion";
-        const label = btn.textContent.trim().replace(/^[🟢🟣🔵🟡🔴🔁🌊]\s*/, "");
+        const label = btn.textContent.trim();
         const rect = btn.getBoundingClientRect();
         const computed = window.getComputedStyle(btn);
         const bg = computed.backgroundImage && computed.backgroundImage !== "none" ? computed.backgroundImage : computed.backgroundColor;
@@ -9671,7 +9504,7 @@
       const type = btn.getAttribute("data-act-type");
       const snipCode = btn.getAttribute("data-snip-add");
       const category = btn.getAttribute("data-category") || "motion";
-      const label = btn.textContent.trim().replace(/^[🟢🟣🔵🟡🔴🔁🌊]\s*/, "");
+      const label = btn.textContent.trim();
       const rect = btn.getBoundingClientRect();
       const computed = window.getComputedStyle(btn);
       const bg = computed.backgroundImage && computed.backgroundImage !== "none" ? computed.backgroundImage : computed.backgroundColor;
@@ -9900,7 +9733,7 @@
     draw();
     updateTimeDisplay();
     generateCode();
-    showToast(`🔀 '${cond.name}' set to ${cond.value ? 'TRUE' : 'FALSE'}. Path simulation updated.`);
+    showToast(`'${cond.name}' set to ${cond.value ? 'TRUE' : 'FALSE'}. Path simulation updated.`);
   }
 
   function addNewConditionVariable(name, value, description) {
@@ -9938,7 +9771,7 @@
     renderConditionManager();
     renderFlow();
     generateCode();
-    showToast(`🗑️ Deleted variable '${deletedName}'`);
+    showToast(`Deleted variable '${deletedName}'`);
   }
 
   function editConditionVariable(id) {
@@ -10005,16 +9838,16 @@
     if (usageCountBadge) usageCountBadge.textContent = `${ifElseBlocks.length} block${ifElseBlocks.length === 1 ? '' : 's'}`;
     if (usageListEl) {
       if (ifElseBlocks.length === 0) {
-        usageListEl.innerHTML = `<span style="color:#64748b;font-style:italic;">No If/Else blocks in active routine. Add one from the Block Palette or click '⚡ Use in If/Else' on any variable below.</span>`;
+        usageListEl.innerHTML = `<span style="color:var(--muted);font-style:italic;">No If/Else blocks in active routine. Add one from the Block Palette or click 'Use in If/Else' on any variable below.</span>`;
       } else {
         usageListEl.innerHTML = ifElseBlocks.map((a, idx) => {
           const cond = (a.condition || "true").trim();
           const evalRes = evaluateConditionExpression(cond);
           const matched = conditions.some((c) => cond.includes(c.name));
           return `
-            <div style="display:flex;align-items:center;justify-content:space-between;padding:5px 8px;background:rgba(0,0,0,0.35);border-radius:4px;border-left:3px solid ${matched ? '#38bdf8' : '#64748b'};">
-              <span style="font-family:monospace;font-weight:700;color:${matched ? '#38bdf8' : '#e2e8f0'};font-size:0.75rem;">#${idx + 1} if (${escapeHtml(cond)})</span>
-              <span style="font-size:0.68rem;padding:2px 6px;border-radius:4px;background:${evalRes ? 'rgba(16,185,129,0.2)' : 'rgba(239,68,68,0.2)'};color:${evalRes ? '#34d399' : '#f87171'};font-weight:700;">
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:5px 8px;background:var(--card-inner);border-radius:var(--radius);border-left:3px solid ${matched ? 'var(--accent)' : 'var(--border-strong)'};">
+              <span style="font-family:var(--font-mono);font-weight:700;color:${matched ? 'var(--accent-text)' : 'var(--text)'};font-size:0.75rem;">#${idx + 1} if (${escapeHtml(cond)})</span>
+              <span style="font-size:0.75rem;padding:2px 6px;border-radius:var(--radius);background:${evalRes ? 'var(--green-soft)' : 'var(--red-soft)'};color:${evalRes ? 'var(--green-text)' : 'var(--red-text)'};font-weight:700;">
                 Sim: ${evalRes ? 'Then branch' : 'Else branch'}
               </span>
             </div>
@@ -10033,7 +9866,7 @@
 
     if (filtered.length === 0) {
       listEl.innerHTML = `
-        <div style="text-align:center;padding:18px 8px;background:rgba(15,23,42,0.5);border:1px dashed #334155;border-radius:8px;color:#94a3b8;font-size:0.75rem;">
+        <div style="text-align:center;padding:18px 8px;background:var(--panel);border:1px dashed var(--border);border-radius:var(--radius);color:var(--muted);font-size:0.75rem;">
           ${condSearchQuery ? 'No matching variables found.' : 'No condition variables defined yet.<br>Use the form above or pick a quick preset to add one!'}
         </div>
       `;
@@ -10046,9 +9879,9 @@
         <div class="cond-item-card ${isUsedInActive ? 'active-in-routine' : ''}" data-id="${c.id}">
           <div class="cond-item-header">
             <span class="cond-name-code">
-              <span style="color:#a78bfa;font-size:0.72rem;font-weight:700;">bool</span>
+              <span style="color:var(--accent-text);font-size:0.72rem;font-weight:700;">bool</span>
               <strong>${escapeHtml(c.name)}</strong>
-              ${isUsedInActive ? '<span title="Active in current routine" style="font-size:0.65rem;color:#38bdf8;background:rgba(56,189,248,0.15);padding:1px 5px;border-radius:3px;font-weight:700;">⚡ Active</span>' : ''}
+              ${isUsedInActive ? '<span title="Active in current routine" style="font-size:0.75rem;color:var(--accent-text);background:var(--accent-soft);padding:1px 5px;border-radius:var(--radius);font-weight:700;">Active</span>' : ''}
             </span>
             <span class="cond-val-badge ${c.value ? 'val-true' : 'val-false'}" data-act="toggle-var-val" data-id="${c.id}" title="Simulated value: ${c.value ? 'true' : 'false'}. Click to toggle truth state.">
               ${c.value ? '✓ TRUE (1)' : '✕ FALSE (0)'}
@@ -10056,10 +9889,10 @@
           </div>
           ${c.description ? `<div class="cond-item-desc">${escapeHtml(c.description)}</div>` : ''}
           <div class="cond-item-actions">
-            <button type="button" class="btn-cond-action primary" data-act="use-in-ifelse" data-name="${escapeHtml(c.name)}" title="Set or insert an If/Else block using this condition">⚡ Use in If/Else</button>
-            <button type="button" class="btn-cond-action" data-act="copy-cpp-var" data-name="${escapeHtml(c.name)}" data-val="${c.value}" title="Copy C++ code snippet">📋 Copy C++</button>
-            <button type="button" class="btn-cond-action" data-act="edit-var" data-id="${c.id}" title="Edit name &amp; notes">✏️ Edit</button>
-            <button type="button" class="btn-cond-action danger" data-act="delete-var" data-id="${c.id}" title="Delete variable">🗑️</button>
+            <button type="button" class="btn-cond-action primary" data-act="use-in-ifelse" data-name="${escapeHtml(c.name)}" title="Set or insert an If/Else block using this condition">Use in If/Else</button>
+            <button type="button" class="btn-cond-action" data-act="copy-cpp-var" data-name="${escapeHtml(c.name)}" data-val="${c.value}" title="Copy C++ code snippet">Copy C++</button>
+            <button type="button" class="btn-cond-action" data-act="edit-var" data-id="${c.id}" title="Edit name &amp; notes">Edit</button>
+            <button type="button" class="btn-cond-action danger" data-act="delete-var" data-id="${c.id}" title="Delete variable">Delete</button>
           </div>
         </div>
       `;
@@ -10235,7 +10068,7 @@
             document.execCommand("copy");
             ta.remove();
           }
-          showToast(`📋 Copied '${snippet}' to clipboard!`);
+          showToast(`Copied '${snippet}' to clipboard!`);
           return;
         }
         if (act === "use-in-ifelse") {
@@ -10264,7 +10097,7 @@
           updateTimeDisplay();
           generateCode();
           switchPlannerTab("flowchart");
-          showToast(`⚡ Configured If/Else block with condition '${name}'!`);
+          showToast(`Configured If/Else block with condition '${name}'!`);
           return;
         }
       });
@@ -10286,55 +10119,6 @@
     renderConditionManager();
 
     // Header Mode Nav
-    const navPlanner = document.getElementById("navModePlanner");
-    const navPidTuner = document.getElementById("navModePidTuner");
-    const navBrain = document.getElementById("navModeBrain");
-    const navTools = document.getElementById("navModeTools");
-    const dropdownTools = document.getElementById("btnToolsSuiteDropdown");
-
-    function openToolsFullscreen(e) {
-      if (e) e.preventDefault();
-      const targetUrl = "tools.html#fullscreen";
-      if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-        document.documentElement.requestFullscreen().then(() => {
-          window.location.href = targetUrl;
-        }).catch(() => {
-          window.location.href = targetUrl;
-        });
-      } else {
-        window.location.href = targetUrl;
-      }
-    }
-
-    if (navTools) navTools.onclick = openToolsFullscreen;
-    if (dropdownTools) dropdownTools.onclick = openToolsFullscreen;
-
-    if (navPlanner) {
-      navPlanner.onclick = (e) => {
-        e.preventDefault();
-        showPlannerView();
-      };
-    }
-    if (navPidTuner) {
-      navPidTuner.onclick = (e) => {
-        e.preventDefault();
-        const modal = document.getElementById("pidModal");
-        if (modal) {
-          modal.hidden = false;
-          modal.classList.add("open");
-        }
-      };
-    }
-    if (navBrain) {
-      navBrain.onclick = (e) => {
-        e.preventDefault();
-        const modal = document.getElementById("brainModal");
-        if (modal) {
-          modal.hidden = false;
-          modal.classList.add("open");
-        }
-      };
-    }
   }
 
   document.getElementById("btnGenerate").onclick = generateCode;
@@ -10457,8 +10241,8 @@
 
       if (autoAdjustDims && Math.abs(bot.botImageNaturalRatio - 1.0) > 0.05) {
         const isUpDown = (bot.botImageOrientation === 0 || bot.botImageOrientation === 180);
-        const newL = isUpDown 
-          ? bot.robotW / bot.botImageNaturalRatio 
+        const newL = isUpDown
+          ? bot.robotW / bot.botImageNaturalRatio
           : bot.robotW * bot.botImageNaturalRatio;
         bot.robotL = Number(Math.max(1, newL).toFixed(1));
         const elL = document.getElementById("robotL");
@@ -10491,7 +10275,7 @@
     const btnToggle = el("btnToggleBotImg");
     if (btnToggle) {
       const isEnabled = bot.botImageEnabled !== false;
-      btnToggle.textContent = isEnabled ? "👁️ Picture: ON" : "👁️ Picture: OFF";
+      btnToggle.textContent = isEnabled ? "Picture: ON" : "Picture: OFF";
       btnToggle.className = "btn-bot-img-toggle" + (isEnabled ? " active" : "");
     }
 
@@ -10718,8 +10502,8 @@
         bot.botLockRatio = lockRatio.checked;
         if (bot.botLockRatio && bot.botImageNaturalRatio) {
           const isUpDown = (bot.botImageOrientation === 0 || bot.botImageOrientation === 180);
-          const newL = isUpDown 
-            ? bot.robotW / bot.botImageNaturalRatio 
+          const newL = isUpDown
+            ? bot.robotW / bot.botImageNaturalRatio
             : bot.robotW * bot.botImageNaturalRatio;
           bot.robotL = Number(Math.max(1, newL).toFixed(1));
           const elL = document.getElementById("robotL");
@@ -10854,16 +10638,16 @@
         // Aspect ratio locking between robotW and robotL based on photo ratio
         if (key === "robotW" && bot.botLockRatio && bot.botImageNaturalRatio) {
           const isUpDown = (bot.botImageOrientation === 0 || bot.botImageOrientation === 180);
-          const newL = isUpDown 
-            ? bot.robotW / bot.botImageNaturalRatio 
+          const newL = isUpDown
+            ? bot.robotW / bot.botImageNaturalRatio
             : bot.robotW * bot.botImageNaturalRatio;
           bot.robotL = Number(Math.max(1, newL).toFixed(1));
           const elL = document.getElementById("robotL");
           if (elL) elL.value = bot.robotL;
         } else if (key === "robotL" && bot.botLockRatio && bot.botImageNaturalRatio) {
           const isUpDown = (bot.botImageOrientation === 0 || bot.botImageOrientation === 180);
-          const newW = isUpDown 
-            ? bot.robotL * bot.botImageNaturalRatio 
+          const newW = isUpDown
+            ? bot.robotL * bot.botImageNaturalRatio
             : bot.robotL / bot.botImageNaturalRatio;
           bot.robotW = Number(Math.max(1, newW).toFixed(1));
           const elW = document.getElementById("robotW");
@@ -10924,19 +10708,19 @@
 
     if (btnTabLat && btnTabAng && latCard && angCard) {
       btnTabLat.addEventListener("click", () => {
-        btnTabLat.style.background = "#0284c7";
-        btnTabLat.style.color = "#fff";
+        btnTabLat.style.background = "var(--accent)";
+        btnTabLat.style.color = "var(--text-heading)";
         btnTabAng.style.background = "transparent";
-        btnTabAng.style.color = "#94a3b8";
+        btnTabAng.style.color = "var(--muted)";
         latCard.style.display = "block";
         angCard.style.display = "none";
       });
 
       btnTabAng.addEventListener("click", () => {
-        btnTabAng.style.background = "#0284c7";
-        btnTabAng.style.color = "#fff";
+        btnTabAng.style.background = "var(--accent)";
+        btnTabAng.style.color = "var(--text-heading)";
         btnTabLat.style.background = "transparent";
-        btnTabLat.style.color = "#94a3b8";
+        btnTabLat.style.color = "var(--muted)";
         angCard.style.display = "block";
         latCard.style.display = "none";
       });
@@ -10955,11 +10739,11 @@
             renderFlow();
             draw();
             updateTimeDisplay();
-            showToast("🔄 Successfully synchronized bot specs & PID from src/robot-config.cpp!");
+            showToast("Successfully synchronized bot specs & PID from src/robot-config.cpp!");
             return;
           }
         }
-        showToast("ℹ️ robot-config.cpp already matches current robot setup!");
+        showToast("robot-config.cpp already matches current robot setup!");
       });
     }
 
@@ -10968,9 +10752,9 @@
       btnSaveToCpp.addEventListener("click", () => {
         if (window.ProjectManager && typeof window.ProjectManager.updateRobotConfigCpp === "function") {
           window.ProjectManager.updateRobotConfigCpp(bot);
-          showToast(`💾 Updated src/robot-config.cpp with current ${LIB_SHORT_LABELS[getActiveLibrary()] || "LemLib"} bot specs & PID constants!`);
+          showToast(`Updated src/robot-config.cpp with current ${LIB_SHORT_LABELS[getActiveLibrary()] || "LemLib"} bot specs & PID constants!`);
         } else {
-          showToast("💾 Bot settings stored and applied to simulation!");
+          showToast("Bot settings stored and applied to simulation!");
         }
       });
     }
@@ -10987,7 +10771,7 @@
     });
   }
 
-  
+
   // -- Google auth + cloud path sync (Firebase) --------------------
   let cloudUser = null;
   let cloudReady = false;
@@ -11117,7 +10901,7 @@
               if (proj) {
                 loadProjectAutonsIntoPlanner(false, true);
                 updateProjectBanner();
-                showToast(`☁️ Workspace updated from server ("${proj.name || 'Project'}")`, 3500);
+                showToast(`Workspace updated from server ("${proj.name || 'Project'}")`, 3500);
               }
             });
           }
@@ -11357,8 +11141,8 @@
         userEl.hidden = false;
         if (isPendingReconnect) {
           userEl.innerHTML = `
-            <span class="auth-saved-tag" title="Saved account: ${escapeHtml(email)} · Click Reconnect to refresh session">👤 ${escapeHtml(name)}</span>
-            <button type="button" class="auth-reconnect-btn" id="btnAuthReconnect" title="Click to refresh session">⚡ Reconnect</button>
+            <span class="auth-saved-tag" title="Saved account: ${escapeHtml(email)} · Click Reconnect to refresh session">${escapeHtml(name)}</span>
+            <button type="button" class="auth-reconnect-btn" id="btnAuthReconnect" title="Click to refresh session">Reconnect</button>
           `;
           const reconBtn = document.getElementById("btnAuthReconnect");
           if (reconBtn) {
@@ -11369,14 +11153,14 @@
           }
         } else {
           userEl.innerHTML = `
-            <span class="auth-saved-tag" title="${escapeHtml(email)} · Account saved across sessions on this device">👤 ${escapeHtml(name)}</span>
+            <span class="auth-saved-tag" title="${escapeHtml(email)} · Account saved across sessions on this device">${escapeHtml(name)}</span>
           `;
         }
       }
 
       if (homeUserEl) {
         homeUserEl.hidden = false;
-        homeUserEl.innerHTML = `<span class="auth-saved-tag">👤 ${escapeHtml(name)}</span>`;
+        homeUserEl.innerHTML = `<span class="auth-saved-tag">${escapeHtml(name)}</span>`;
       }
     } else {
       if (btnIn) btnIn.hidden = false;
@@ -11714,7 +11498,7 @@
       draw();
       generateCode();
       try { updateTimeDisplay(); } catch (_) {}
-      showToast(`🗑️ Block deleted.`);
+      showToast(`Block deleted.`);
     } else {
       for (const a of actions) {
         if (a.type === "loop" && Array.isArray(a.children)) {
@@ -11727,7 +11511,7 @@
             draw();
             generateCode();
             try { updateTimeDisplay(); } catch (_) {}
-            showToast(`🗑️ Block deleted from loop.`);
+            showToast(`Block deleted from loop.`);
             break;
           }
         }
@@ -11819,7 +11603,7 @@
     const bodyEl = document.getElementById("flowchartModalBody");
     if (!modal || !bodyEl) return;
     if (titleEl) {
-      titleEl.textContent = `⚡ Multitask Flowchart · Step ${idx + 1} (${action.type})`;
+      titleEl.textContent = `Task graph · Step ${idx + 1} (${action.type})`;
     }
     bodyEl.innerHTML = generateMultitaskFlowchartSvg(action, idx, true);
     modal.hidden = false;
@@ -11833,7 +11617,7 @@
     const curPath = activePath();
     const pathName = curPath ? curPath.name : "Active Routine";
     if (titleEl) {
-      titleEl.textContent = `⚡ Seamless Flowchart · ${pathName}`;
+      titleEl.textContent = `Seamless Flowchart · ${pathName}`;
     }
     bodyEl.innerHTML = generateRoutineFlowchartSvg();
     modal.hidden = false;
@@ -11956,7 +11740,7 @@
         if (statComments) statComments.textContent = "0";
         if (analysisStatus) analysisStatus.textContent = "Paste C++ code above";
         if (analysisCount) analysisCount.textContent = "0 items";
-        if (previewList) previewList.innerHTML = '<span style="color:#64748b;font-size:0.72rem;">No actions parsed yet</span>';
+        if (previewList) previewList.innerHTML = '<span style="color:var(--muted);font-size:0.72rem;">No actions parsed yet</span>';
         lastParsed = null;
         return;
       }
@@ -11981,11 +11765,11 @@
 
       if (analysisStatus) {
         if (res.actions.length > 0) {
-          analysisStatus.innerHTML = `<span style="color:#34d399;">✓ Parsed ${res.actions.length} action blocks (${escapeHtml(detectedLabel)})</span>`;
+          analysisStatus.innerHTML = `<span style="color:var(--green-text);">✓ Parsed ${res.actions.length} action blocks (${escapeHtml(detectedLabel)})</span>`;
         } else if (res.startPose) {
-          analysisStatus.innerHTML = `<span style="color:#38bdf8;">✓ Parsed start pose (${escapeHtml(detectedLabel)})</span>`;
+          analysisStatus.innerHTML = `<span style="color:var(--accent-text);">✓ Parsed start pose (${escapeHtml(detectedLabel)})</span>`;
         } else {
-          analysisStatus.innerHTML = `<span style="color:#fbbf24;">⚠️ No movement actions recognized (${escapeHtml(detectedLabel)})</span>`;
+          analysisStatus.innerHTML = `<span style="color:var(--amber-text);">No movement actions recognized (${escapeHtml(detectedLabel)})</span>`;
         }
       }
 
@@ -11996,21 +11780,15 @@
       // Render parsed preview pills
       if (previewList) {
         if (res.actions.length === 0 && !res.startPose) {
-          previewList.innerHTML = '<span style="color:#64748b;font-size:0.72rem;">No chassis motions recognized. Check C++ syntax or switch library dialect.</span>';
+          previewList.innerHTML = '<span style="color:var(--muted);font-size:0.72rem;">No chassis motions recognized. Check C++ syntax or switch library dialect.</span>';
         } else {
           let pillsHtml = "";
           if (res.startPose) {
-            pillsHtml += `<span class="cpp-preview-pill" style="border-color:#38bdf8;background:rgba(56,189,248,0.15);color:#7dd3fc;"><span class="pill-num">🏁</span> Start: (${res.startPose.x}, ${res.startPose.y}, ${res.startPose.theta}°)</span>`;
+            pillsHtml += `<span class="cpp-preview-pill" style="border-color:var(--accent);background:var(--accent-soft);color:var(--accent-text);"> Start: (${res.startPose.x}, ${res.startPose.y}, ${res.startPose.theta}°)</span>`;
           }
           res.actions.forEach((a, i) => {
             const isAsync = a.async;
             const isCustom = a.type === "custom";
-            let icon = "📍";
-            if (isCustom) icon = "⚡";
-            else if (a.type === "wait") icon = "⏱️";
-            else if (a.type.includes("turn")) icon = "🔄";
-            else if (a.type.includes("swing")) icon = "🌊";
-            else if (a.type === "moveToPose") icon = "🎯";
 
             let desc = a.type;
             if (isCustom) {
@@ -12030,10 +11808,10 @@
               desc = `${a.type}(${a.x}, ${a.y})`;
             }
 
-            const commentTag = a.label ? ` <span style="color:#94a3b8;">// ${escapeHtml(a.label)}</span>` : "";
-            const asyncTag = isAsync ? ` <span style="color:#d8b4fe;font-weight:700;">⚡ASYNC</span>` : "";
+            const commentTag = a.label ? ` <span style="color:var(--muted);">// ${escapeHtml(a.label)}</span>` : "";
+            const asyncTag = isAsync ? ` <span style="color:var(--accent-text);font-weight:700;">ASYNC</span>` : "";
 
-            pillsHtml += `<span class="cpp-preview-pill ${isAsync ? 'async' : ''} ${isCustom ? 'custom' : ''}"><span class="pill-num">${i + 1}.</span> ${icon} ${escapeHtml(desc)}${asyncTag}${commentTag}</span>`;
+            pillsHtml += `<span class="cpp-preview-pill ${isAsync ? 'async' : ''} ${isCustom ? 'custom' : ''}"><span class="pill-num">${i + 1}.</span> ${escapeHtml(desc)}${asyncTag}${commentTag}</span>`;
           });
           previewList.innerHTML = pillsHtml;
         }
@@ -12093,7 +11871,7 @@
       pushHistory("cpp_translate_import");
 
       closeModal();
-      showToast(`📥 Imported ${actions.length} blocks (${LIB_SHORT_LABELS[bot.library] || "LemLib"}) onto the visual editor!`);
+      showToast(`Imported ${actions.length} blocks (${LIB_SHORT_LABELS[bot.library] || "LemLib"}) onto the visual editor!`);
     }
 
     if (btnOpenHead) btnOpenHead.onclick = openModal;
@@ -12364,16 +12142,16 @@ lemlib::ControllerSettings ${currentMode}_controller(
       if (elBadge) {
         if (sim.overshoot > 20) {
           elBadge.className = "pid-diagnosis-badge underdamped";
-          elBadge.textContent = "🌊 Underdamped (High Overshoot & Oscillation)";
+          elBadge.textContent = "Underdamped (High Overshoot & Oscillation)";
         } else if (sim.overshoot > 5) {
           elBadge.className = "pid-diagnosis-badge underdamped";
-          elBadge.textContent = "⚡ Slightly Underdamped (Minor Ringing)";
+          elBadge.textContent = "Slightly Underdamped (Minor Ringing)";
         } else if (sim.riseTime > 0.9 || sim.settleTime > 1.6) {
           elBadge.className = "pid-diagnosis-badge sluggish";
-          elBadge.textContent = "🐢 Overdamped (Sluggish / Low Power)";
+          elBadge.textContent = "Overdamped (Sluggish / Low Power)";
         } else {
           elBadge.className = "pid-diagnosis-badge optimal";
-          elBadge.textContent = "🎯 Optimal / Critically Damped";
+          elBadge.textContent = "Critically damped";
         }
       }
 
@@ -12603,7 +12381,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
           Object.assign(state[currentMode], p);
           syncInputsFromState();
           updateGraphAndDiagnosis();
-          showToast(`🎯 Applied ${btn.textContent.trim()} preset`);
+          showToast(`Applied ${btn.textContent.trim()} preset`);
         }
       });
     });
@@ -12614,7 +12392,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
         const codeEl = document.getElementById("pidCodeOutput");
         if (codeEl && navigator.clipboard) {
           navigator.clipboard.writeText(codeEl.textContent);
-          showToast("📋 Controller declaration copied to clipboard!");
+          showToast("Controller declaration copied to clipboard!");
         }
       });
     }
@@ -12653,7 +12431,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
         draw();
         updateTimeDisplay();
         closeModal();
-        showToast(`🚀 Applied ${currentMode} PID gains to bot & updated src/robot-config.cpp!`);
+        showToast(`Applied ${currentMode} PID gains to bot & updated src/robot-config.cpp!`);
       });
     }
 
@@ -12703,7 +12481,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
 
     function handleMove(e) {
       const coords = getMouseCoords(e);
-      
+
       // Update cursor on hover
       if (!isDraggingKp && !isDraggingKd) {
         let hover = false;
@@ -12822,7 +12600,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
 
     async function recordRoutineVideo() {
       if (!actions || actions.length === 0) {
-        showToast("⚠️ Autonomous routine is empty. Add movement actions first.");
+        showToast("Autonomous routine is empty. Add movement actions first.");
         return;
       }
 
@@ -12860,7 +12638,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
       });
 
       if (simFrames.length === 0) {
-        showToast("⚠️ No movement data generated for recording.");
+        showToast("No movement data generated for recording.");
         return;
       }
 
@@ -12906,7 +12684,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
         if (statusBox) statusBox.hidden = true;
         if (btnStart) btnStart.disabled = false;
         closeModal();
-        showToast(`🎥 Autonomous simulation video exported successfully (${ext.toUpperCase()})!`);
+        showToast(`Autonomous simulation video exported successfully (${ext.toUpperCase()})!`);
       };
 
       recorder.start();
@@ -13096,7 +12874,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
 
         ctx.fillStyle = "#facc15";
         ctx.font = "bold 11px Inter, system-ui, sans-serif";
-        ctx.fillText("⏱️ VEX AUTONOMOUS TIMER", W - 258, 38);
+        ctx.fillText("VEX AUTONOMOUS TIMER", W - 258, 38);
 
         ctx.fillStyle = matchSec >= 14.5 ? "#ef4444" : "#ffffff";
         ctx.font = "bold 19px monospace";
@@ -13115,7 +12893,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
 
         ctx.fillStyle = "#94a3b8";
         ctx.font = "bold 10px Inter, system-ui, sans-serif";
-        ctx.fillText("📊 LIVE KINEMATIC TELEMETRY", 30, H - 76);
+        ctx.fillText("LIVE KINEMATIC TELEMETRY", 30, H - 76);
 
         ctx.fillStyle = "#38bdf8";
         ctx.font = "bold 13px Inter, system-ui, sans-serif";
@@ -13146,7 +12924,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
 
         ctx.fillStyle = "#38bdf8";
         ctx.font = "bold 11px Inter, system-ui, sans-serif";
-        ctx.fillText("⚡ ACTIVE ACTION", W - 304, H - 64);
+        ctx.fillText("ACTIVE ACTION", W - 304, H - 64);
 
         ctx.fillStyle = "#f8fafc";
         ctx.font = "bold 13px Inter, system-ui, sans-serif";
@@ -13327,7 +13105,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
     }
   }
 
-  // -- Alliance Mirroring & Routine Inversion Modal -----------------
+  // -- Mirror routine Modal -----------------
   function wireAllianceMirrorModal() {
     const modal = document.getElementById("allianceMirrorModal");
     const btnOpenMirrorHeader = document.getElementById("btnToolsAllianceMirror");
@@ -13641,7 +13419,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
         });
 
         closeModal();
-        showToast("🪞 Routine mirrored with competition symmetry!");
+        showToast("Routine mirrored with competition symmetry!");
       });
     }
 
@@ -13778,11 +13556,11 @@ lemlib::ControllerSettings ${currentMode}_controller(
       if (kpiPeakG) kpiPeakG.textContent = `${peakG.toFixed(2)} g`;
       if (kpiGWarning) {
         if (slipOccurred) {
-          kpiGWarning.textContent = "⚠️ Traction Slip (Drift)";
-          kpiGWarning.style.color = "#f43f5e";
+          kpiGWarning.textContent = "Traction Slip (Drift)";
+          kpiGWarning.style.color = "var(--red-text)";
         } else {
-          kpiGWarning.textContent = "🟢 Full Traction Grip";
-          kpiGWarning.style.color = "#10b981";
+          kpiGWarning.textContent = "Full Traction Grip";
+          kpiGWarning.style.color = "var(--green-text)";
         }
       }
 
@@ -13795,10 +13573,10 @@ lemlib::ControllerSettings ${currentMode}_controller(
 
       if (kpiAutonCompliance) {
         if (margin >= 0) {
-          kpiAutonCompliance.textContent = `🟢 Legal (${totalTime.toFixed(2)}s)`;
+          kpiAutonCompliance.textContent = `Legal (${totalTime.toFixed(2)}s)`;
           kpiAutonCompliance.className = "kpi-val text-green";
         } else {
-          kpiAutonCompliance.textContent = `⚠️ Overtime (+${Math.abs(margin).toFixed(2)}s)`;
+          kpiAutonCompliance.textContent = `Overtime (+${Math.abs(margin).toFixed(2)}s)`;
           kpiAutonCompliance.className = "kpi-val text-red";
         }
       }
@@ -13838,19 +13616,19 @@ lemlib::ControllerSettings ${currentMode}_controller(
       if (legendRow) {
         if (activeChannel === "velocity") {
           legendRow.innerHTML = `
-            <span class="legend-item"><span class="legend-color-box" style="background:#38bdf8;"></span> Linear Speed (in/s)</span>
-            <span class="legend-item"><span class="legend-color-box" style="background:#facc15;"></span> Turn Rate (°/s)</span>
+            <span class="legend-item"><span class="legend-color-box" style="background:var(--accent);"></span> Linear Speed (in/s)</span>
+            <span class="legend-item"><span class="legend-color-box" style="background:var(--amber);"></span> Turn Rate (°/s)</span>
           `;
         } else if (activeChannel === "accel") {
           legendRow.innerHTML = `
-            <span class="legend-item"><span class="legend-color-box" style="background:#f43f5e;"></span> Acceleration (g)</span>
-            <span class="legend-item"><span class="legend-color-box" style="background:#fb923c;"></span> Centripetal Lat G</span>
-            <span class="legend-item"><span class="legend-color-box" style="background:#ef4444;border-top:2px dashed #ef4444;"></span> Slip Limit (${currentBot.wheelTraction || 0.85}g)</span>
+            <span class="legend-item"><span class="legend-color-box" style="background:var(--red);"></span> Acceleration (g)</span>
+            <span class="legend-item"><span class="legend-color-box" style="background:var(--amber);"></span> Centripetal Lat G</span>
+            <span class="legend-item"><span class="legend-color-box" style="background:var(--red);border-top:2px dashed var(--red);"></span> Slip Limit (${currentBot.wheelTraction || 0.85}g)</span>
           `;
         } else if (activeChannel === "power") {
           legendRow.innerHTML = `
-            <span class="legend-item"><span class="legend-color-box" style="background:#fbbf24;"></span> Battery Voltage (V)</span>
-            <span class="legend-item"><span class="legend-color-box" style="background:#34d399;"></span> Drivetrain Power (W)</span>
+            <span class="legend-item"><span class="legend-color-box" style="background:var(--amber);"></span> Battery Voltage (V)</span>
+            <span class="legend-item"><span class="legend-color-box" style="background:var(--green);"></span> Drivetrain Power (W)</span>
           `;
         }
       }
@@ -14069,7 +13847,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
           if (weightVal) weightVal.value = String(p.weight);
           if (tractionSel) tractionSel.value = String(p.traction);
           updateDynoCalculations();
-          showToast(`⚡ Loaded preset: ${b.textContent.trim()}`);
+          showToast(`Loaded preset: ${b.textContent.trim()}`);
         }
       });
     });
@@ -14084,7 +13862,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
       });
     });
 
-    // Save Physics Settings to Robot
+    // Save to robot
     if (btnApply) {
       btnApply.addEventListener("click", () => {
         const newProps = getCurrentSettingsBot();
@@ -14100,7 +13878,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
         updateTimeDisplay();
         draw();
         closeModal();
-        showToast("💾 Saved robot drive physics & auton period settings!");
+        showToast("Saved robot drive physics & auton period settings!");
       });
     }
 
@@ -14117,7 +13895,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
 // -- Init ---------------------------------------------------------
   wireBotSettings();
   wireBotVisualCard();
-  
+
   // -- Build number + soft check ----------------------------------
   function showBuildNumber() {
     const el = document.getElementById("buildNumber");
@@ -14228,7 +14006,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
     if (simRunning && simPath.length && simPath[simIdx]) {
       activeRobotPose = simPath[simIdx];
     }
-    
+
     let res = scoreRes;
     if (!res) {
       if (simRunning) {
@@ -14267,10 +14045,10 @@ lemlib::ControllerSettings ${currentMode}_controller(
         if (res.carriedPin) {
           const cName = res.carriedPin.color.toUpperCase();
           carriedEl.textContent = `1 ${cName} PIN HELD`;
-          carriedEl.style.color = res.carriedPin.color === "red" ? "#f87171" : (res.carriedPin.color === "blue" ? "#60a5fa" : "#fde047");
+          carriedEl.style.color = res.carriedPin.color === "red" ? "var(--red-text)" : (res.carriedPin.color === "blue" ? "var(--accent-text)" : "var(--amber-text)");
         } else {
           carriedEl.textContent = "None (Empty)";
-          carriedEl.style.color = "#94a3b8";
+          carriedEl.style.color = "var(--muted)";
         }
       }
       if (stackedEl) stackedEl.textContent = `${res.totalPinsStacked} Pins Stacked`;
@@ -14279,10 +14057,10 @@ lemlib::ControllerSettings ${currentMode}_controller(
 
       if (statusPill) {
         if (isEngEnabled) {
-          statusPill.textContent = "🟢 Beta: Active & Tracking";
+          statusPill.textContent = "Beta: Active & Tracking";
           statusPill.classList.add("active");
         } else {
-          statusPill.textContent = "⚪ Beta: Inactive";
+          statusPill.textContent = "Beta: Inactive";
           statusPill.classList.remove("active");
         }
       }
@@ -14354,9 +14132,9 @@ lemlib::ControllerSettings ${currentMode}_controller(
       chkMaster.addEventListener("change", (e) => {
         ScoringEngine.setEnabled(e.target.checked);
         if (e.target.checked) {
-          showToast("🎯 Beta: Override Field Engine Enabled!");
+          showToast("Beta: Override Field Engine Enabled!");
         } else {
-          showToast("⚪ Beta: Override Field Engine Disabled");
+          showToast("Beta: Override Field Engine Disabled");
         }
         markDirty();
         draw();
@@ -14388,7 +14166,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
       btnTestCollect.addEventListener("click", () => {
         const p = (simRunning && simPath.length && simPath[simIdx]) ? simPath[simIdx] : pose;
         ScoringEngine.collectNearestPin(p.x, p.y);
-        showToast("📌 Pin collected by robot (1 pin max).");
+        showToast("Pin collected by robot (1 pin max).");
         updateScoringHUD();
         draw();
       });
@@ -14399,9 +14177,9 @@ lemlib::ControllerSettings ${currentMode}_controller(
         const p = (simRunning && simPath.length && simPath[simIdx]) ? simPath[simIdx] : pose;
         const res = ScoringEngine.depositCarriedPin(p.x, p.y);
         if (res && res.goal) {
-          showToast(`🥅 Deposited pin into ${res.goal.name}!`);
+          showToast(`Deposited pin into ${res.goal.name}!`);
         } else {
-          showToast("⚠️ No pin carried by robot to deposit.");
+          showToast("No pin carried by robot to deposit.");
         }
         updateScoringHUD();
         draw();
@@ -14412,7 +14190,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
       btnTestCW.addEventListener("click", () => {
         const p = (simRunning && simPath.length && simPath[simIdx]) ? simPath[simIdx] : pose;
         const tog = ScoringEngine.turnToggle(p.x, p.y, "CW");
-        if (tog) showToast(`🔄 Turned ${tog.name} CW (${tog.state.toUpperCase()})!`);
+        if (tog) showToast(`Turned ${tog.name} CW (${tog.state.toUpperCase()})!`);
         updateScoringHUD();
         draw();
       });
@@ -14422,7 +14200,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
       btnTestCCW.addEventListener("click", () => {
         const p = (simRunning && simPath.length && simPath[simIdx]) ? simPath[simIdx] : pose;
         const tog = ScoringEngine.turnToggle(p.x, p.y, "CCW");
-        if (tog) showToast(`🔁 Turned ${tog.name} CCW (${tog.state.toUpperCase()})!`);
+        if (tog) showToast(`Turned ${tog.name} CCW (${tog.state.toUpperCase()})!`);
         updateScoringHUD();
         draw();
       });
@@ -14529,25 +14307,25 @@ lemlib::ControllerSettings ${currentMode}_controller(
       if (statusPill) {
         if (!collisionConfig.enabled) {
           statusPill.className = "collision-status-pill muted";
-          statusPill.textContent = "🛡️ Collision Engine Disabled";
+          statusPill.textContent = "Collision Engine Disabled";
         } else if (num === 0) {
           statusPill.className = "collision-status-pill clean";
-          statusPill.textContent = "🟢 Clean: No Collisions Detected";
+          statusPill.textContent = "No collisions";
         } else {
           statusPill.className = "collision-status-pill alert";
-          statusPill.textContent = `💥 Alert: ${num} Collision${num > 1 ? "s" : ""} in Routine`;
+          statusPill.textContent = `Alert: ${num} Collision${num > 1 ? "s" : ""} in Routine`;
         }
       }
 
       if (!diagTbody) return;
 
       if (!collisionConfig.enabled) {
-        diagTbody.innerHTML = `<tr><td colspan="7" class="collision-empty-row">⚠️ Collision detection is currently disabled. Toggle master switch above to activate checks.</td></tr>`;
+        diagTbody.innerHTML = `<tr><td colspan="7" class="collision-empty-row">Collision detection is currently disabled. Toggle master switch above to activate checks.</td></tr>`;
         return;
       }
 
       if (num === 0) {
-        diagTbody.innerHTML = `<tr><td colspan="7" class="collision-empty-row">✨ Path is 100% collision-free! Robot clears all walls, loaders, and goals.</td></tr>`;
+        diagTbody.innerHTML = `<tr><td colspan="7" class="collision-empty-row">No collisions along this path.</td></tr>`;
         return;
       }
 
@@ -14559,12 +14337,12 @@ lemlib::ControllerSettings ${currentMode}_controller(
             <td><strong>#${c.stepIdx + 1}</strong></td>
             <td><span class="badge ${badgeClass(c.actionType)}">${c.actionType}</span></td>
             <td><strong>${c.point ? c.point.t.toFixed(2) + "s" : "—"}</strong></td>
-            <td><span style="display:inline-block; padding:3px 8px; border-radius:4px; font-size:0.75rem; font-weight:700; ${sev.badgeCss}">${sev.label}</span></td>
+            <td><span style="display:inline-block; padding:3px 8px; border-radius:var(--radius); font-size:0.75rem; font-weight:700; ${sev.badgeCss}">${sev.label}</span></td>
             <td><code>(${c.point ? c.point.x.toFixed(1) : 0}", ${c.point ? c.point.y.toFixed(1) : 0}", ${c.point ? Math.round(c.point.theta) : 0}°)</code></td>
-            <td><strong style="color:#ef4444;">💥 ${escapeHtml(c.obstacle.name)}</strong></td>
+            <td><strong style="color:var(--red-text);">${escapeHtml(c.obstacle.name)}</strong></td>
             <td>
-              <button type="button" class="btn-xs-clean col-jump-btn" data-action-id="${c.actionId}" style="color:#38bdf8;cursor:pointer;">
-                🔍 Jump to Step
+              <button type="button" class="btn-xs-clean col-jump-btn" data-action-id="${c.actionId}" style="color:var(--accent-text);cursor:pointer;">
+                Jump to Step
               </button>
             </td>
           </tr>
@@ -14633,7 +14411,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
             <div class="col-obs-meta">Pos: (${goal.x}", ${goal.y}") · Radius: ${goal.radius}"</div>
             <div class="col-obs-actions">
               <button type="button" class="btn-clamp-mogo ${isClamped ? 'active' : ''}" data-clamp-id="${goal.id}" title="Toggle clamped status if robot is carrying this mobile goal">
-                ${isClamped ? '🧲 Clamped (Carried)' : '🧲 Clamp to Bot'}
+                ${isClamped ? 'Clamped (Carried)' : 'Clamp to Bot'}
               </button>
             </div>
           </div>
@@ -14684,10 +14462,10 @@ lemlib::ControllerSettings ${currentMode}_controller(
           const gid = btn.dataset.clampId;
           if (collisionConfig.clampedObstacleIds[gid]) {
             delete collisionConfig.clampedObstacleIds[gid];
-            showToast(`🧲 Released ${gid} from robot clamp.`);
+            showToast(`Released ${gid} from robot clamp.`);
           } else {
             collisionConfig.clampedObstacleIds[gid] = true;
-            showToast(`🧲 Marked ${gid} as clamped/carried by robot.`);
+            showToast(`Marked ${gid} as clamped/carried by robot.`);
           }
           markDirty();
           renderFlow();
@@ -14731,7 +14509,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
     if (obsType === "wall" || obsName.includes("wall") || obsName.includes("ladder") || pen >= 1.5) {
       return {
         level: "CRITICAL",
-        label: "🛑 CRITICAL",
+        label: "CRITICAL",
         color: "#ef4444",
         bg: "rgba(239, 68, 68, 0.18)",
         border: "#f87171",
@@ -14740,7 +14518,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
     } else if (pen >= 0.5 || obsType === "goal" || obsType === "loader") {
       return {
         level: "MAJOR",
-        label: "⚠️ MAJOR",
+        label: "MAJOR",
         color: "#f97316",
         bg: "rgba(249, 115, 22, 0.18)",
         border: "#fb923c",
@@ -14749,7 +14527,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
     } else {
       return {
         level: "MINOR",
-        label: "🟡 MINOR",
+        label: "MINOR",
         color: "#eab308",
         bg: "rgba(234, 179, 8, 0.18)",
         border: "#fde047",
@@ -14950,7 +14728,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
 
         const fileName = `VEX_Collision_Report_${routineName.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;
         doc.save(fileName);
-        showToast("📄 Downloaded trajectory collision report PDF!");
+        showToast("Downloaded trajectory collision report PDF!");
         return;
       } catch (err) {
         console.warn("jsPDF export error, falling back to print window:", err);
@@ -14963,25 +14741,25 @@ lemlib::ControllerSettings ${currentMode}_controller(
   function openPrintWindowFallback(report, routineName, slotNum, dateStr, bufVal, critCount, majCount, minCount) {
     const win = window.open("", "_blank");
     if (!win) {
-      showToast("⚠️ Popup blocked! Please allow popups to view/print PDF report.");
+      showToast("Popup blocked! Please allow popups to view/print PDF report.");
       return;
     }
 
     let rowsHtml = "";
     if (report.totalCollisions === 0) {
-      rowsHtml = `<tr><td colspan="6" style="padding:16px;text-align:center;color:#166534;font-weight:600;">✨ Path is 100% collision-free! Robot clears all walls, loaders, and goals.</td></tr>`;
+      rowsHtml = `<tr><td colspan="6" style="padding:16px;text-align:center;color:var(--green-text);font-weight:600;">No collisions along this path.</td></tr>`;
     } else {
       report.collisions.forEach((c) => {
         const sev = getCollisionSeverity(c);
         const poseStr = `(${c.point ? c.point.x.toFixed(1) : 0}", ${c.point ? c.point.y.toFixed(1) : 0}", ${c.point ? Math.round(c.point.theta) : 0}°)`;
         rowsHtml += `
-          <tr style="border-bottom:1px solid #e2e8f0;">
+          <tr style="border-bottom:1px solid var(--border);">
             <td style="padding:8px;font-weight:bold;">#${c.stepIdx + 1}</td>
             <td style="padding:8px;">${escapeHtml(c.actionType)}</td>
             <td style="padding:8px;font-weight:bold;">${c.point ? c.point.t.toFixed(2) + "s" : "—"}</td>
             <td style="padding:8px;font-weight:bold;color:${sev.color};">${sev.label}</td>
             <td style="padding:8px;"><code>${poseStr}</code></td>
-            <td style="padding:8px;font-weight:bold;">💥 ${escapeHtml(c.obstacle.name)}</td>
+            <td style="padding:8px;font-weight:bold;">${escapeHtml(c.obstacle.name)}</td>
           </tr>
         `;
       });
@@ -14995,15 +14773,15 @@ lemlib::ControllerSettings ${currentMode}_controller(
       <head>
         <title>VEX High Stakes Collision Report - ${escapeHtml(routineName)}</title>
         <style>
-          body { font-family: sans-serif; padding: 24px; color: #0f172a; max-width: 900px; margin: 0 auto; }
-          .header { background: #0f172a; color: #38bdf8; padding: 18px 24px; border-radius: 8px; margin-bottom: 20px; }
+          body { font-family: sans-serif; padding: 24px; color: var(--text); max-width: 900px; margin: 0 auto; }
+          .header { background: var(--panel); color: var(--accent-text); padding: 18px 24px; border-radius: var(--radius); margin-bottom: 20px; }
           .header h1 { margin: 0; font-size: 1.4rem; }
-          .meta { font-size: 0.85rem; color: #cbd5e1; margin-top: 4px; }
+          .meta { font-size: 0.85rem; color: var(--text); margin-top: 4px; }
           .summary { padding: 16px; border-radius: 8px; margin-bottom: 24px; background: ${isClean ? '#f0fdf4' : '#fef2f2'}; border: 1px solid ${isClean ? '#22c55e' : '#ef4444'}; }
           .summary h2 { margin: 0 0 6px 0; font-size: 1.1rem; color: ${isClean ? '#166534' : '#991b1b'}; }
           table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.9rem; }
-          th { background: #1e293b; color: #fff; padding: 10px; text-align: left; }
-          td { padding: 8px; border-bottom: 1px solid #e2e8f0; }
+          th { background: var(--card); color: var(--text-heading); padding: 10px; text-align: left; }
+          td { padding: 8px; border-bottom: 1px solid var(--border); }
           @media print {
             body { padding: 0; }
             button { display: none; }
@@ -15012,7 +14790,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
       </head>
       <body>
         <div class="header">
-          <h1>🛡️ VEX High Stakes Trajectory Collision &amp; Safety Report</h1>
+          <h1>VEX High Stakes Trajectory Collision &amp; Safety Report</h1>
           <div class="meta">Routine: ${escapeHtml(routineName)} (Slot #${slotNum}) · Generated ${dateStr}</div>
         </div>
         <div class="summary">
@@ -15038,7 +14816,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
           </tbody>
         </table>
         <div style="margin-top:24px;text-align:right;">
-          <button onclick="window.print()" style="padding:10px 20px;background:#38bdf8;border:none;border-radius:6px;color:#0f172a;font-weight:bold;cursor:pointer;">🖨️ Print / Save as PDF</button>
+          <button onclick="window.print()" style="padding:10px 20px;background:var(--accent);border:none;border-radius:var(--radius);color:#fff;font-weight:bold;cursor:pointer;">Print / Save as PDF</button>
         </div>
       </body>
       </html>
@@ -15060,7 +14838,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
     if (!selectedId) {
       el.innerHTML = `
         <div class="crumb-item active" data-crumb-act="root" title="Top-level routine view">
-          <span>🏁</span> <strong>${escapeHtml(routineName)}</strong> <span class="crumb-count">(${actions.length} ${actions.length === 1 ? "block" : "blocks"})</span>
+ <strong>${escapeHtml(routineName)}</strong> <span class="crumb-count">(${actions.length} ${actions.length === 1 ? "block" : "blocks"})</span>
         </div>
       `;
       return;
@@ -15101,7 +14879,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
 
     let html = `
       <div class="crumb-item" data-crumb-act="root" title="Select top-level routine">
-        <span>🏁</span> <strong>${escapeHtml(routineName)}</strong>
+ <strong>${escapeHtml(routineName)}</strong>
       </div>
     `;
 
@@ -15115,21 +14893,14 @@ lemlib::ControllerSettings ${currentMode}_controller(
           const branchClass = step.branch === "then" ? "then-branch" : (step.branch === "else" ? "else-branch" : "loop-branch");
           html += `
             <div class="crumb-item branch ${branchClass}" data-crumb-act="branch" data-parent-id="${step.parentId}" data-branch="${step.branch}">
-              <span>⚡</span> ${branchLabel}
+ ${branchLabel}
             </div>
           `;
         } else {
-          let icon = "📍";
-          if (step.type === "ifElse") icon = "🔀";
-          else if (step.type === "loop") icon = "🔁";
-          else if (step.type.includes("turn")) icon = "🔄";
-          else if (step.type.includes("swing")) icon = "🌊";
-          else if (step.type === "custom") icon = "🔴";
 
           const label = `#${step.index} ${step.type === 'ifElse' ? 'if/else' : step.type}`;
           html += `
-            <div class="crumb-item ${isLast ? "active" : ""}" data-crumb-act="block" data-id="${step.id}">
-              <span>${icon}</span> ${escapeHtml(label)}
+            <div class="crumb-item ${isLast ? "active" : ""}" data-crumb-act="block" data-id="${step.id}">${escapeHtml(label)}
             </div>
           `;
         }
@@ -15137,7 +14908,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
     } else {
       html += `
         <span class="crumb-sep">›</span>
-        <div class="crumb-item active"><span>📍</span> Selected Block</div>
+        <div class="crumb-item active"> Selected Block</div>
       `;
     }
 
@@ -15212,7 +14983,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
       draw();
       generateCode();
       try { updateTimeDisplay(); } catch (_) {}
-      showToast(`📋 Duplicated block #${idx + 1} (${cloned.type})`);
+      showToast(`Duplicated block #${idx + 1} (${cloned.type})`);
       return;
     }
 
@@ -15229,7 +15000,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
           draw();
           generateCode();
           try { updateTimeDisplay(); } catch (_) {}
-          showToast(`📋 Duplicated block in Loop (${cloned.type})`);
+          showToast(`Duplicated block in Loop (${cloned.type})`);
           return;
         }
       }
@@ -15245,7 +15016,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
             draw();
             generateCode();
             try { updateTimeDisplay(); } catch (_) {}
-            showToast(`📋 Duplicated block in Then Branch (${cloned.type})`);
+            showToast(`Duplicated block in Then Branch (${cloned.type})`);
             return;
           }
         }
@@ -15260,7 +15031,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
             draw();
             generateCode();
             try { updateTimeDisplay(); } catch (_) {}
-            showToast(`📋 Duplicated block in Else Branch (${cloned.type})`);
+            showToast(`Duplicated block in Else Branch (${cloned.type})`);
             return;
           }
         }
@@ -15285,7 +15056,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
     generateCode();
     try { updateTimeDisplay(); } catch (_) {}
     switchPlannerTab("flowchart");
-    showToast(`➕ Added '${type}' block to routine!`);
+    showToast(`Added '${type}' block to routine!`);
 
     setTimeout(() => {
       const cardEl = document.querySelector(`.action-card[data-id="${act.id}"]`);
@@ -15305,7 +15076,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
     generateCode();
     try { updateTimeDisplay(); } catch (_) {}
     switchPlannerTab("flowchart");
-    showToast(`🟢 Inserted subsystem snippet '${snippet}'!`);
+    showToast(`Inserted subsystem snippet '${snippet}'!`);
 
     setTimeout(() => {
       const cardEl = document.querySelector(`.action-card[data-id="${act.id}"]`);
@@ -15315,7 +15086,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
 
   function setSimSpeed(sp) {
     setSimSpeedValue(sp);
-    showToast(`⚡ Simulation speed set to ${sp.toFixed(1)}x`);
+    showToast(`Simulation speed set to ${sp.toFixed(1)}x`);
   }
 
   function toggleCommandPaletteModal() {
@@ -15368,52 +15139,52 @@ lemlib::ControllerSettings ${currentMode}_controller(
 
     const COMMAND_PALETTE_ITEMS = [
       // Category 1: Blocks & Motions
-      { id: "act_bezierCurve", cat: "🧩 Blocks & Motion", title: "Add Bezier Spline Curve(x, y, θ)", desc: "Fluid high-speed sweeping arc with curvature control and tangent handles", keywords: "bezier spline curve arc path fluid smooth", action: () => addActionToFlow("bezierCurve") },
-      { id: "act_moveToPose", cat: "🧩 Blocks & Motion", title: "Add moveToPose(x, y, θ)", desc: "Drive chassis to target field position and angle", keywords: "move pose drive motion", action: () => addActionToFlow("moveToPose") },
-      { id: "act_moveToPoint", cat: "🧩 Blocks & Motion", title: "Add moveToPoint(x, y)", desc: "Drive chassis to target point without fixed ending angle", keywords: "move point drive motion", action: () => addActionToFlow("moveToPoint") },
-      { id: "act_turnToHeading", cat: "🧩 Blocks & Motion", title: "Add turnToHeading(θ)", desc: "Rotate chassis in place to face target heading angle", keywords: "turn heading angle rotate", action: () => addActionToFlow("turnToHeading") },
-      { id: "act_turnToPoint", cat: "🧩 Blocks & Motion", title: "Add turnToPoint(x, y)", desc: "Rotate chassis in place to face target field coordinate", keywords: "turn point face target", action: () => addActionToFlow("turnToPoint") },
-      { id: "act_swingToHeading", cat: "🧩 Blocks & Motion", title: "Add swingToHeading(θ)", desc: "Single-sided wheel lock swing turn to heading angle", keywords: "swing turn heading lock wheel", action: () => addActionToFlow("swingToHeading") },
-      { id: "act_swingToPoint", cat: "🧩 Blocks & Motion", title: "Add swingToPoint(x, y)", desc: "Single-sided wheel lock swing turn towards target point", keywords: "swing turn point lock wheel", action: () => addActionToFlow("swingToPoint") },
-      { id: "act_wait", cat: "🧩 Blocks & Motion", title: "Add Wait / Delay Block", desc: "Pause auton timing or wait for sensor condition / event", keywords: "wait delay pause event timing", action: () => addActionToFlow("wait") },
-      { id: "act_ifElse", cat: "🧩 Logic & Control", title: "Add If / Else Block (Scratch Logic)", desc: "Conditional branch block evaluating boolean variable", keywords: "if else condition logic branch scratch", action: () => addActionToFlow("ifElse") },
-      { id: "act_loop", cat: "🧩 Logic & Control", title: "Add Loop Block (for/until/forever)", desc: "Repeat nested actions multiple times or until condition", keywords: "loop repeat for until forever repeat", action: () => addActionToFlow("loop") },
-      { id: "act_custom", cat: "🧩 Code & Custom", title: "Add Custom C++ Block", desc: "Execute custom subsystem C++ code or inline function", keywords: "custom code cpp pros lemlib inline", action: () => addActionToFlow("custom") },
-      { id: "snip_clamp", cat: "🟢 Subsystem Snippets", title: "Add 'clamp goal' Command", desc: "Insert clamp.set_value(true); custom snippet", keywords: "clamp goal mogo pneumatic", action: () => addSnippetToFlow("clamp.set_value(true);") },
-      { id: "snip_intake", cat: "🟢 Subsystem Snippets", title: "Add 'intake on' Command", desc: "Insert intake.move(127); custom snippet", keywords: "intake move spin motor roller", action: () => addSnippetToFlow("intake.move(127);") },
+      { id: "act_bezierCurve", cat: "Blocks & Motion", title: "Add Bezier Spline Curve(x, y, θ)", desc: "Fluid high-speed sweeping arc with curvature control and tangent handles", keywords: "bezier spline curve arc path fluid smooth", action: () => addActionToFlow("bezierCurve") },
+      { id: "act_moveToPose", cat: "Blocks & Motion", title: "Add moveToPose(x, y, θ)", desc: "Drive chassis to target field position and angle", keywords: "move pose drive motion", action: () => addActionToFlow("moveToPose") },
+      { id: "act_moveToPoint", cat: "Blocks & Motion", title: "Add moveToPoint(x, y)", desc: "Drive chassis to target point without fixed ending angle", keywords: "move point drive motion", action: () => addActionToFlow("moveToPoint") },
+      { id: "act_turnToHeading", cat: "Blocks & Motion", title: "Add turnToHeading(θ)", desc: "Rotate chassis in place to face target heading angle", keywords: "turn heading angle rotate", action: () => addActionToFlow("turnToHeading") },
+      { id: "act_turnToPoint", cat: "Blocks & Motion", title: "Add turnToPoint(x, y)", desc: "Rotate chassis in place to face target field coordinate", keywords: "turn point face target", action: () => addActionToFlow("turnToPoint") },
+      { id: "act_swingToHeading", cat: "Blocks & Motion", title: "Add swingToHeading(θ)", desc: "Single-sided wheel lock swing turn to heading angle", keywords: "swing turn heading lock wheel", action: () => addActionToFlow("swingToHeading") },
+      { id: "act_swingToPoint", cat: "Blocks & Motion", title: "Add swingToPoint(x, y)", desc: "Single-sided wheel lock swing turn towards target point", keywords: "swing turn point lock wheel", action: () => addActionToFlow("swingToPoint") },
+      { id: "act_wait", cat: "Blocks & Motion", title: "Add Wait / Delay Block", desc: "Pause auton timing or wait for sensor condition / event", keywords: "wait delay pause event timing", action: () => addActionToFlow("wait") },
+      { id: "act_ifElse", cat: "Logic & Control", title: "Add If / Else Block (Scratch Logic)", desc: "Conditional branch block evaluating boolean variable", keywords: "if else condition logic branch scratch", action: () => addActionToFlow("ifElse") },
+      { id: "act_loop", cat: "Logic & Control", title: "Add Loop Block (for/until/forever)", desc: "Repeat nested actions multiple times or until condition", keywords: "loop repeat for until forever repeat", action: () => addActionToFlow("loop") },
+      { id: "act_custom", cat: "Code & Custom", title: "Add Custom C++ Block", desc: "Execute custom subsystem C++ code or inline function", keywords: "custom code cpp pros lemlib inline", action: () => addActionToFlow("custom") },
+      { id: "snip_clamp", cat: "Subsystem Snippets", title: "Add 'clamp goal' Command", desc: "Insert clamp.set_value(true); custom snippet", keywords: "clamp goal mogo pneumatic", action: () => addSnippetToFlow("clamp.set_value(true);") },
+      { id: "snip_intake", cat: "Subsystem Snippets", title: "Add 'intake on' Command", desc: "Insert intake.move(127); custom snippet", keywords: "intake move spin motor roller", action: () => addSnippetToFlow("intake.move(127);") },
 
       // Category 2: Navigation & Tabs
-      { id: "nav_tab_flow", cat: "🗺️ Navigation & Tabs", title: "Switch to Auton Action Flow", desc: "Visual Scratch block editor and routine timeline", shortcut: "Alt+1", keywords: "flow flowchart blocks actions scratch tab", action: () => switchPlannerTab("flowchart") },
-      { id: "nav_tab_cond", cat: "🗺️ Navigation & Tabs", title: "Switch to Conditions & Variables", desc: "Manage boolean flags and sensor condition states", shortcut: "Alt+2", keywords: "condition variable flag boolean logic tab", action: () => switchPlannerTab("conditions") },
-      { id: "nav_tab_bot", cat: "🗺️ Navigation & Tabs", title: "Switch to Robot Specs & Drivetrain", desc: "Configure track width, wheel diameter, RPM & PID gains", shortcut: "Alt+3", keywords: "bot specs drivetrain pid track rpm tab", action: () => switchPlannerTab("bot") },
-      { id: "nav_tab_code", cat: "🗺️ Navigation & Tabs", title: "Switch to LemLib C++ Code Export", desc: "View auto-generated C++ code for src/autons.cpp", shortcut: "Alt+4", keywords: "code cpp export generate source tab", action: () => switchPlannerTab("code") },
-      { id: "nav_pros_ide", cat: "🗺️ Navigation & Tabs", title: "Open PROS C++ Web IDE", desc: "Full C++ code editor with syntax highlighting", keywords: "pros ide editor cpp code page", action: () => { window.location.href = "ide.html"; } },
-      { id: "nav_brain_usb", cat: "🗺️ Navigation & Tabs", title: "Open VEX V5 Brain USB Telemetry", desc: "Live terminal and serial communication with V5 Brain", keywords: "brain usb serial telemetry connect", action: () => { const btn = document.getElementById("navModeBrain"); if (btn) btn.click(); } },
+      { id: "nav_tab_flow", cat: "Go to", title: "Go to Routine", desc: "Blocks in the current routine", shortcut: "Alt+1", keywords: "flow flowchart blocks actions scratch tab", action: () => switchPlannerTab("flowchart") },
+      { id: "nav_tab_cond", cat: "Go to", title: "Go to Conditions", desc: "Manage boolean flags and sensor condition states", shortcut: "Alt+2", keywords: "condition variable flag boolean logic tab", action: () => switchPlannerTab("conditions") },
+      { id: "nav_tab_bot", cat: "Go to", title: "Go to Bot & PID", desc: "Configure track width, wheel diameter, RPM & PID gains", shortcut: "Alt+3", keywords: "bot specs drivetrain pid track rpm tab", action: () => switchPlannerTab("bot") },
+      { id: "nav_tab_code", cat: "Go to", title: "Go to C++ Code", desc: "View auto-generated C++ code for src/autons.cpp", shortcut: "Alt+4", keywords: "code cpp export generate source tab", action: () => switchPlannerTab("code") },
+      { id: "nav_pros_ide", cat: "Go to", title: "Open IDE", desc: "Full C++ code editor with syntax highlighting", keywords: "pros ide editor cpp code page", action: () => { window.location.href = "ide.html"; } },
+      { id: "nav_brain_usb", cat: "Go to", title: "Open V5 Brain", desc: "Live terminal and serial communication with V5 Brain", keywords: "brain usb serial telemetry connect", action: () => { const btn = document.getElementById("navModeBrain"); if (btn) btn.click(); } },
 
       // Category 3: Simulation
-      { id: "sim_toggle", cat: "▶️ Simulation", title: "Run / Pause Simulation", desc: "Play or pause 2D field kinematics simulation", shortcut: formatShortcutKey(customShortcuts.toggleSim), keywords: "run pause play stop simulation sim", action: () => { if (simRunning) stopSim(); else startSim(); } },
-      { id: "sim_reset", cat: "▶️ Simulation", title: "Reset Simulation Rewind", desc: "Stop simulation and return robot to start pose", keywords: "reset rewind stop start sim", action: () => stopSim() },
-      { id: "sim_sp_1x", cat: "▶️ Simulation", title: "Set Speed 1.0x (Normal Time)", desc: "Real-time 1:1 playback speed", keywords: "speed 1x normal time", action: () => setSimSpeed(1.0) },
-      { id: "sim_sp_2x", cat: "▶️ Simulation", title: "Set Speed 2.0x (Fast Forward)", desc: "Double speed playback for fast review", keywords: "speed 2x fast forward", action: () => setSimSpeed(2.0) },
-      { id: "sim_sp_05x", cat: "▶️ Simulation", title: "Set Speed 0.5x (Slow Motion)", desc: "Half speed playback for precision debugging", keywords: "speed 0.5x slow motion", action: () => setSimSpeed(0.5) },
+      { id: "sim_toggle", cat: "Simulation", title: "Run / Pause Simulation", desc: "Play or pause 2D field kinematics simulation", shortcut: formatShortcutKey(customShortcuts.toggleSim), keywords: "run pause play stop simulation sim", action: () => { if (simRunning) stopSim(); else startSim(); } },
+      { id: "sim_reset", cat: "Simulation", title: "Reset Simulation Rewind", desc: "Stop simulation and return robot to start pose", keywords: "reset rewind stop start sim", action: () => stopSim() },
+      { id: "sim_sp_1x", cat: "Simulation", title: "Set Speed 1.0x (Normal Time)", desc: "Real-time 1:1 playback speed", keywords: "speed 1x normal time", action: () => setSimSpeed(1.0) },
+      { id: "sim_sp_2x", cat: "Simulation", title: "Set Speed 2.0x (Fast Forward)", desc: "Double speed playback for fast review", keywords: "speed 2x fast forward", action: () => setSimSpeed(2.0) },
+      { id: "sim_sp_05x", cat: "Simulation", title: "Set Speed 0.5x (Slow Motion)", desc: "Half speed playback for precision debugging", keywords: "speed 0.5x slow motion", action: () => setSimSpeed(0.5) },
 
       // Category 4: Tools & Engineering Modals
-      { id: "tool_shortcuts", cat: "⚙️ Tools & Utilities", title: "Customize Keyboard Shortcuts & Hotkeys", desc: "Configure custom keys for Bezier curve tool (B), simulation, and blocks", keywords: "keyboard shortcut hotkey key bindings customize bezier", action: () => openShortcutsModal() },
-      { id: "tool_mirror", cat: "⚙️ Tools & Utilities", title: "Open Alliance Routine Mirror", desc: "Transform routine across X-axis, Y-axis, or 180° rotation", shortcut: formatShortcutKey(customShortcuts.allianceMirror), keywords: "mirror alliance invert flip red blue rot180", action: () => openModalById("allianceMirrorModal") },
-      { id: "tool_physics", cat: "⚙️ Tools & Utilities", title: "Open Real-Time Drive Physics Dyno", desc: "Inspect motor torque, traction limit, G-forces & 15s clock", shortcut: formatShortcutKey(customShortcuts.drivePhysics), keywords: "physics dyno traction gforce voltage battery clock", action: () => openModalById("drivePhysicsModal") },
-      { id: "tool_flowchart", cat: "⚙️ Tools & Utilities", title: "Open Interactive Routine Flowchart", desc: "View full routine visual diagram", keywords: "flowchart diagram visual tree graph", action: () => openModalById("flowchartModal") },
-      { id: "tool_cpp_import", cat: "⚙️ Tools & Utilities", title: "Open C++ Code Translator", desc: "Parse and convert raw C++ auton code into Scratch blocks", keywords: "translator import cpp convert parse blocks", action: () => openModalById("cppTranslateModal") },
-      { id: "tool_pid_tuner", cat: "⚙️ Tools & Utilities", title: "Open PID Gain Visualizer", desc: "Interactive step response graph and PID tuner", keywords: "pid gain tuner lateral angular step graph", action: () => openModalById("pidModal") },
-      { id: "tool_export_vid", cat: "⚙️ Tools & Utilities", title: "Export .mp4 Video Recording", desc: "Render HD video file of autonomous simulation", keywords: "export video mp4 recording render video", action: () => openModalById("videoExportModal") },
-      { id: "tool_help", cat: "⚙️ Tools & Utilities", title: "Open Help & Documentation", desc: "Comprehensive guides, field specs, and shortcuts", keywords: "help docs guide reference documentation", action: () => openModalById("helpModal") },
+      { id: "tool_shortcuts", cat: "Tools", title: "Keyboard Shortcuts", desc: "Configure custom keys for Bezier curve tool (B), simulation, and blocks", keywords: "keyboard shortcut hotkey key bindings customize bezier", action: () => openShortcutsModal() },
+      { id: "tool_mirror", cat: "Tools", title: "Mirror Routine", desc: "Transform routine across X-axis, Y-axis, or 180° rotation", shortcut: formatShortcutKey(customShortcuts.allianceMirror), keywords: "mirror alliance invert flip red blue rot180", action: () => openModalById("allianceMirrorModal") },
+      { id: "tool_physics", cat: "Tools", title: "Open Drive Physics", desc: "Inspect motor torque, traction limit, G-forces & 15s clock", shortcut: formatShortcutKey(customShortcuts.drivePhysics), keywords: "physics dyno traction gforce voltage battery clock", action: () => openModalById("drivePhysicsModal") },
+      { id: "tool_flowchart", cat: "Tools", title: "Open Task Graph", desc: "View full routine visual diagram", keywords: "flowchart diagram visual tree graph", action: () => openModalById("flowchartModal") },
+      { id: "tool_cpp_import", cat: "Tools", title: "Import C++", desc: "Parse and convert C++ code into blocks", keywords: "translator import cpp convert parse blocks", action: () => openModalById("cppTranslateModal") },
+      { id: "tool_pid_tuner", cat: "Tools", title: "Open PID Tuner", desc: "Interactive step response graph and PID tuner", keywords: "pid gain tuner lateral angular step graph", action: () => openModalById("pidModal") },
+      { id: "tool_export_vid", cat: "Tools", title: "Export Video", desc: "Save the simulation as a video", keywords: "export video .mp4 mp4 recording render video", action: () => openModalById("videoExportModal") },
+      { id: "tool_help", cat: "Tools", title: "Open Help", desc: "Guides, field setup and shortcuts", keywords: "help docs guide reference documentation", action: () => openModalById("helpModal") },
 
       // Category 5: Routine File Operations
-      { id: "file_new", cat: "📁 Routine Operations", title: "New Autonomous Routine", desc: "Create a blank routine in active project", keywords: "new routine path auton create", action: () => addPath() },
-      { id: "file_duplicate", cat: "📁 Routine Operations", title: "Duplicate Selected Block / Routine", desc: "Duplicate active block (or entire routine if none selected)", shortcut: formatShortcutKey(customShortcuts.duplicateAction), keywords: "duplicate copy clone block routine", action: () => { if (selectedId) duplicateActionById(selectedId); else duplicateActivePath(); } },
-      { id: "file_rename", cat: "📁 Routine Operations", title: "Rename Active Routine", desc: "Change active routine display name", keywords: "rename name title routine", action: () => renameActivePath() },
-      { id: "file_delete_block", cat: "📁 Routine Operations", title: "Delete Selected Block", desc: "Remove currently selected block card", shortcut: formatShortcutKey(customShortcuts.deleteAction), keywords: "delete remove trash block card", action: () => { if (selectedId) openDeleteBlockModal(selectedId); else showToast("Select a block first to delete"); } },
-      { id: "file_undo", cat: "📁 Routine Operations", title: "Undo Last Edit", desc: "Revert last change to routine or bot settings", shortcut: formatShortcutKey(customShortcuts.undo), keywords: "undo revert back history", action: () => undo() },
-      { id: "file_redo", cat: "📁 Routine Operations", title: "Redo Edit", desc: "Reapply previously undone change", shortcut: formatShortcutKey(customShortcuts.redo), keywords: "redo reapply forward history", action: () => redo() },
+      { id: "file_new", cat: "Routine Operations", title: "New Autonomous Routine", desc: "Create a blank routine in active project", keywords: "new routine path auton create", action: () => addPath() },
+      { id: "file_duplicate", cat: "Routine Operations", title: "Duplicate Selected Block / Routine", desc: "Duplicate active block (or entire routine if none selected)", shortcut: formatShortcutKey(customShortcuts.duplicateAction), keywords: "duplicate copy clone block routine", action: () => { if (selectedId) duplicateActionById(selectedId); else duplicateActivePath(); } },
+      { id: "file_rename", cat: "Routine Operations", title: "Rename Active Routine", desc: "Change active routine display name", keywords: "rename name title routine", action: () => renameActivePath() },
+      { id: "file_delete_block", cat: "Routine Operations", title: "Delete Selected Block", desc: "Remove currently selected block card", shortcut: formatShortcutKey(customShortcuts.deleteAction), keywords: "delete remove trash block card", action: () => { if (selectedId) openDeleteBlockModal(selectedId); else showToast("Select a block first to delete"); } },
+      { id: "file_undo", cat: "Routine Operations", title: "Undo Last Edit", desc: "Revert last change to routine or bot settings", shortcut: formatShortcutKey(customShortcuts.undo), keywords: "undo revert back history", action: () => undo() },
+      { id: "file_redo", cat: "Routine Operations", title: "Redo Edit", desc: "Reapply previously undone change", shortcut: formatShortcutKey(customShortcuts.redo), keywords: "redo reapply forward history", action: () => redo() },
     ];
 
     cmdPaletteFilteredList = COMMAND_PALETTE_ITEMS.filter((item) => {
@@ -15433,7 +15204,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
     }
 
     if (cmdPaletteFilteredList.length === 0) {
-      resultsContainer.innerHTML = `<div style="padding:24px;text-align:center;color:#94a3b8;font-size:0.88rem;">No commands or actions found matching "<strong>${escapeHtml(query)}</strong>"</div>`;
+      resultsContainer.innerHTML = `<div style="padding:24px;text-align:center;color:var(--muted);font-size:0.88rem;">No commands or actions found matching "<strong>${escapeHtml(query)}</strong>"</div>`;
       return;
     }
 
@@ -15562,7 +15333,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
     undo: { id: "undo", key: "z", code: "KeyZ", ctrl: true, shift: false, alt: false, meta: true, label: "Undo Edit", desc: "Revert last change to routine or bot settings", category: "Editing" },
     redo: { id: "redo", key: "z", code: "KeyZ", ctrl: true, shift: true, alt: false, meta: true, label: "Redo Edit", desc: "Reapply previously undone modification", category: "Editing" },
     openHelp: { id: "openHelp", key: "h", code: "KeyH", ctrl: false, shift: false, alt: false, meta: false, label: "Help & Documentation", desc: "Open comprehensive guides, field specs, and reference", category: "General" },
-    allianceMirror: { id: "allianceMirror", key: "m", code: "KeyM", ctrl: true, shift: true, alt: false, meta: true, label: "Alliance Mirroring Dialog", desc: "Mirror routine coordinates for opposite alliance field sides", category: "Tools" },
+    allianceMirror: { id: "allianceMirror", key: "m", code: "KeyM", ctrl: true, shift: true, alt: false, meta: true, label: "Mirror routine", desc: "Mirror routine coordinates for opposite alliance field sides", category: "Tools" },
     drivePhysics: { id: "drivePhysics", key: "p", code: "KeyP", ctrl: true, shift: true, alt: false, meta: true, label: "Drive Dynamics Dyno", desc: "Inspect motor torque, traction slip, and match timer", category: "Tools" },
     genCode: { id: "genCode", key: "Enter", code: "Enter", ctrl: true, shift: false, alt: false, meta: true, label: "Generate LemLib C++ Code", desc: "Switch to Code tab and regenerate clean PROS C++", category: "Coding" },
     tabFlowchart: { id: "tabFlowchart", key: "1", code: "Digit1", ctrl: false, shift: false, alt: true, meta: false, label: "Switch to Flowchart Tab", desc: "Navigate to visual block sequence editor", category: "Navigation" },
@@ -15618,7 +15389,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
     const btn = document.getElementById("btnToolBezier");
     if (btn && customShortcuts.bezierTool) {
       const formatted = formatShortcutKey(customShortcuts.bezierTool);
-      btn.innerHTML = `Bezier <kbd style="font-size:0.65rem;background:rgba(255,255,255,0.12);padding:1px 4px;border-radius:3px;margin-left:2px;">${escapeHtml(formatted)}</kbd>`;
+      btn.innerHTML = `Bezier <kbd style="font-size:0.75rem;background:var(--hover);padding:1px 4px;border-radius:var(--radius);margin-left:2px;">${escapeHtml(formatted)}</kbd>`;
       btn.title = `Toggle Bezier Curve Path Tool (Hotkey: ${formatted}) - Drag control points between waypoints to create smooth curves`;
     }
   }
@@ -15666,7 +15437,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
 
       if (filtered.length === 0) continue;
 
-      html += `<div class="shortcuts-category-header"><span>${escapeHtml(cat)}</span><span style="font-size:0.68rem;color:#64748b;">${filtered.length} shortcuts</span></div>`;
+      html += `<div class="shortcuts-category-header"><span>${escapeHtml(cat)}</span><span style="font-size:0.75rem;color:var(--muted);">${filtered.length} shortcuts</span></div>`;
 
       for (const sc of filtered) {
         const isRec = recordingShortcutId === sc.id;
@@ -15681,7 +15452,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
             </div>
             <div class="shortcut-key-wrap">
               <button type="button" class="shortcut-kbd-btn ${isRec ? "recording" : ""}" data-btn-record="${sc.id}" title="Click to record a new key combination">
-                ${isRec ? `<span style="font-size:0.75rem;">⌨️ Press key...</span>` : `<kbd>${escapeHtml(keyStr)}</kbd>`}
+                ${isRec ? `<span style="font-size:0.75rem;">⌨ Press key...</span>` : `<kbd>${escapeHtml(keyStr)}</kbd>`}
               </button>
               ${!isDefault ? `<button type="button" class="shortcut-reset-item-btn" data-btn-reset-sc="${sc.id}" title="Reset this shortcut to default">↺</button>` : ""}
             </div>
@@ -15691,7 +15462,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
     }
 
     if (!html) {
-      html = `<div style="text-align:center;padding:30px;color:#64748b;font-size:0.85rem;">No shortcuts match "<em>${escapeHtml(searchQuery)}</em>"</div>`;
+      html = `<div style="text-align:center;padding:30px;color:var(--muted);font-size:0.85rem;">No shortcuts match "<em>${escapeHtml(searchQuery)}</em>"</div>`;
     }
 
     container.innerHTML = html;
@@ -15898,7 +15669,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
       if (isShortcutMatch(e, customShortcuts.genCode)) {
         e.preventDefault();
         switchPlannerTab("code");
-        showToast("💻 Generated LemLib C++ Code!");
+        showToast("Generated LemLib C++ Code!");
         return;
       }
 
@@ -16065,15 +15836,10 @@ lemlib::ControllerSettings ${currentMode}_controller(
     codeCommentStyleSelect.onchange = () => {
       localStorage.setItem("lemlib_code_comment_style", codeCommentStyleSelect.value);
       generateCode();
-      showToast(`💬 Code comment style set to: ${codeCommentStyleSelect.options[codeCommentStyleSelect.selectedIndex].text}`);
+      showToast(`Code comment style set to: ${codeCommentStyleSelect.options[codeCommentStyleSelect.selectedIndex].text}`);
     };
   }
 
-  const btnNewTab = document.getElementById("btnNewTab");
-  if (btnNewTab && window.self !== window.top) {
-    btnNewTab.href = window.location.href;
-    btnNewTab.style.display = "inline-flex";
-  }
 
   // =========================================================================
   // PROS Project Workspace & Live Debugger Integration
@@ -16092,7 +15858,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
       bannerName.textContent = proj.name || "Override_LemLib_Bot";
     }
     if (headerBadge && proj) {
-      headerBadge.textContent = `📁 ${proj.name || "Override_LemLib_Bot"}`;
+      headerBadge.textContent = `${proj.name || "Override_LemLib_Bot"}`;
     }
     if (bannerVarCount && window.ProjectManager.symbols) {
       const syms = window.ProjectManager.symbols;
@@ -16199,7 +15965,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
         btnKeep.onclick = () => {
           cleanup();
           loadProjectAutonsIntoPlanner(true, true);
-          showToast("🛡️ Loaded raw C++ code into visual planner canvas");
+          showToast("Loaded raw C++ code into visual planner canvas");
           resolve(false);
         };
       }
@@ -16211,7 +15977,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
           window.ProjectManager.mergePlannerIntoAutonCpp(paths, "append", indent, { force: true });
           updateProjectBanner();
           cleanup();
-          showToast("➕ Appended visual routine into src/autons.cpp (Previous raw C++ backed up)");
+          showToast("Appended visual routine into src/autons.cpp (Previous raw C++ backed up)");
           resolve(true);
         };
       }
@@ -16223,7 +15989,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
           window.ProjectManager.mergePlannerIntoAutonCpp(paths, "replace", indent, { force: true });
           updateProjectBanner();
           cleanup();
-          showToast("✅ Merged into src/autons.cpp (Previous raw C++ backed up in Versions)");
+          showToast("Merged into src/autons.cpp (Previous raw C++ backed up in Versions)");
           resolve(true);
         };
       }
@@ -16244,9 +16010,9 @@ lemlib::ControllerSettings ${currentMode}_controller(
       } else {
         const proj = window.ProjectManager.project;
         const isIdeActive = proj.lastAutonEditor === "ide" || proj.rawCppPreserved;
-        
+
         if (isIdeActive && !options.force) {
-          console.log("🛡️ Preserving raw C++ code; skipping passive sync from Visual Planner.");
+          console.log("Preserving raw C++ code; skipping passive sync from Visual Planner.");
           return;
         }
 
@@ -16351,7 +16117,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
 
       if (showNotification) {
         const srcLabel = (autonsCode && autonsCode.trim().length > 0) ? "src/autons.cpp" : "project C++ source";
-        showToast(`📁 Synchronized ${newPaths.length} autonomous routine${newPaths.length === 1 ? '' : 's'} from ${srcLabel}`);
+        showToast(`Synchronized ${newPaths.length} autonomous routine${newPaths.length === 1 ? '' : 's'} from ${srcLabel}`);
       }
     }
   }
@@ -16360,20 +16126,17 @@ lemlib::ControllerSettings ${currentMode}_controller(
   // HOMEPAGE HUB & CLEAN NAVIGATION SYSTEM
   // =========================================================================
   function updateHomepageStats() {
-    const elProj = document.getElementById("homeStatProjects");
+    const count = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
     const elAutons = document.getElementById("homeStatAutons");
     const elDevices = document.getElementById("homeStatDevices");
 
-    if (elProj && window.ProjectManager?.project) {
-      elProj.textContent = "1";
-    }
     if (elAutons) {
-      elAutons.textContent = String(paths.length || 1);
+      elAutons.textContent = count(paths.length, "routine");
     }
     if (elDevices && window.ProjectManager?.symbols) {
       const syms = window.ProjectManager.symbols;
       const totalCount = (syms.motors?.length || 0) + (syms.pistons?.length || 0) + (syms.sensors?.length || 0) + (syms.functions?.length || 0);
-      elDevices.textContent = String(totalCount || 12);
+      elDevices.textContent = count(totalCount, "device");
     }
   }
 
@@ -16387,7 +16150,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
     const isMinimized = hud && hud.classList.contains("is-minimized");
     const hudHeight = (hud && isDocked && !isMinimized) ? hud.offsetHeight : 0;
     const availW = Math.max(280, rect.width - 16);
-    const availH = Math.max(280, window.innerHeight - 160 - hudHeight);
+    const availH = Math.max(280, window.innerHeight - 185 - hudHeight);
     const size = Math.min(availW, availH);
     if (size > 0) {
       canvas.style.width = size + "px";
@@ -16518,6 +16281,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
   window.addEventListener("resize", resizeCanvas);
 
   function showPlannerView() {
+    if (window.location.hash === "#home") history.replaceState(null, "", window.location.pathname + window.location.search);
     const homeView = document.getElementById("homepageView");
     const appView = document.getElementById("app");
     if (homeView) homeView.style.display = "none";
@@ -16533,6 +16297,8 @@ lemlib::ControllerSettings ${currentMode}_controller(
   }
 
   function showHomepageView() {
+    if (window.location.hash !== "#home") history.replaceState(null, "", "#home");
+    window.scrollTo(0, 0);
     const homeView = document.getElementById("homepageView");
     const appView = document.getElementById("app");
     if (appView) appView.style.display = "none";
@@ -16552,10 +16318,10 @@ lemlib::ControllerSettings ${currentMode}_controller(
     const btnCardVideo = document.getElementById("btnCardExportVideo");
 
     // Launch buttons
-    if (btnLaunchDirect) btnLaunchDirect.onclick = showPlannerView;
+    if (btnLaunchDirect) btnLaunchDirect.onclick = (e) => { e.preventDefault(); showPlannerView(); };
     if (btnHeroPlanner) btnHeroPlanner.onclick = showPlannerView;
     if (btnCardPlanner) btnCardPlanner.onclick = showPlannerView;
-    if (btnReturnHome) btnReturnHome.onclick = showHomepageView;
+    if (btnReturnHome) btnReturnHome.onclick = (e) => { e.preventDefault(); showHomepageView(); };
 
     // Modal launchers from Home
     if (btnHeroBrain) {
@@ -16625,7 +16391,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
         generateCode();
         showPlannerView();
         promptMergeAutonCpp();
-        showToast("⚡ Loaded Override Match routine into planner!");
+        showToast("Loaded Override Match routine into planner!");
       };
     }
 
@@ -16654,7 +16420,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
         generateCode();
         showPlannerView();
         promptMergeAutonCpp();
-        showToast("⚡ Loaded 60-Second Full Field Skills routine into planner!");
+        showToast("Loaded 60-Second Full Field Skills routine into planner!");
       };
     }
 
@@ -16681,7 +16447,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
         generateCode();
         showPlannerView();
         promptMergeAutonCpp();
-        showToast("⚡ Loaded Solo Autonomous Win Point routine into planner!");
+        showToast("Loaded Solo Autonomous Win Point routine into planner!");
       };
     }
 
@@ -16759,23 +16525,23 @@ lemlib::ControllerSettings ${currentMode}_controller(
         if (projectActionsMenu) projectActionsMenu.hidden = true;
         try {
           btnSyncCloud.disabled = true;
-          btnSyncCloud.textContent = "⏳ Syncing...";
+          btnSyncCloud.textContent = "Syncing...";
           if (window.ProjectManager.project?.lastAutonEditor !== "ide" && !window.ProjectManager.project?.rawCppPreserved) {
             syncPlannerIntoProjectManager();
           }
           let finalStr = "";
           await window.ProjectManager.saveToCloud((curr, total, progStr) => {
-            btnSyncCloud.textContent = `⏳ ${progStr}`;
+            btnSyncCloud.textContent = `${progStr}`;
             finalStr = progStr;
           }, false);
           await cloudSave(true);
           setCloudStatus("Synced", "ok");
-          showToast(`☁️ Multi-file project synchronized to cloud (${finalStr || "100%"})!`);
+          showToast(`Multi-file project synchronized to cloud (${finalStr || "100%"})!`);
         } catch (err) {
-          showToast(`⚠️ Cloud sync failed: ${err.message}`);
+          showToast(`Cloud sync failed: ${err.message}`);
         } finally {
           btnSyncCloud.disabled = false;
-          btnSyncCloud.textContent = "☁️ Sync Cloud";
+          btnSyncCloud.textContent = "Sync Cloud";
         }
       };
     }
@@ -16839,13 +16605,13 @@ lemlib::ControllerSettings ${currentMode}_controller(
     if (btnLoadDefault) {
       btnLoadDefault.onclick = () => {
         if (!window.ProjectManager) return;
-        window.promptWipeChallenge("Standard Competition Template", () => {
+        window.promptWipeChallenge("Starter project", () => {
           window.ProjectManager.wipeProject();
           window.ProjectManager.initDefaultProject("Override_LemLib_Bot");
           loadProjectAutonsIntoPlanner(false, true);
           updateProjectBanner();
           closeModal();
-          showToast("🚀 Current workspace wiped clean! Standard template loaded.");
+          showToast("Current workspace wiped clean! Standard template loaded.");
         });
       };
     }
@@ -16862,15 +16628,15 @@ lemlib::ControllerSettings ${currentMode}_controller(
               loadProjectAutonsIntoPlanner(false, true);
               updateProjectBanner();
               closeModal();
-              showToast("☁️ Previous workspace wiped! Synced cloud project loaded.");
+              showToast("Previous workspace wiped! Synced cloud project loaded.");
             } else {
               showToast("No project found in cloud. Sync your current project first!");
             }
           } catch (e) {
-            showToast(`⚠️ Cloud fetch failed: ${e.message}`);
+            showToast(`Cloud fetch failed: ${e.message}`);
           } finally {
             btnFetchCloud.disabled = false;
-            btnFetchCloud.textContent = "Fetch Cloud Project";
+            btnFetchCloud.textContent = "Open from account";
           }
         });
       };
@@ -16966,7 +16732,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
                     setCloudStatus("Synced", "ok");
                   } catch (cloudErr) {
                     console.error("Cloud sync on import failed:", cloudErr);
-                    showToast(`⚠️ Saved locally, but cloud sync warning: ${cloudErr.message}`, 4000);
+                    showToast(`Saved locally, but cloud sync warning: ${cloudErr.message}`, 4000);
                   }
                 }
 
@@ -16977,7 +16743,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
                     message: `✓ Successfully synced ${fileCount} files (${window.ProjectManager.formatBytes ? window.ProjectManager.formatBytes(totalBytes) : totalBytes + ' B'})`
                   });
                 }
-                showToast(`💥 Current workspace wiped! Imported "${targetName}" and synced to server!`);
+                showToast(`Current workspace wiped! Imported "${targetName}" and synced to server!`);
               });
             } else {
               showToast("Invalid project file: missing files map.");
@@ -17002,7 +16768,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
         a.download = `${window.ProjectManager.project.name || "Override_LemLib_Project"}.json`;
         a.click();
         URL.revokeObjectURL(url);
-        showToast("💾 Exported full multi-file project bundle!");
+        showToast("Exported full multi-file project bundle!");
       };
     }
   }
@@ -17099,12 +16865,12 @@ lemlib::ControllerSettings ${currentMode}_controller(
       btnTuningLinear.onclick = () => {
         tuningGraphType = "linear";
         btnTuningLinear.classList.add("active");
-        btnTuningLinear.style.background = "#1e293b";
-        btnTuningLinear.style.color = "#fff";
+        btnTuningLinear.style.background = "var(--card)";
+        btnTuningLinear.style.color = "var(--text-heading)";
         if (btnTuningAngular) {
           btnTuningAngular.classList.remove("active");
-          btnTuningAngular.style.background = "#0f172a";
-          btnTuningAngular.style.color = "#94a3b8";
+          btnTuningAngular.style.background = "var(--panel)";
+          btnTuningAngular.style.color = "var(--muted)";
         }
         drawPidTuningGraph(0);
       };
@@ -17114,12 +16880,12 @@ lemlib::ControllerSettings ${currentMode}_controller(
       btnTuningAngular.onclick = () => {
         tuningGraphType = "angular";
         btnTuningAngular.classList.add("active");
-        btnTuningAngular.style.background = "#1e293b";
-        btnTuningAngular.style.color = "#fff";
+        btnTuningAngular.style.background = "var(--card)";
+        btnTuningAngular.style.color = "var(--text-heading)";
         if (btnTuningLinear) {
           btnTuningLinear.classList.remove("active");
-          btnTuningLinear.style.background = "#0f172a";
-          btnTuningLinear.style.color = "#94a3b8";
+          btnTuningLinear.style.background = "var(--panel)";
+          btnTuningLinear.style.color = "var(--muted)";
         }
         drawPidTuningGraph(0);
       };
@@ -17147,7 +16913,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
       ];
 
       if (allItems.length === 0) {
-        container.innerHTML = `<div style="font-size:0.75rem;color:#64748b;padding:10px;">No devices declared in include/robot-config.h yet.</div>`;
+        container.innerHTML = `<div style="font-size:0.75rem;color:var(--muted);padding:10px;">No devices declared in include/robot-config.h yet.</div>`;
         return;
       }
 
@@ -17168,7 +16934,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
         card.onclick = () => {
           if (item.snippet) {
             navigator.clipboard?.writeText(item.snippet);
-            showToast(`📋 Copied '${item.snippet}' to clipboard!`);
+            showToast(`Copied '${item.snippet}' to clipboard!`);
           }
         };
         container.appendChild(card);
@@ -17201,8 +16967,8 @@ lemlib::ControllerSettings ${currentMode}_controller(
 
       if (totalIssues === 0) {
         list.innerHTML = `
-          <div style="font-size:0.75rem;color:#22c55e;background:rgba(34,197,94,0.1);padding:10px;border-radius:6px;border:1px solid rgba(34,197,94,0.3);">
-            ✅ No syntax, missing semicolon, or bracket errors in <strong>${escapeHtml(currentAutonFile)}</strong>.
+          <div style="font-size:0.75rem;color:var(--green-text);background:var(--green-soft);padding:10px;border-radius:var(--radius);border:1px solid var(--green-line);">
+            No syntax, missing semicolon, or bracket errors in <strong>${escapeHtml(currentAutonFile)}</strong>.
           </div>
         `;
         return;
@@ -17388,14 +17154,14 @@ lemlib::ControllerSettings ${currentMode}_controller(
     async function handleConnectToggle(options = {}) {
       if (window.V5BrainSerial.isConnected) {
         await window.V5BrainSerial.disconnect();
-        showToast("🔌 VEX V5 Brain Disconnected (--%)");
+        showToast("VEX V5 Brain Disconnected (--%)");
       } else {
-        showToast("🔌 Requesting VEX V5 Brain USB CDC connection...");
+        showToast("Requesting VEX V5 Brain USB CDC connection...");
         const ok = await window.V5BrainSerial.connect(options);
         if (ok) {
-          showToast(`🧠 Connected to VEX V5 Brain (${window.V5BrainSerial.status.name})!`);
+          showToast(`Connected to VEX V5 Brain (${window.V5BrainSerial.status.name})!`);
         } else {
-          showToast("ℹ️ V5 Brain not connected. Status is Disconnected (--%).", "info");
+          showToast("V5 Brain not connected. Status is Disconnected (--%).", "info");
         }
       }
     }
@@ -17408,7 +17174,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
     // Flash / Upload autonomous routine to Brain
     async function handleUploadToBrain(slotPicker, runAfter = false) {
       if (!window.V5BrainSerial.isConnected) {
-        showToast("⚠️ VEX V5 Brain is not connected via USB! Please connect robot first.", "warning");
+        showToast("VEX V5 Brain is not connected via USB! Please connect robot first.", "warning");
         openBrainModal();
         return false;
       }
@@ -17428,10 +17194,10 @@ lemlib::ControllerSettings ${currentMode}_controller(
           if (uploadProgressLabel) uploadProgressLabel.textContent = `Flashing '${routineName}' to Slot ${slot}... ${pct}%`;
         }, { runAfterUpload: runAfter });
 
-        showToast(`🚀 Flashed '${routineName}' to Slot ${slot} on VEX V5 Brain!`);
+        showToast(`Flashed '${routineName}' to Slot ${slot} on VEX V5 Brain!`);
         return true;
       } catch (err) {
-        showToast(`❌ Flashing failed: ${err.message}`);
+        showToast(`Flashing failed: ${err.message}`);
         return false;
       } finally {
         if (btnModalUpload) btnModalUpload.disabled = false;
@@ -17449,12 +17215,12 @@ lemlib::ControllerSettings ${currentMode}_controller(
     if (btnModalSyncSlots) {
       btnModalSyncSlots.onclick = async () => {
         if (!window.V5BrainSerial.isConnected) {
-          showToast("⚠️ Connect VEX device first.", "warning");
+          showToast("Connect VEX device first.", "warning");
           return;
         }
-        showToast("🔄 Querying program slots from V5 Brain QSPI flash...");
+        showToast("Querying program slots from V5 Brain QSPI flash...");
         await window.V5BrainSerial.queryProgramSlots();
-        showToast("✅ Synced program slots from V5 Brain!");
+        showToast("Synced program slots from V5 Brain!");
       };
     }
 
@@ -17471,9 +17237,9 @@ lemlib::ControllerSettings ${currentMode}_controller(
         window.V5BrainSerial.setCustomBinary(new Uint8Array(buf), file.name);
         if (modalCustomBinStatus) {
           modalCustomBinStatus.style.display = "block";
-          modalCustomBinStatus.textContent = `✅ Attached binary: ${file.name} (${(buf.byteLength / 1024).toFixed(1)} KB)`;
+          modalCustomBinStatus.textContent = `Attached binary: ${file.name} (${(buf.byteLength / 1024).toFixed(1)} KB)`;
         }
-        showToast(`📂 Loaded compiled V5 binary '${file.name}' for hardware flashing`, "success");
+        showToast(`Loaded compiled V5 binary '${file.name}' for hardware flashing`, "success");
       };
     }
 
@@ -17481,29 +17247,29 @@ lemlib::ControllerSettings ${currentMode}_controller(
     if (btnUploadAndRun) {
       btnUploadAndRun.onclick = async () => {
         if (!window.V5BrainSerial.isConnected) {
-          showToast("⚠️ VEX V5 Brain is not connected via USB!");
+          showToast("VEX V5 Brain is not connected via USB!");
           openBrainModal();
           return;
         }
-        
+
         btnUploadAndRun.disabled = true;
         const oldHtml = btnUploadAndRun.innerHTML;
-        btnUploadAndRun.innerHTML = "⏳ Uploading...";
-        btnUploadAndRun.style.background = "#f59e0b";
-        showToast("⚡ Starting Unified 1-Click Upload & Run...");
+        btnUploadAndRun.innerHTML = "Uploading...";
+        btnUploadAndRun.style.background = "var(--amber)";
+        showToast("Starting Unified 1-Click Upload & Run...");
 
         const slot = parseInt(debugSlotSelect?.value || "1", 10);
-        
+
         try {
           const uploaded = await handleUploadToBrain(debugSlotSelect, true);
           if (uploaded) {
             await new Promise((resolve) => setTimeout(resolve, 250));
-            showToast(`🚀 Starting routine in Slot ${slot}...`);
+            showToast(`Starting routine in Slot ${slot}...`);
             await window.V5BrainSerial.startProgram(slot, { mode: "autonomous" });
-            showToast("🟢 Robot running autonomously!");
+            showToast("Robot running autonomously!");
           }
         } catch (err) {
-          showToast(`❌ 1-Click failed: ${err.message}`);
+          showToast(`1-Click failed: ${err.message}`);
         } finally {
           btnUploadAndRun.disabled = false;
           btnUploadAndRun.innerHTML = oldHtml;
@@ -17515,46 +17281,46 @@ lemlib::ControllerSettings ${currentMode}_controller(
     if (btnModalRun) {
       btnModalRun.onclick = async () => {
         if (!window.V5BrainSerial.isConnected) {
-          showToast("⚠️ Connect VEX device first.", "warning");
+          showToast("Connect VEX device first.", "warning");
           return;
         }
         const slot = parseInt(modalSlotSelect?.value || "1", 10);
         const progName = window.V5BrainSerial.status.slots[slot - 1]?.name || `slot_${slot}.bin`;
         const ok = await window.V5BrainSerial.startProgram(slot, { mode: "autonomous" });
         if (ok) {
-          showToast(`▶ Running Slot ${slot} ('${progName}') on V5 Brain`, "success");
+          showToast(`Running Slot ${slot} ('${progName}') on V5 Brain`, "success");
         }
       };
     }
     if (btnDebugRun) {
       btnDebugRun.onclick = async () => {
         if (!window.V5BrainSerial.isConnected) {
-          showToast("⚠️ Connect VEX device first.", "warning");
+          showToast("Connect VEX device first.", "warning");
           return;
         }
         const slot = parseInt(debugSlotSelect?.value || "1", 10);
         await window.V5BrainSerial.startProgram(slot, { mode: "autonomous" });
-        showToast(`▶ Running Slot ${slot} on V5 Brain`, "success");
+        showToast(`Running Slot ${slot} on V5 Brain`, "success");
       };
     }
     if (btnModalStop) {
       btnModalStop.onclick = async () => {
         if (!window.V5BrainSerial.isConnected) {
-          showToast("⚠️ Connect VEX device first.", "warning");
+          showToast("Connect VEX device first.", "warning");
           return;
         }
         await window.V5BrainSerial.stopProgram();
-        showToast("⏹ Program Stopped & Robot Disabled on V5 Brain", "info");
+        showToast("Program Stopped & Robot Disabled on V5 Brain", "info");
       };
     }
     if (btnDebugStop) {
       btnDebugStop.onclick = async () => {
         if (!window.V5BrainSerial.isConnected) {
-          showToast("⚠️ Connect VEX device first.", "warning");
+          showToast("Connect VEX device first.", "warning");
           return;
         }
         await window.V5BrainSerial.stopProgram();
-        showToast("⏹ Program Stopped & Robot Disabled on V5 Brain", "info");
+        showToast("Program Stopped & Robot Disabled on V5 Brain", "info");
       };
     }
 
@@ -17566,12 +17332,12 @@ lemlib::ControllerSettings ${currentMode}_controller(
 
     const triggerCompMode = async (mode, secs, slotEl) => {
       if (!window.V5BrainSerial.isConnected) {
-        showToast("⚠️ Connect VEX device first.", "warning");
+        showToast("Connect VEX device first.", "warning");
         return;
       }
       const slot = parseInt(slotEl?.value || "1", 10);
       await window.V5BrainSerial.startProgram(slot, { mode, triggerCompetition: true });
-      showToast(mode === "autonomous" ? `🤖 Triggered 15s Autonomous in Slot ${slot}` : `🎮 Triggered Driver Control in Slot ${slot}`, "success");
+      showToast(mode === "autonomous" ? `Triggered 15s Autonomous in Slot ${slot}` : `Triggered Driver Control in Slot ${slot}`, "success");
     };
 
     if (btnModalCompAuton) btnModalCompAuton.onclick = () => triggerCompMode("autonomous", 15, modalSlotSelect);
@@ -17586,9 +17352,9 @@ lemlib::ControllerSettings ${currentMode}_controller(
         if (!window.V5BrainSerial) return;
         const count = window.V5BrainSerial.loadConfiguredSmartPorts(false);
         if (count > 0) {
-          showToast(`🔄 Loaded ${count} port definitions from project code`, "success");
+          showToast(`Loaded ${count} port definitions from project code`, "success");
         } else {
-          showToast("ℹ️ No port definitions found in project files.", "info");
+          showToast("No port definitions found in project files.", "info");
         }
         renderSmartports();
       };
@@ -17598,7 +17364,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
       btnSmartportsClear.onclick = () => {
         if (!window.V5BrainSerial) return;
         window.V5BrainSerial.clearSmartPorts();
-        showToast("🗑️ Smart ports list cleared to empty", "info");
+        showToast("Smart ports list cleared to empty", "info");
         renderSmartports();
       };
     }
@@ -17610,7 +17376,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
         if (!portStr) return;
         const portNum = parseInt(portStr, 10);
         if (isNaN(portNum) || portNum < 1 || portNum > 21) {
-          showToast("⚠️ Port must be between 1 and 21", "warning");
+          showToast("Port must be between 1 and 21", "warning");
           return;
         }
         const name = prompt("Enter device name (e.g. left_front, intake, imu):", `port_${portNum}`);
@@ -17624,7 +17390,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
           tempC: null,
           rpm: null
         });
-        showToast(`✅ Port ${portNum} mapped to ${name}`, "success");
+        showToast(`Port ${portNum} mapped to ${name}`, "success");
         renderSmartports();
       };
     }
@@ -17646,46 +17412,46 @@ lemlib::ControllerSettings ${currentMode}_controller(
 
       if (modalSmartportsBadge) {
         if (serial.isSimulated) {
-          modalSmartportsBadge.textContent = "⚡ Simulated Mode";
-          modalSmartportsBadge.style.background = "#f59e0b22";
-          modalSmartportsBadge.style.color = "#f59e0b";
+          modalSmartportsBadge.textContent = "Simulated Mode";
+          modalSmartportsBadge.style.background = "var(--amber-soft)";
+          modalSmartportsBadge.style.color = "var(--amber-text)";
         } else if (liveCount > 0) {
           modalSmartportsBadge.textContent = `● ${liveCount} Live Telemetry`;
-          modalSmartportsBadge.style.background = "#22c55e22";
-          modalSmartportsBadge.style.color = "#22c55e";
+          modalSmartportsBadge.style.background = "var(--green-soft)";
+          modalSmartportsBadge.style.color = "var(--green-text)";
         } else if (codeCount > 0) {
           modalSmartportsBadge.textContent = `○ ${codeCount} in Code (0 Live)`;
-          modalSmartportsBadge.style.background = "#0284c722";
-          modalSmartportsBadge.style.color = "#38bdf8";
+          modalSmartportsBadge.style.background = "var(--accent-soft)";
+          modalSmartportsBadge.style.color = "var(--accent-text)";
         } else {
           modalSmartportsBadge.textContent = "0 Live Ports";
-          modalSmartportsBadge.style.background = "#1e293b";
-          modalSmartportsBadge.style.color = "#94a3b8";
+          modalSmartportsBadge.style.background = "var(--card)";
+          modalSmartportsBadge.style.color = "var(--muted)";
         }
       }
 
       if (modalSmartportsNotice) {
         if (!serial.isConnected) {
-          modalSmartportsNotice.innerHTML = `🔌 <strong>Disconnected:</strong> Connect your VEX V5 device to view hardware diagnostics.`;
-          modalSmartportsNotice.style.borderColor = "#334155";
+          modalSmartportsNotice.innerHTML = `<strong>Disconnected:</strong> Connect your VEX V5 device to view hardware diagnostics.`;
+          modalSmartportsNotice.style.borderColor = "var(--border)";
         } else if (serial.isSimulated) {
-          modalSmartportsNotice.innerHTML = `⚡ <strong>Simulated Mode:</strong> Port telemetry is simulated for offline testing.`;
-          modalSmartportsNotice.style.borderColor = "#f59e0b44";
+          modalSmartportsNotice.innerHTML = `<strong>Simulated Mode:</strong> Port telemetry is simulated for offline testing.`;
+          modalSmartportsNotice.style.borderColor = "var(--amber-line)";
         } else if (status.controllerConnected) {
           if (liveCount > 0) {
-            modalSmartportsNotice.innerHTML = `🎮 <strong>Controller Bridge:</strong> Receiving live telemetry from running robot program for <strong>${liveCount}</strong> ports.`;
-            modalSmartportsNotice.style.borderColor = "#22c55e44";
+            modalSmartportsNotice.innerHTML = `<strong>Controller Bridge:</strong> Receiving live telemetry from running robot program for <strong>${liveCount}</strong> ports.`;
+            modalSmartportsNotice.style.borderColor = "var(--green-line)";
           } else {
-            modalSmartportsNotice.innerHTML = `🎮 <strong>V5 Controller USB Bridge Active:</strong> The bridge does not poll idle ports automatically. Live motor temps &amp; RPM appear while your LemLib/PROS program runs. Click <em>'Sync Code'</em> to load C++ definitions or <em>'➕ Port'</em> to map them manually.`;
-            modalSmartportsNotice.style.borderColor = "#38bdf844";
+            modalSmartportsNotice.innerHTML = `<strong>V5 Controller USB Bridge Active:</strong> The bridge does not poll idle ports automatically. Live motor temps &amp; RPM appear while your LemLib/PROS program runs. Click <em>'Sync Code'</em> to load C++ definitions or <em>'Port'</em> to map them manually.`;
+            modalSmartportsNotice.style.borderColor = "var(--accent-line)";
           }
         } else {
           if (liveCount > 0) {
-            modalSmartportsNotice.innerHTML = `⚡ <strong>Direct Brain USB:</strong> Streaming live telemetry for <strong>${liveCount}</strong> ports.`;
-            modalSmartportsNotice.style.borderColor = "#22c55e44";
+            modalSmartportsNotice.innerHTML = `<strong>Direct Brain USB:</strong> Streaming live telemetry for <strong>${liveCount}</strong> ports.`;
+            modalSmartportsNotice.style.borderColor = "var(--green-line)";
           } else {
-            modalSmartportsNotice.innerHTML = `⚡ <strong>Direct Brain USB:</strong> No active port telemetry stream. Start your robot program to stream live motor telemetry.`;
-            modalSmartportsNotice.style.borderColor = "#334155";
+            modalSmartportsNotice.innerHTML = `<strong>Direct Brain USB:</strong> No active port telemetry stream. Start your robot program to stream live motor telemetry.`;
+            modalSmartportsNotice.style.borderColor = "var(--border)";
           }
         }
       }
@@ -17700,9 +17466,9 @@ lemlib::ControllerSettings ${currentMode}_controller(
             const isLive = Boolean(dev.live);
             const isSim = Boolean(dev.simulated);
             const badgeColor = isLive ? "#22c55e" : (isSim ? "#f59e0b" : "#38bdf8");
-            const badgeLabel = isLive 
+            const badgeLabel = isLive
               ? `● Live${dev.tempC !== null && dev.tempC !== undefined ? ` (${dev.tempC}°C)` : ''}`
-              : (isSim ? `⚡ Sim (${dev.tempC}°C)` : `○ ${escapeHtml(dev.status || "In Code")}`);
+              : (isSim ? `Sim (${dev.tempC}°C)` : `○ ${escapeHtml(dev.status || "In Code")}`);
 
             card.innerHTML = `
               <div class="smartport-item-top">
@@ -17710,10 +17476,10 @@ lemlib::ControllerSettings ${currentMode}_controller(
                 <span style="color:${badgeColor};font-weight:600;">${badgeLabel}</span>
               </div>
               <div class="smartport-item-name">${escapeHtml(dev.name)}</div>
-              <div class="smartport-item-type" style="color:#94a3b8;">
+              <div class="smartport-item-type" style="color:var(--muted);">
                 ${escapeHtml(dev.type)}
                 ${dev.rpm !== null && dev.rpm !== undefined ? ` • ${dev.rpm} RPM` : ''}
-                ${!isLive && !isSim ? '<span style="color:#64748b;font-size:0.65rem;"> (Awaiting stream)</span>' : ''}
+                ${!isLive && !isSim ? '<span style="color:var(--muted);font-size:0.75rem;"> (Awaiting stream)</span>' : ''}
               </div>
             `;
             card.style.cursor = "pointer";
@@ -17727,8 +17493,8 @@ lemlib::ControllerSettings ${currentMode}_controller(
           } else {
             card.style.opacity = "0.45";
             card.innerHTML = `
-              <div class="smartport-item-top" style="color:#64748b;"><span>PORT ${p}</span><span>--</span></div>
-              <div class="smartport-item-name" style="color:#64748b;">Empty</div>
+              <div class="smartport-item-top" style="color:var(--muted);"><span>PORT ${p}</span><span>--</span></div>
+              <div class="smartport-item-name" style="color:var(--muted);">Empty</div>
               <div class="smartport-item-type">No device detected</div>
             `;
             card.style.cursor = "pointer";
@@ -17757,7 +17523,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
         const portKeys = Object.keys(ports);
         if (portKeys.length === 0) {
           debugSmartportsList.innerHTML = `
-            <div style="font-size:0.75rem;color:#64748b;padding:6px 0;font-style:italic;">
+            <div style="font-size:0.75rem;color:var(--muted);padding:6px 0;font-style:italic;">
               No smart port devices active. Live telemetry appears when robot program runs, or click 'Sync Code' in Brain modal.
             </div>
           `;
@@ -17770,7 +17536,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
             const statusColor = isLive ? "#22c55e" : (dev.simulated ? "#f59e0b" : "#38bdf8");
             row.innerHTML = `
               <span class="debug-port-num">P${p}</span>
-              <span class="debug-port-name">${escapeHtml(dev.name)} <small style="color:#94a3b8;">(${escapeHtml(dev.type)})</small></span>
+              <span class="debug-port-name">${escapeHtml(dev.name)} <small style="color:var(--muted);">(${escapeHtml(dev.type)})</small></span>
               <span class="debug-port-status" style="color:${statusColor};">
                 ${dev.tempC !== null && dev.tempC !== undefined ? `${dev.tempC}°C • ` : ''}${escapeHtml(dev.status)}
               </span>
@@ -17788,7 +17554,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
       // Top nav button
       if (btnConnectNav) {
         btnConnectNav.classList.toggle("connected", isConn);
-        btnConnectNav.textContent = isConn ? `🔌 ${status.name}` : "🔌 Connect Brain";
+        btnConnectNav.textContent = isConn ? `${status.name}` : "Connect Brain";
       }
 
       // Banner pill
@@ -17803,13 +17569,13 @@ lemlib::ControllerSettings ${currentMode}_controller(
         bannerBatt.classList.toggle("disconnected", !isConn);
         const hasBrainBatt = (isConn && status.brainLinked !== false && status.batteryPct !== null && status.batteryPct !== undefined && status.batteryPct > 0);
         if (hasBrainBatt) {
-          bannerBatt.textContent = `⚡ ${status.batteryPct}%`;
+          bannerBatt.textContent = `${status.batteryPct}%`;
           bannerBatt.title = `V5 Robot Battery: ${status.batteryPct}% (${(status.batteryMv / 1000).toFixed(2)}V)`;
         } else if (isConn && status.controllerConnected) {
-          bannerBatt.textContent = "⚡ 🎮 USB Bridge (Bot Linked)";
+          bannerBatt.textContent = "USB Bridge (Bot Linked)";
           bannerBatt.title = "VEX V5 Controller USB Bridge Active • Wireless Link Active to Robot Brain";
         } else {
-          bannerBatt.textContent = "⚡ --%";
+          bannerBatt.textContent = "--%";
           bannerBatt.title = "V5 Battery: Disconnected (--%)";
         }
       }
@@ -17825,13 +17591,13 @@ lemlib::ControllerSettings ${currentMode}_controller(
         homeBatt.classList.toggle("disconnected", !isConn);
         const hasBrainBatt = (isConn && status.brainLinked !== false && status.batteryPct !== null && status.batteryPct !== undefined && status.batteryPct > 0);
         if (hasBrainBatt) {
-          homeBatt.textContent = `⚡ ${status.batteryPct}%`;
+          homeBatt.textContent = `${status.batteryPct}%`;
           homeBatt.title = `V5 Robot Battery: ${status.batteryPct}%`;
         } else if (isConn && status.controllerConnected) {
-          homeBatt.textContent = "⚡ 🎮 USB Bridge (Bot Linked)";
+          homeBatt.textContent = "USB Bridge (Bot Linked)";
           homeBatt.title = "VEX V5 Controller USB Bridge Active • Wireless Link Active to Robot Brain";
         } else {
-          homeBatt.textContent = "⚡ --%";
+          homeBatt.textContent = "--%";
           homeBatt.title = "V5 Battery: Disconnected (--%)";
         }
       }
@@ -17849,7 +17615,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
       }
       if (modalBrainSubtext) {
         if (!isConn) {
-          modalBrainSubtext.textContent = "Plug in VEX V5 USB cable to connect Web Serial CDC port";
+          modalBrainSubtext.textContent = "Plug in the Brain or controller by USB";
         } else if (status.controllerConnected) {
           modalBrainSubtext.textContent = `Controller USB Active (PID: 0x0503) • VEXnet Bridge Active • Ready to Flash`;
         } else {
@@ -17876,7 +17642,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
         if (hasBrainBatt) {
           modalBattPct.textContent = `${status.batteryPct}%`;
         } else if (isConn && status.controllerConnected) {
-          modalBattPct.textContent = "🎮 USB (Bot Linked)";
+          modalBattPct.textContent = "USB (Bot Linked)";
         } else {
           modalBattPct.textContent = "--%";
         }
@@ -17884,10 +17650,10 @@ lemlib::ControllerSettings ${currentMode}_controller(
       if (modalBattFill) {
         if (hasBrainBatt) {
           modalBattFill.style.width = `${status.batteryPct}%`;
-          modalBattFill.style.background = "#22c55e";
+          modalBattFill.style.background = "var(--green)";
         } else if (isConn && status.controllerConnected) {
           modalBattFill.style.width = "100%";
-          modalBattFill.style.background = "#38bdf8";
+          modalBattFill.style.background = "var(--accent)";
         } else {
           modalBattFill.style.width = "0%";
         }
@@ -17917,29 +17683,29 @@ lemlib::ControllerSettings ${currentMode}_controller(
       if (modalController) {
         if (!isConn) {
           modalController.textContent = "--";
-          modalController.style.color = "#94a3b8";
+          modalController.style.color = "var(--muted)";
         } else if (status.controllerConnected) {
           modalController.textContent = "Paired & Linked to Brain (VEXnet 3.0)";
-          modalController.style.color = "#22c55e";
+          modalController.style.color = "var(--green-text)";
         } else {
           modalController.textContent = "Direct Brain USB";
-          modalController.style.color = "#38bdf8";
+          modalController.style.color = "var(--accent-text)";
         }
       }
 
       const modalSystemPort = document.getElementById("modalSystemPort");
       if (modalSystemPort) {
         modalSystemPort.textContent = isConn ? (window.V5BrainSerial.isSimulated ? "Simulated Port" : "CDC 115200 Active") : "Unplugged";
-        modalSystemPort.style.color = isConn ? "#38bdf8" : "#94a3b8";
+        modalSystemPort.style.color = isConn ? "var(--accent-text)" : "var(--muted)";
       }
 
       // Debug pane
       if (debugBrainDot) debugBrainDot.className = `brain-status-dot ${isConn ? 'connected' : 'disconnected'}`;
       if (debugBrainStatusName) debugBrainStatusName.textContent = isConn ? `VEX V5 Brain: ${status.name}` : "VEX V5 Brain: Disconnected";
-      if (btnDebugConnect) btnDebugConnect.textContent = isConn ? "Disconnect" : "🔌 Connect USB";
+      if (btnDebugConnect) btnDebugConnect.textContent = isConn ? "Disconnect" : "Connect USB";
       if (debugBrainBattVal) {
         const hasBatt = (isConn && status.brainLinked !== false && status.batteryPct !== null && status.batteryMv >= 9000);
-        debugBrainBattVal.textContent = hasBatt ? `${status.batteryPct}% (${(status.batteryMv / 1000).toFixed(2)}V)` : (isConn && status.controllerConnected ? "🎮 USB (Bot Linked)" : "--% (-- V)");
+        debugBrainBattVal.textContent = hasBatt ? `${status.batteryPct}% (${(status.batteryMv / 1000).toFixed(2)}V)` : (isConn && status.controllerConnected ? "USB (Bot Linked)" : "--% (-- V)");
         debugBrainBattVal.classList.toggle("text-green", Boolean(hasBatt || (isConn && status.controllerConnected)));
         debugBrainBattVal.classList.toggle("text-muted", !hasBatt && !(isConn && status.controllerConnected));
       }
@@ -17951,12 +17717,12 @@ lemlib::ControllerSettings ${currentMode}_controller(
       if (debugBrainSlotVal) debugBrainSlotVal.textContent = isConn ? `Slot ${status.activeSlot} ${status.programRunning ? '(Running)' : '(Idle)'}` : "--";
       if (btnModalRun) {
         if (status.programRunning) {
-          btnModalRun.innerHTML = `▶ Running (Slot ${status.activeSlot})`;
-          btnModalRun.style.background = "#15803d";
-          btnModalRun.style.boxShadow = "0 0 10px rgba(34,197,94,0.45)";
+          btnModalRun.innerHTML = `Running (Slot ${status.activeSlot})`;
+          btnModalRun.style.background = "var(--green)";
+          btnModalRun.style.boxShadow = "none";
         } else {
-          btnModalRun.innerHTML = "▶ Run";
-          btnModalRun.style.background = "#16a34a";
+          btnModalRun.innerHTML = "Run";
+          btnModalRun.style.background = "var(--green)";
           btnModalRun.style.boxShadow = "";
         }
       }
@@ -17964,8 +17730,8 @@ lemlib::ControllerSettings ${currentMode}_controller(
         btnModalStop.style.opacity = status.programRunning ? "1" : "0.75";
       }
       if (btnDebugRun) {
-        btnDebugRun.innerHTML = status.programRunning ? `▶ Running (${status.activeSlot})` : "▶ Run";
-        btnDebugRun.style.background = status.programRunning ? "#15803d" : "#16a34a";
+        btnDebugRun.innerHTML = status.programRunning ? `Running (${status.activeSlot})` : "Run";
+        btnDebugRun.style.background = status.programRunning ? "var(--green)" : "var(--green)";
       }
 
       // Update Target Slot Selectors with live Brain slots
@@ -17973,7 +17739,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
         const curVal = modalSlotSelect.value;
         modalSlotSelect.innerHTML = status.slots.map(s => {
           const isSlotEmpty = !s.name || s.name === "Empty";
-          const label = isSlotEmpty ? `Slot ${s.slot}: [Empty Slot]` : `Slot ${s.slot}: ${s.name} (${s.sizeKb || 1} KB)`;
+          const label = isSlotEmpty ? `Slot ${s.slot} (empty)` : `Slot ${s.slot}: ${s.name} (${s.sizeKb || 1} KB)`;
           return `<option value="${s.slot}">${label}</option>`;
         }).join("");
         if (curVal) modalSlotSelect.value = curVal;
@@ -18000,11 +17766,11 @@ lemlib::ControllerSettings ${currentMode}_controller(
       if (debugApiStatus) {
         const supported = window.V5BrainSerial && window.V5BrainSerial.isWebSerialSupported();
         debugApiStatus.textContent = supported ? "Available" : "Unsupported";
-        debugApiStatus.style.color = supported ? "#22c55e" : "#f87171";
+        debugApiStatus.style.color = supported ? "var(--green-text)" : "var(--red-text)";
       }
       if (debugPortState) {
         debugPortState.textContent = isConn ? (window.V5BrainSerial.isSimulated ? "Simulated" : (status.controllerConnected ? "Controller USB (0x0503) • Bot Linked" : "Brain USB (0x0501)")) : "Unplugged";
-        debugPortState.style.color = isConn ? "#22c55e" : "#f59e0b";
+        debugPortState.style.color = isConn ? "var(--green-text)" : "var(--amber-text)";
       }
       if (debugRawBattMv) {
         if (isConn && status.batteryPct !== null && status.batteryMv) {
@@ -18017,12 +17783,12 @@ lemlib::ControllerSettings ${currentMode}_controller(
       }
       if (debugCdcState) {
         debugCdcState.textContent = isConn ? (window.V5BrainSerial.isSimulated ? "Simulated" : (status.controllerConnected ? "Controller Bridge Linked (VEXnet 3.0)" : (status.brainLinked ? "Linked (0xC9)" : "Direct USB"))) : "Idle";
-        debugCdcState.style.color = isConn ? "#38bdf8" : "#64748b";
+        debugCdcState.style.color = isConn ? "var(--accent-text)" : "var(--muted)";
       }
       if (modalSerialDebugBadge) {
         modalSerialDebugBadge.textContent = isConn ? (window.V5BrainSerial.isSimulated ? "SIMULATED" : (status.controllerConnected ? "CONTROLLER LINKED" : (status.brainLinked ? "CDC LINKED" : "CONNECTED"))) : "DISCONNECTED";
-        modalSerialDebugBadge.style.background = isConn ? "#15803d" : "#1e293b";
-        modalSerialDebugBadge.style.color = isConn ? "#ffffff" : "#94a3b8";
+        modalSerialDebugBadge.style.background = isConn ? "var(--green)" : "var(--card)";
+        modalSerialDebugBadge.style.color = isConn ? "var(--text-heading)" : "var(--muted)";
       }
 
       renderSmartports();
@@ -18046,7 +17812,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
     if (btnModalPingQuery1) {
       btnModalPingQuery1.onclick = () => {
         if (!window.V5BrainSerial.isConnected) {
-          showToast("⚠️ Connect V5 Device before sending Query1 packet.", "warning");
+          showToast("Connect V5 Device before sending Query1 packet.", "warning");
           return;
         }
         window.V5BrainSerial.sendQuery1();
@@ -18059,7 +17825,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
       btnForceDisconnect.onclick = async () => {
         await window.V5BrainSerial.disconnect();
         appendSerialDebugLog("[RESET] Forced disconnect. Battery strictly reset to --%.");
-        showToast("🔄 Disconnected & reset to --%");
+        showToast("Disconnected & reset to --%");
       };
     }
 
@@ -18070,9 +17836,9 @@ lemlib::ControllerSettings ${currentMode}_controller(
         const val = parseInt(input?.value, 10);
         if (val && val >= 5 && val <= 100) {
           window.V5BrainSerial.setControllerBatteryLevel(val);
-          showToast(`🔋 Robot battery synced from Controller LCD: ${val}%`, "success");
+          showToast(`Robot battery synced from Controller LCD: ${val}%`, "success");
         } else {
-          showToast("⚠️ Please enter a battery percentage between 5% and 100%", "warning");
+          showToast("Please enter a battery percentage between 5% and 100%", "warning");
         }
       };
     }
@@ -18083,7 +17849,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
           const input = document.getElementById("inputControllerBattPct");
           if (input) input.value = val;
           window.V5BrainSerial.setControllerBatteryLevel(val);
-          showToast(`🔋 Robot battery synced: ${val}%`, "success");
+          showToast(`Robot battery synced: ${val}%`, "success");
         }
       };
     });
@@ -18095,11 +17861,11 @@ lemlib::ControllerSettings ${currentMode}_controller(
         const jsonStr = JSON.stringify(report, null, 2);
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(jsonStr).then(() => {
-            showToast("📋 Serial debug report copied to clipboard!");
+            showToast("Serial debug report copied to clipboard!");
           });
         } else {
           appendSerialDebugLog(`\n[DEBUG REPORT]\n${jsonStr}`);
-          showToast("📋 Report output to debug console.");
+          showToast("Report output to debug console.");
         }
       };
     }
@@ -18155,9 +17921,9 @@ lemlib::ControllerSettings ${currentMode}_controller(
 
       const indent = typeof getIndentString === "function" ? getIndentString() : "    ";
       const hasDiff = window.ProjectManager.hasCodeDifference(paths, indent);
-      
+
       if (hasDiff && (proj.lastAutonEditor === "ide" || proj.rawCppPreserved)) {
-        console.log("🔄 External IDE changes or restored version detected. Synchronizing Visual Planner blocks...");
+        console.log("External IDE changes or restored version detected. Synchronizing Visual Planner blocks...");
         loadProjectAutonsIntoPlanner(showNotification, true);
       }
     }
@@ -18195,7 +17961,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
       const justSavedByTranslator = localStorage.getItem("lemlib_translator_just_saved") === "true";
       if (justSavedByTranslator) {
         localStorage.removeItem("lemlib_translator_just_saved");
-        console.log("🚀 Detected fresh translation from Translator. Synchronizing to project...");
+        console.log("Detected fresh translation from Translator. Synchronizing to project...");
         if (typeof window.ProjectManager.setProjectLibrary === "function") {
           const applyTpl = typeof window.ProjectManager.isDefaultProject === "function" && window.ProjectManager.isDefaultProject();
           window.ProjectManager.setProjectLibrary(getActiveLibrary(), { applyTemplate: applyTpl, bot });
@@ -18243,21 +18009,21 @@ lemlib::ControllerSettings ${currentMode}_controller(
         if (hasDiff) {
           const isFirstVisit = !localStorage.getItem("lemlib_first_visit_done") || localStorage.getItem("lemlib_tutorial_completed_v1") !== "true";
           if (proj.importedProject || proj.lastAutonEditor === "ide" || proj.rawCppPreserved || !isDefaultProj) {
-            console.log("📥 Loading autonomous routines from imported/IDE C++ code (src/autons.cpp)...");
+            console.log("Loading autonomous routines from imported/IDE C++ code (src/autons.cpp)...");
             loadProjectAutonsIntoPlanner(false, true);
           } else if (isFirstVisit && isDefaultProj) {
             // First time visitor on starter template: sync cleanly without diff prompt
-            console.log("🌟 First visit detected: syncing visual blocks into autons.cpp cleanly without diff prompt.");
+            console.log("First visit detected: syncing visual blocks into autons.cpp cleanly without diff prompt.");
             window.ProjectManager.updateAutonCppFromPlanner(paths, indent);
           } else {
-            console.log("⚠️ Conflict detected between visual blocks and src/autons.cpp. Prompting user...");
+            console.log("Conflict detected between visual blocks and src/autons.cpp. Prompting user...");
             promptMergeAutonCpp();
           }
         } else if (!paths || paths.length === 0) {
           loadProjectAutonsIntoPlanner(false, false);
         }
       } else if (fallbackRoutines.length > 0) {
-        console.log("📥 Loading autonomous routines from project C++ fallback (e.g. src/main.cpp)...");
+        console.log("Loading autonomous routines from project C++ fallback (e.g. src/main.cpp)...");
         loadProjectAutonsIntoPlanner(false, true);
       } else if (paths && paths.length > 0) {
         // Planner has routines, but src/autons.cpp is empty: only sync if starter default project
@@ -18296,7 +18062,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
       document.body.style.cursor = "col-resize";
       document.body.style.userSelect = "none";
       document.body.style.webkitUserSelect = "none";
-      
+
       // Prevent canvas/iframes from intercepting mouse events during drag
       document.querySelectorAll("canvas, iframe").forEach(el => el.style.pointerEvents = "none");
     });
@@ -18305,7 +18071,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
       if (!isDragging) return;
       const deltaX = e.clientX - startX;
       let newWidth = startWidth + deltaX;
-      
+
       // Enforce bounds
       const minW = 280;
       const maxW = Math.min(800, window.innerWidth * 0.6);
@@ -18313,7 +18079,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
       if (newWidth > maxW) newWidth = maxW;
 
       panel.style.width = newWidth + "px";
-      
+
       // Trigger canvas resize and redrawing
       if (typeof resizeCanvas === "function") {
         resizeCanvas();
@@ -18327,10 +18093,10 @@ lemlib::ControllerSettings ${currentMode}_controller(
       document.body.style.cursor = "";
       document.body.style.userSelect = "";
       document.body.style.webkitUserSelect = "";
-      
+
       // Restore pointer events
       document.querySelectorAll("canvas, iframe").forEach(el => el.style.pointerEvents = "");
-      
+
       // Save width
       localStorage.setItem("lemlib_panel_width", panel.offsetWidth);
     });
@@ -18338,7 +18104,19 @@ lemlib::ControllerSettings ${currentMode}_controller(
 
   // Ensure simulation canvas is directly displayed and drawn on load
   initMainSplitter();
-  showPlannerView();
+  if (window.location.hash === "#home") showHomepageView();
+  else showPlannerView();
+  // Links from other pages, e.g. index.html#replay, open that panel directly.
+  const PANEL_LINKS = {
+    replay: "navModeMatchReplay",
+    bottlenecks: "btnPidTuner",
+    collisions: "btnHudCollisionModal",
+    video: "btnExportVideo",
+    brain: "bannerBrainStatus",
+    scoring: "btnScoringBeta"
+  };
+  const panelButton = document.getElementById(PANEL_LINKS[window.location.hash.slice(1)] || "");
+  if (panelButton) setTimeout(() => panelButton.click(), 0);
   updateTimeDisplay();
 
   // ==========================================================================
@@ -18452,7 +18230,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
         textareaEl.parentNode.appendChild(warningsBox);
       }
       warningsBox.innerHTML = `
-        <div class="cpp-linter-title">⚠️ C++ Safe Mode Alerts:</div>
+        <div class="cpp-linter-title">C++ Safe Mode Alerts:</div>
         ${warnings.map(w => `<div class="cpp-linter-msg">• ${w}</div>`).join("")}
       `;
     } else {
@@ -18562,7 +18340,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
     generateCode();
     try { updateTimeDisplay(); } catch (_) {}
 
-    showToast(`✨ Converted Waypoint #${idx + 1} to a smooth Bezier spline arc!`);
+    showToast(`Converted Waypoint #${idx + 1} to a smooth Bezier spline arc!`);
   }
 
   function fixSharpTurnEarlyExit(actionId, rangeInches) {
@@ -18578,13 +18356,13 @@ lemlib::ControllerSettings ${currentMode}_controller(
     generateCode();
     try { updateTimeDisplay(); } catch (_) {}
 
-    showToast(`🏃 Added ${r}" earlyExitRange to Waypoint #${idx + 1}!`);
+    showToast(`Added ${r}" earlyExitRange to Waypoint #${idx + 1}!`);
   }
 
   function fixAllSharpTurnsAutomatically() {
     const report = analyzeSharpAngleTransitions();
     if (!report.length) {
-      showToast("✨ Path is already smooth!");
+      showToast("Path is already smooth!");
       return;
     }
 
@@ -18610,7 +18388,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
 
     const modal = document.getElementById("sharpTurnModal");
     if (modal) modal.style.display = "none";
-    showToast(`⚡ Automatically optimized ${count} sharp turn transitions!`);
+    showToast(`Automatically optimized ${count} sharp turn transitions!`);
   }
 
   function renderSharpTurnModal() {
@@ -18625,17 +18403,17 @@ lemlib::ControllerSettings ${currentMode}_controller(
     const report = analyzeSharpAngleTransitions();
 
     if (!report.length) {
-      if (iconEl) iconEl.textContent = "✨";
+      if (iconEl) iconEl.textContent = "";
       if (titleEl) titleEl.textContent = "0 Sharp Turns Detected";
       if (subEl) subEl.textContent = "All waypoint transitions maintain smooth continuous velocity.";
       if (btnFixAll) btnFixAll.style.display = "none";
       if (tbody) {
-        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:20px;color:#34d399;font-weight:600;">✨ All movement transitions are smooth! Chassis maintains linear velocity.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:20px;color:var(--green-text);font-weight:600;">All movement transitions are smooth! Chassis maintains linear velocity.</td></tr>`;
       }
       return;
     }
 
-    if (iconEl) iconEl.textContent = "⚡";
+    if (iconEl) iconEl.textContent = "";
     if (titleEl) titleEl.textContent = `${report.length} Sharp ${report.length === 1 ? 'Turn' : 'Turns'} Detected`;
     if (subEl) subEl.textContent = `Chassis must brake to 0 in/s at sharp corner transitions. Convert to Bezier curves or set early exit.`;
     if (btnFixAll) btnFixAll.style.display = "inline-block";
@@ -18643,29 +18421,29 @@ lemlib::ControllerSettings ${currentMode}_controller(
     if (tbody) {
       tbody.innerHTML = report.map((item) => {
         return `
-          <tr style="border-bottom:1px solid #1e293b;background:rgba(15,23,42,0.4);">
-            <td style="padding:10px 12px;font-weight:700;color:#f8fafc;">
+          <tr style="border-bottom:1px solid var(--border);background:var(--card-inner);">
+            <td style="padding:10px 12px;font-weight:700;color:var(--text-heading);">
               Waypoint #${item.cornerWaypointNum}
-              <div style="font-size:0.7rem;color:#94a3b8;font-weight:normal;">(${item.cornerPose.x.toFixed(1)}", ${item.cornerPose.y.toFixed(1)}")</div>
+              <div style="font-size:0.75rem;color:var(--muted);font-weight:normal;">(${item.cornerPose.x.toFixed(1)}", ${item.cornerPose.y.toFixed(1)}")</div>
             </td>
             <td style="padding:10px 12px;">
-              <span class="badge warning-badge" style="background:rgba(245,158,11,0.2);color:#fbbf24;border:1px solid rgba(245,158,11,0.4);padding:2px 6px;border-radius:4px;font-weight:700;">
-                ⚡ ${item.angleDelta}° Sharp
+              <span class="badge warning-badge" style="background:var(--amber-soft);color:var(--amber-text);border:1px solid var(--amber-line);padding:2px 6px;border-radius:var(--radius);font-weight:700;">
+                ${item.angleDelta}° Sharp
               </span>
             </td>
-            <td style="padding:10px 12px;color:#cbd5e1;font-family:ui-monospace, monospace;">
+            <td style="padding:10px 12px;color:var(--text);font-family:var(--font-mono);">
               ${item.inHeading}° → ${item.outHeading}°
             </td>
-            <td style="padding:10px 12px;color:#f87171;font-weight:600;">
+            <td style="padding:10px 12px;color:var(--red-text);font-weight:600;">
               Brakes to 0 in/s (~+${item.estimatedTimeLossSec}s)
             </td>
             <td style="padding:10px 12px;text-align:right;">
               <div style="display:flex;gap:6px;justify-content:flex-end;">
                 <button type="button" class="btn-xs-fix-bezier" data-fix-act="bezier" data-id="${item.actionId}">
-                  ✨ Bezier Curve
+                  Bezier Curve
                 </button>
                 <button type="button" class="btn-xs-fix-exit" data-fix-act="exit" data-id="${item.actionId}">
-                  🏃 6" Early Exit
+                  6" Early Exit
                 </button>
               </div>
             </td>
@@ -18736,26 +18514,26 @@ lemlib::ControllerSettings ${currentMode}_controller(
 
     const steps = [
       {
-        title: "🗺️ 2D Robot Field Simulator",
+        title: "2D Robot Field Simulator",
         desc: "Interactive canvas displaying your robot's live kinematics. Double-click anywhere to add target points, or click-and-drag the robot to reposition its starting pose.",
         targetId: "fieldCanvasCanvas", // standard canvas inside the simulator wrapper
         fallbackId: "fieldCanvas",
         pos: "right"
       },
       {
-        title: "🧩 Autonomous Block Palette",
+        title: "Autonomous Block Palette",
         desc: "Choose and click block actions like moveToPoint, moveToPose, turns, wait, loop, or custom C++ code to build your autonomous routine visually.",
         targetId: "plannerTabBar",
         pos: "bottom"
       },
       {
-        title: "🎯 Sequenced Auton Flowchart",
+        title: "Sequenced Auton Flowchart",
         desc: "Your block actions chain together sequentially here. Adjust speed ranges, timeouts, coordinates, and precision parameters on-the-fly with real-time range validation.",
         targetId: "actionFlow",
         pos: "bottom"
       },
       {
-        title: "⚡ Unified 1-Click Upload & Run",
+        title: "Unified 1-Click Upload & Run",
         desc: "Plug in your robot's V5 Brain via USB Web Serial. 1-click on this button compiles, uploads to the active slot, and runs it on the robot instantly!",
         targetId: "bannerBrainStatus",
         pos: "bottom"
@@ -18779,7 +18557,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
 
       // Position card beside the target element
       let target = document.getElementById(s.targetId) || document.getElementById(s.fallbackId);
-      
+
       // Temporarily clear old highlights
       document.querySelectorAll(".tour-highlight").forEach(el => el.classList.remove("tour-highlight"));
 
@@ -18940,18 +18718,17 @@ lemlib::ControllerSettings ${currentMode}_controller(
         item.innerHTML = `
           <div class="diagnostic-head">
             <span class="diagnostic-title">
-              <span>${d.icon}</span>
               <span>Step #${d.stepIndex}: ${escapeHtml(d.actionType)} ${d.targetCoords}</span>
             </span>
-            <span style="font-size:0.68rem;font-weight:700;color:${d.status === 'critical' ? '#ef4444' : (d.status === 'warning' ? '#f59e0b' : '#22c55e')};">
+            <span style="font-size:0.75rem;font-weight:700;color:${d.status === 'critical' ? 'var(--red-text)' : (d.status === 'warning' ? 'var(--amber-text)' : 'var(--green-text)')};">
               Max Err: ${d.maxErrorInches}" (${d.maxAngularErrorDeg}°)
             </span>
           </div>
           <div class="diagnostic-body">${escapeHtml(d.cause)}</div>
-          <div class="diagnostic-fix"><strong>💡 Fix:</strong> ${escapeHtml(d.fix)}</div>
-          <div style="font-size:0.65rem;color:var(--muted);display:flex;justify-content:space-between;margin-top:2px;">
+          <div class="diagnostic-fix"><strong>Fix:</strong> ${escapeHtml(d.fix)}</div>
+          <div style="font-size:0.75rem;color:var(--muted);display:flex;justify-content:space-between;margin-top:2px;">
             <span>Window: ${d.timeWindowSec}</span>
-            <span style="color:#38bdf8;font-weight:700;">Click to Scrub Here →</span>
+            <span style="color:var(--accent-text);font-weight:700;">Click to Scrub Here →</span>
           </div>
         `;
 
@@ -19186,8 +18963,8 @@ lemlib::ControllerSettings ${currentMode}_controller(
       if (isPlaying) return;
       isPlaying = true;
       if (btnPlayPause) {
-        btnPlayPause.textContent = "⏸ Pause";
-        btnPlayPause.style.background = "#ea580c";
+        btnPlayPause.textContent = "Pause";
+        btnPlayPause.style.background = "var(--amber)";
       }
       lastTimestamp = performance.now();
 
@@ -19216,8 +18993,8 @@ lemlib::ControllerSettings ${currentMode}_controller(
     function pauseReplay() {
       isPlaying = false;
       if (btnPlayPause) {
-        btnPlayPause.textContent = "▶ Play Replay";
-        btnPlayPause.style.background = "#0284c7";
+        btnPlayPause.textContent = "Play Replay";
+        btnPlayPause.style.background = "var(--accent)";
       }
       if (animRaf) cancelAnimationFrame(animRaf);
     }
@@ -19272,12 +19049,12 @@ lemlib::ControllerSettings ${currentMode}_controller(
       btn.addEventListener("click", () => {
         speedBtns.forEach(b => {
           b.classList.remove("active");
-          b.style.background = "#1e293b";
-          b.style.color = "#94a3b8";
+          b.style.background = "var(--card)";
+          b.style.color = "var(--muted)";
         });
         btn.classList.add("active");
-        btn.style.background = "#0284c7";
-        btn.style.color = "#fff";
+        btn.style.background = "var(--accent)";
+        btn.style.color = "var(--text-heading)";
         playbackSpeed = parseFloat(btn.getAttribute("data-speed")) || 1.0;
       });
     });
@@ -19358,7 +19135,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
 
       if (navigator.clipboard) {
         navigator.clipboard.writeText(rep).then(() => {
-          alert("📋 Analysis report copied to clipboard!");
+          alert("Analysis report copied to clipboard!");
         }).catch(() => {
           prompt("Copy analysis report:", rep);
         });
