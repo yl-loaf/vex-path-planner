@@ -19,6 +19,53 @@ service cloud.firestore {
     }
 
     // ------------------------------------------------------------------------
+    // Feedback
+    //
+    // Any visitor can send some. Only the site owner's account can read it.
+    // ------------------------------------------------------------------------
+    function isSiteOwner() {
+      return verified() && me() == 'smashyblocks7@gmail.com';
+    }
+    function feedbackLimit() {
+      return /databases/$(database)/documents/feedback_limits/$(request.auth.uid);
+    }
+    function validFeedback(d) {
+      return d.keys().hasOnly(['type', 'page', 'message', 'email', 'build', 'browser', 'status', 'createdAt'])
+        && d.type in ['Bug', 'Idea', 'Question', 'Other']
+        && d.page in ['Planner', 'IDE', 'Translator', 'Tools', 'Competition', 'Team', 'Docs', 'Whole site']
+        && d.message is string && d.message.size() > 0 && d.message.size() <= 4000
+        && d.email is string && d.email.size() <= 200
+        && (d.email == '' || d.email.matches('^[^@\\s]+@[^@\\s]+[.][^@\\s]+$'))
+        && d.build is string && d.build.size() <= 40
+        && d.browser is string && d.browser.size() <= 400
+        && d.status == 'new'
+        && d.createdAt == request.time;
+    }
+
+    match /feedback/{id} {
+      allow read, delete: if isSiteOwner();
+      allow update: if isSiteOwner()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['new', 'done'];
+      // The limit record must be written at the same moment and name this message
+      allow create: if request.auth != null
+        && validFeedback(request.resource.data)
+        && getAfter(feedbackLimit()).data.lastAt == request.time
+        && getAfter(feedbackLimit()).data.feedbackId == id;
+    }
+
+    // One message a minute per browser. Clearing the browser's data starts a new
+    // record, so this slows spam down rather than stopping it.
+    match /feedback_limits/{uid} {
+      allow create, update: if request.auth != null
+        && uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['feedbackId', 'lastAt'])
+        && request.resource.data.feedbackId is string && request.resource.data.feedbackId.size() <= 40
+        && request.resource.data.lastAt == request.time
+        && (resource == null || request.time > resource.data.lastAt + duration.value(60, 's'));
+    }
+
+    // ------------------------------------------------------------------------
     // Teams
     //
     // memberEmails, adminEmails and ownerEmail decide who can do what. The

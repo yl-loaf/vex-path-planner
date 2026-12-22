@@ -1,0 +1,275 @@
+// The Feedback page: a form anyone can use, and an inbox only the site owner can read.
+// firestore.rules enforces who can read feedback, what it may contain and how often it can be sent.
+(function () {
+  "use strict";
+
+  const OWNER_EMAIL = "smashyblocks7@gmail.com"; // also in firestore.rules
+  const PAGES = ["Planner", "IDE", "Translator", "Tools", "Competition", "Team", "Docs", "Whole site"];
+  const PAGE_BY_FILE = {
+    "": "Planner", "index.html": "Planner", "ide.html": "IDE", "translator.html": "Translator", "tools.html": "Tools",
+    "tm.html": "Competition", "team.html": "Team", "admin.html": "Team", "documentation.html": "Docs"
+  };
+  const LAST_SENT = "lemlib_feedback_sent_at";
+  const WAIT_MS = 60 * 1000;
+  const BATCH = 50;
+
+  const $ = (id) => document.getElementById(id);
+  const db = () => firebase.firestore();
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  // --------------------------------------------------------------------------
+  // Sending
+  // --------------------------------------------------------------------------
+  function pageTheyCameFrom() {
+    try {
+      const from = new URL(document.referrer);
+      if (from.origin !== window.location.origin) return "";
+      return PAGE_BY_FILE[from.pathname.split("/").pop()] || "";
+    } catch (_) {
+      return "";
+    }
+  }
+
+  function readForm() {
+    return {
+      type: document.querySelector('input[name="feedbackType"]:checked').value,
+      page: $("selFeedbackPage").value,
+      message: $("txtFeedbackMessage").value.trim(),
+      email: $("txtFeedbackEmail").value.trim(),
+      build: String(window.APP_BUILD || "").slice(0, 40),
+      browser: navigator.userAgent.slice(0, 400)
+    };
+  }
+
+  function showStatus(kind, text, link) {
+    const box = $("feedbackStatus");
+    box.className = "feedback-status " + kind;
+    box.textContent = text;
+    if (link) box.append(" ", link);
+    box.hidden = !text;
+  }
+
+  // When Firebase can't be reached, the message can still go out as an ordinary email
+  function emailInstead(item) {
+    const message = item.message.length > 1500
+      ? item.message.slice(0, 1500) + "\n\n(Cut short here. Paste the rest from the form.)"
+      : item.message;
+    const a = el("a", "", "Send it by email instead");
+    a.href = `mailto:${OWNER_EMAIL}?subject=${encodeURIComponent(`${item.type}: ${item.page}`)}` +
+      `&body=${encodeURIComponent(`${message}\n\nVersion: ${item.build}`)}`;
+    return a;
+  }
+
+  function lastSent() {
+    try { return Number(localStorage.getItem(LAST_SENT)) || 0; } catch (_) { return 0; }
+  }
+
+  async function save(item) {
+    if (typeof firebase === "undefined" || !firebase.firestore) throw new Error("Firebase didn't load");
+    await window.getIdToken(); // waits until Firebase knows this visitor, who may be anonymous
+    const user = firebase.auth().currentUser;
+    if (!user) throw new Error("No Firebase user");
+
+    const now = firebase.firestore.FieldValue.serverTimestamp();
+    const ref = db().collection("feedback").doc();
+    // A transaction fails when there's no connection. A plain write would wait and send itself later.
+    await db().runTransaction(async (tx) => {
+      tx.set(ref, { ...item, status: "new", createdAt: now });
+      tx.set(db().collection("feedback_limits").doc(user.uid), { feedbackId: ref.id, lastAt: now });
+    });
+  }
+
+  async function send(event) {
+    event.preventDefault();
+    const item = readForm();
+    const emailBox = $("txtFeedbackEmail");
+    if (!item.message) {
+      showStatus("error", "Write a message first.");
+      $("txtFeedbackMessage").focus();
+      return;
+    }
+    if (item.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(item.email)) {
+      showStatus("error", "That email address doesn't look right. Fix it, or leave it empty.");
+      emailBox.focus();
+      return;
+    }
+    const wait = Math.ceil((lastSent() + WAIT_MS - Date.now()) / 1000);
+    if (wait > 0 && wait <= 60) {
+      showStatus("error", `You just sent one. You can send another in ${wait} second${wait === 1 ? "" : "s"}.`);
+      return;
+    }
+
+    const btn = $("btnSendFeedback");
+    btn.disabled = true;
+    btn.textContent = "Sending…";
+    showStatus("", "");
+    const slow = setTimeout(() => showStatus("", "This is taking longer than usual. Keep the page open."), 8000);
+    try {
+      await save(item);
+      try { localStorage.setItem(LAST_SENT, String(Date.now())); } catch (_) {}
+      $("txtFeedbackMessage").value = "";
+      updateCount();
+      showStatus("ok", item.email ? "Sent. Thanks! If a reply is needed, it will go to " + item.email + "." : "Sent. Thanks!");
+      if (isOwner) loadInbox();
+    } catch (err) {
+      console.warn("Feedback wasn't sent:", err);
+      showStatus("error", "This wasn't sent. Your message is still here, so you can try again.", emailInstead(item));
+    } finally {
+      clearTimeout(slow);
+      btn.disabled = false;
+      btn.textContent = "Send feedback";
+    }
+  }
+
+  function updateCount() {
+    const box = $("txtFeedbackMessage");
+    const left = box.maxLength - box.value.length;
+    $("lblFeedbackCount").textContent = left <= 500 ? `${left} characters left` : "";
+  }
+
+  // --------------------------------------------------------------------------
+  // Inbox
+  // --------------------------------------------------------------------------
+  let isOwner = false;
+  let items = [];
+  let lastDoc = null;
+  let filter = "new";
+  let loads = 0;
+
+  async function loadInbox(more = false) {
+    const load = ++loads;
+    const note = $("inboxNote");
+    if (!more) note.textContent = "Loading…";
+    $("btnInboxMore").hidden = true;
+    try {
+      let query = db().collection("feedback").orderBy("createdAt", "desc").limit(BATCH);
+      if (more && lastDoc) query = query.startAfter(lastDoc);
+      const snap = await query.get();
+      if (load !== loads) return;
+      const loaded = snap.docs.map((doc) => ({ ...doc.data(), id: doc.id }));
+      items = more ? items.concat(loaded) : loaded;
+      lastDoc = snap.docs[snap.docs.length - 1] || lastDoc;
+      $("btnInboxMore").hidden = snap.docs.length < BATCH;
+      renderInbox();
+    } catch (err) {
+      if (load !== loads) return;
+      console.warn("Couldn't load feedback:", err);
+      note.textContent = err.code === "permission-denied"
+        ? "Firebase refused to open the inbox. Check that the latest firestore.rules are published in Firebase Console."
+        : "Couldn't load feedback. Check your connection, then press Refresh.";
+    }
+  }
+
+  function renderInbox() {
+    const shown = items.filter((item) => filter === "all" || (item.status === "done" ? "done" : "new") === filter);
+    $("inboxList").replaceChildren(...shown.map(card));
+    const older = $("btnInboxMore").hidden ? "" : " in the messages loaded so far";
+    $("inboxNote").textContent = shown.length ? "" : {
+      new: `Nothing new${older}.`, done: `Nothing marked as done${older}.`, all: "No feedback yet."
+    }[filter];
+    document.querySelectorAll("[data-inbox-filter]").forEach((btn) => {
+      const on = btn.dataset.inboxFilter === filter;
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-pressed", String(on));
+    });
+  }
+
+  function card(item) {
+    const node = el("article", "feedback-item");
+    const sent = item.createdAt?.toDate ? item.createdAt.toDate() : null;
+
+    const head = el("div", "feedback-item-head");
+    head.append(
+      el("strong", "", String(item.type)),
+      el("span", "", String(item.page)),
+      el("time", "", sent ? sent.toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "")
+    );
+    const details = el("div", "feedback-item-details", `Version ${item.build || "unknown"} · ${item.browser || "unknown browser"}`);
+
+    const actions = el("div", "feedback-item-actions");
+    if (item.email) {
+      const reply = el("a", "toolbar-btn", "Reply to " + item.email);
+      reply.href = `mailto:${encodeURIComponent(item.email).replace("%40", "@")}` +
+        `?subject=${encodeURIComponent("Your VEX LemLib feedback")}` +
+        `&body=${encodeURIComponent("\n\nYou wrote:\n> " + String(item.message).slice(0, 1000).replace(/\n/g, "\n> "))}`;
+      actions.append(reply);
+    }
+    const isDone = item.status === "done";
+    const mark = el("button", "toolbar-btn", isDone ? "Move back to New" : "Mark as done");
+    mark.type = "button";
+    mark.onclick = () => change(mark, "This wasn't changed.", async () => {
+      const status = isDone ? "new" : "done";
+      await db().collection("feedback").doc(item.id).update({ status });
+      item.status = status;
+    });
+    const remove = el("button", "toolbar-btn feedback-delete", "Delete");
+    remove.type = "button";
+    remove.onclick = () => {
+      if (!confirm("Delete this feedback? You can't get it back.")) return;
+      change(remove, "This wasn't deleted.", async () => {
+        await db().collection("feedback").doc(item.id).delete();
+        items = items.filter((other) => other !== item);
+      });
+    };
+    actions.append(mark, remove);
+
+    node.append(head, el("p", "feedback-item-message", String(item.message)), details, actions);
+    return node;
+  }
+
+  async function change(btn, failure, action) {
+    btn.disabled = true;
+    try {
+      await action();
+      renderInbox();
+    } catch (err) {
+      console.warn(failure, err);
+      btn.disabled = false;
+      alert(`${failure} Check your connection and try again.`);
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // Page
+  // --------------------------------------------------------------------------
+  function showAccount(user) {
+    const account = window.TeamStore.accountOf(user);
+    isOwner = account?.email === OWNER_EMAIL;
+    loads++; // ignore anything still loading for the previous account
+    items = [];
+    lastDoc = null;
+    $("inboxList").replaceChildren();
+    $("feedbackInbox").hidden = !isOwner;
+    $("ownerSignIn").hidden = isOwner;
+    $("lblOwnerNote").textContent = account && !isOwner
+      ? `You're signed in as ${account.email}. Only the site owner can read feedback.`
+      : "";
+    $("btnOwnerSignIn").textContent = account ? "Switch account" : "Site owner? Sign in to read feedback";
+    if (isOwner) loadInbox();
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const select = $("selFeedbackPage");
+    select.append(...PAGES.map((name) => new Option(name, name)));
+    select.value = pageTheyCameFrom() || "Whole site";
+
+    $("feedbackForm").addEventListener("submit", send);
+    $("txtFeedbackMessage").addEventListener("input", updateCount);
+    $("btnOwnerSignIn").addEventListener("click", () => window.TeamStore.signIn().catch((err) => alert(err.message)));
+    $("btnInboxSignOut").addEventListener("click", () => firebase.auth().signOut());
+    $("btnInboxRefresh").addEventListener("click", () => loadInbox());
+    $("btnInboxMore").addEventListener("click", () => loadInbox(true));
+    document.querySelectorAll("[data-inbox-filter]").forEach((btn) => btn.addEventListener("click", () => {
+      filter = btn.dataset.inboxFilter;
+      renderInbox();
+    }));
+    updateCount();
+    if (typeof firebase !== "undefined" && firebase.auth) firebase.auth().onAuthStateChanged(showAccount);
+  });
+})();

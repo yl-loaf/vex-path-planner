@@ -108,3 +108,17 @@
     init();
   }
 })();
+
+// On phones the main menu scrolls sideways. Start it where the current page's link shows.
+(function () {
+  function showCurrentLink() {
+    document.querySelectorAll('.suite-nav').forEach(function (nav) {
+      var link = nav.querySelector('.suite-nav-link.active');
+      if (!link || nav.scrollWidth <= nav.clientWidth) return;
+      var box = nav.getBoundingClientRect(), at = link.getBoundingClientRect();
+      if (at.right > box.right || at.left < box.left) nav.scrollLeft += at.right - box.right;
+    });
+  }
+  if (document.readyState === 'complete') showCurrentLink();
+  else window.addEventListener('load', showCurrentLink);
+})();

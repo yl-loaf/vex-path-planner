@@ -46,7 +46,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261222.k3" />
+  <link rel="stylesheet" href="style.css?v=20261222.k4" />
   <script>
     (function () {
       try {
@@ -72,6 +72,7 @@
         <a href="tm.html" class="suite-nav-link">Competition</a>
         <a href="team.html" class="suite-nav-link">Team</a>
         <a href="documentation.html" class="suite-nav-link">Docs</a>
+        <a href="feedback.html" class="suite-nav-link">Feedback</a>
       </nav>
       <div class="suite-header-right">
         <button type="button" id="btnHomeThemeToggle" class="btn-theme-toggle" aria-label="Toggle theme">
@@ -178,6 +179,12 @@
             </div>
           </div>
           <div class="editorial-ledger-item">
+            <div class="ledger-item-label">Feedback</div>
+            <div class="ledger-item-body">
+              If you send feedback, we store your message, the page it's about, the app version, your browser type and your email address if you leave one. It's kept in Firebase, and only the site's developer can read it.
+            </div>
+          </div>
+          <div class="editorial-ledger-item">
             <div class="ledger-item-label">Advertising &amp; Cookies</div>
             <div class="ledger-item-body">
               Third-party ad partners (such as Google AdSense) may use cookies to display ads based on prior visits. You can opt out of personalized advertising at any time through <a href="https://adssettings.google.com/" target="_blank" rel="noopener" style="color:var(--accent-text);">Google Ads Settings</a> or the <a href="https://optout.networkadvertising.org/" target="_blank" rel="noopener" style="color:var(--accent-text);">Network Advertising Initiative</a>.
@@ -190,7 +197,7 @@
       <section class="home-section" id="homeContact">
         <div class="section-editorial-header">
           <h2 class="editorial-section-title">Contact &amp; Bug Reports</h2>
-          <p class="section-meta-text">Found a parser bug or need help with a LemLib configuration? Email us directly.</p>
+          <p class="section-meta-text">Found a parser bug or need help with a LemLib configuration? Send feedback, or email us directly.</p>
         </div>
 
         <div class="editorial-contact-strip">
@@ -200,7 +207,10 @@
             <span class="contact-strip-meta">We typically reply within 24–48 hours.</span>
           </div>
           <div class="contact-strip-actions">
-            <a href="mailto:smashyblocks7@gmail.com?subject=VEX%20LemLib%20Planner%20Inquiry" class="btn-utilitarian-primary" style="text-decoration:none;">
+            <a href="feedback.html" class="btn-utilitarian-primary" style="text-decoration:none;">
+              Send feedback
+            </a>
+            <a href="mailto:smashyblocks7@gmail.com?subject=VEX%20LemLib%20Planner%20Inquiry" class="btn-utilitarian-secondary" style="text-decoration:none;">
               Send Email →
             </a>
             <a href="https://github.com/yl-loaf/vex-path-planner/issues" target="_blank" rel="noopener" class="btn-utilitarian-secondary" style="text-decoration:none;">
@@ -214,6 +224,7 @@
         <a href="#homeAbout">About</a>
         <a href="#homePrivacy">Privacy and ads</a>
         <a href="#homeContact">Contact</a>
+        <a href="feedback.html">Feedback</a>
         <a href="documentation.html">Docs</a>
         <a href="stats.html">Site statistics</a>
         <span>© 2026 VEX LemLib</span>
@@ -236,6 +247,7 @@
         <a href="tm.html" class="suite-nav-link">Competition</a>
         <a href="team.html" class="suite-nav-link">Team</a>
         <a href="documentation.html" class="suite-nav-link">Docs</a>
+        <a href="feedback.html" class="suite-nav-link">Feedback</a>
       </nav>
       <div class="suite-header-right">
         <button type="button" id="btnPlannerThemeToggle" class="btn-theme-toggle" aria-label="Toggle theme">
@@ -314,6 +326,7 @@
             <a href="stats.html" class="tools-menu-item">Visitor Stats</a>
             <button type="button" id="btnMenuAboutUs" class="tools-menu-item">About Us</button>
             <button type="button" id="btnMenuPrivacyPolicy" class="tools-menu-item">Privacy &amp; Data Policy</button>
+            <a href="feedback.html" class="tools-menu-item">Send Feedback</a>
             <button type="button" id="btnMenuContactUs" class="tools-menu-item">Contact Developer</button>
             <button type="button" id="btnHelp" class="tools-menu-item">Help &amp; Shortcuts</button>
           </div>
@@ -2416,7 +2429,10 @@ void autonomous() {
               smashyblocks7@gmail.com
             </a>
             <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap;">
-              <a href="mailto:smashyblocks7@gmail.com?subject=VEX%20LemLib%20Planner%20Question" class="btn-xs-clean" style="background:var(--accent); color:#fff; padding:6px 14px; border-radius:var(--radius); text-decoration:none; font-size:0.8rem; font-weight:600;">
+              <a href="feedback.html" class="btn-xs-clean" style="background:var(--accent); color:#fff; padding:6px 14px; border-radius:var(--radius); text-decoration:none; font-size:0.8rem; font-weight:600;">
+                Send feedback
+              </a>
+              <a href="mailto:smashyblocks7@gmail.com?subject=VEX%20LemLib%20Planner%20Question" class="btn-xs-clean" style="background:var(--card); color:var(--text); border:1px solid var(--border); padding:6px 14px; border-radius:var(--radius); text-decoration:none; font-size:0.8rem;">
                 Send Email →
               </a>
               <a href="https://github.com/yl-loaf/vex-path-planner/issues" target="_blank" rel="noopener" class="btn-xs-clean" style="background:var(--card); color:var(--text); border:1px solid var(--border); padding:6px 14px; border-radius:var(--radius); text-decoration:none; font-size:0.8rem;">
@@ -3276,26 +3292,26 @@ void autonomous() {
     </div>
   </div>
 
-  <script src="version.js?v=20261222.k3"></script>
+  <script src="version.js?v=20261222.k4"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script src="firebase-config.js?v=20261222.k3"></script>
-  <script src="analytics-tracker.js"></script>
-  <script src="google-drive-sync.js?v=20261222.k3"></script>
-  <script src="session-guard.js?v=20261222.k3"></script>
-  <script src="theme.js?v=20261222.k3"></script>
-  <script src="v5-brain-serial.js?v=20261222.k3"></script>
-  <script src="codegen.js?v=20261222.k3"></script>
-  <script src="starter-projects.js?v=20261222.k3"></script>
-  <script src="project-manager.js?v=20261222.k3"></script>
-  <script src="cpp-parser.js?v=20261222.k3"></script>
-  <script src="scoring-engine.js?v=20261222.k3"></script>
-  <script src="match-analysis-engine.js?v=20261222.k3"></script>
-  <script src="app.js?v=20261222.k3"></script>
-  <script src="tutorial.js?v=20261222.k3"></script>
+  <script src="firebase-config.js?v=20261222.k4"></script>
+  <script src="analytics-tracker.js?v=20261222.k4"></script>
+  <script src="google-drive-sync.js?v=20261222.k4"></script>
+  <script src="session-guard.js?v=20261222.k4"></script>
+  <script src="theme.js?v=20261222.k4"></script>
+  <script src="v5-brain-serial.js?v=20261222.k4"></script>
+  <script src="codegen.js?v=20261222.k4"></script>
+  <script src="starter-projects.js?v=20261222.k4"></script>
+  <script src="project-manager.js?v=20261222.k4"></script>
+  <script src="cpp-parser.js?v=20261222.k4"></script>
+  <script src="scoring-engine.js?v=20261222.k4"></script>
+  <script src="match-analysis-engine.js?v=20261222.k4"></script>
+  <script src="app.js?v=20261222.k4"></script>
+  <script src="tutorial.js?v=20261222.k4"></script>
   <script>
     (function () {
       if (window.history && window.history.replaceState && window.location.search.includes("reload=")) {

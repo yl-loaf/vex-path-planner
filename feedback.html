@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+  <link rel="shortcut icon" href="favicon.ico" />
+  <link rel="canonical" href="https://yl-loaf.github.io/vex-path-planner/feedback.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Feedback · VEX LemLib</title>
+  <meta name="description" content="Report a bug, suggest an idea or ask a question about the VEX LemLib path planner. No account needed." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=20261222.k4" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('vex_theme') || (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <header class="suite-header">
+    <a href="index.html#home" class="suite-brand" title="Home">VEX LemLib</a>
+    <nav class="suite-nav" aria-label="Main">
+      <a href="index.html" class="suite-nav-link">Planner</a>
+      <a href="ide.html" class="suite-nav-link">IDE</a>
+      <a href="translator.html" class="suite-nav-link">Translator</a>
+      <a href="tools.html" class="suite-nav-link">Tools</a>
+      <a href="tm.html" class="suite-nav-link">Competition</a>
+      <a href="team.html" class="suite-nav-link">Team</a>
+      <a href="documentation.html" class="suite-nav-link">Docs</a>
+      <a href="feedback.html" class="suite-nav-link active" aria-current="page">Feedback</a>
+    </nav>
+    <div class="suite-header-right">
+      <button type="button" id="btnFeedbackThemeToggle" class="btn-theme-toggle" aria-label="Toggle theme">
+        <span class="theme-toggle-icon"></span>
+        <span class="theme-toggle-text">Theme</span>
+      </button>
+    </div>
+  </header>
+  <div class="page-toolbar">
+    <div class="page-toolbar-left">
+      <h1 class="page-title">Feedback</h1>
+    </div>
+  </div>
+
+  <main class="feedback-page">
+    <section id="feedbackInbox" class="feedback-panel" aria-labelledby="inboxTitle" hidden>
+      <div class="feedback-inbox-head">
+        <h2 id="inboxTitle">Inbox</h2>
+        <button type="button" class="toolbar-btn" id="btnInboxRefresh">Refresh</button>
+        <button type="button" class="toolbar-btn" id="btnInboxSignOut">Sign out</button>
+      </div>
+      <div class="feedback-filters" role="group" aria-label="Show">
+        <button type="button" class="planner-tab-btn active" data-inbox-filter="new" aria-pressed="true">New</button>
+        <button type="button" class="planner-tab-btn" data-inbox-filter="done" aria-pressed="false">Done</button>
+        <button type="button" class="planner-tab-btn" data-inbox-filter="all" aria-pressed="false">All</button>
+      </div>
+      <p id="inboxNote" class="feedback-hint" role="status"></p>
+      <div id="inboxList"></div>
+      <button type="button" class="toolbar-btn" id="btnInboxMore" hidden>Load older messages</button>
+    </section>
+
+    <form id="feedbackForm" class="feedback-panel" novalidate>
+      <h2>Send feedback</h2>
+      <p class="feedback-hint">Found a bug, or have an idea? You don't need an account.</p>
+
+      <fieldset class="feedback-types">
+        <legend>Type</legend>
+        <label><input type="radio" name="feedbackType" value="Bug" checked /> Bug</label>
+        <label><input type="radio" name="feedbackType" value="Idea" /> Idea</label>
+        <label><input type="radio" name="feedbackType" value="Question" /> Question</label>
+        <label><input type="radio" name="feedbackType" value="Other" /> Other</label>
+      </fieldset>
+
+      <div class="form-group">
+        <label for="selFeedbackPage">Page it's about</label>
+        <select id="selFeedbackPage" class="form-input"></select>
+      </div>
+
+      <div class="form-group">
+        <label for="txtFeedbackMessage">Message</label>
+        <textarea id="txtFeedbackMessage" class="form-input" rows="8" maxlength="4000" aria-describedby="lblMessageHelp"></textarea>
+        <div class="feedback-under">
+          <span id="lblMessageHelp">For a bug, say what you did and what happened.</span>
+          <span id="lblFeedbackCount"></span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="txtFeedbackEmail">Email, if you want a reply (optional)</label>
+        <input type="email" id="txtFeedbackEmail" class="form-input" maxlength="200" autocomplete="email" />
+      </div>
+
+      <p class="feedback-hint">Only the site's developer can read this. Your browser type and the app version are sent with it.</p>
+      <button type="submit" id="btnSendFeedback" class="btn-team-primary">Send feedback</button>
+      <div id="feedbackStatus" class="feedback-status" role="status" hidden></div>
+    </form>
+
+    <p id="ownerSignIn" class="feedback-owner">
+      <span id="lblOwnerNote"></span>
+      <button type="button" id="btnOwnerSignIn" class="linkish">Site owner? Sign in to read feedback</button>
+    </p>
+  </main>
+
+  <script src="version.js?v=20261222.k4"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="firebase-config.js?v=20261222.k4"></script>
+  <script src="analytics-tracker.js?v=20261222.k4"></script>
+  <script src="team-store.js?v=20261222.k4"></script>
+  <script src="feedback.js?v=20261222.k4"></script>
+  <script src="theme.js?v=20261222.k4"></script>
+</body>
+</html>

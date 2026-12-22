@@ -8,6 +8,7 @@
   else if (path.includes('team.html') || path.endsWith('/team')) pageKey = 'team';
   else if (path.includes('admin.html') || path.endsWith('/admin')) pageKey = 'admin';
   else if (path.includes('documentation.html') || path.includes('docs.html') || path.includes('/docs')) pageKey = 'documentation';
+  else if (path.includes('feedback.html') || path.endsWith('/feedback')) pageKey = 'feedback';
   else if (path.includes('stats.html') || path.endsWith('/stats')) pageKey = 'stats';
   else if (path === '/' || path.endsWith('/vex-path-planner/') || path.endsWith('/vex-path-planner/index.html') || path.endsWith('/index.html')) pageKey = 'home';
 

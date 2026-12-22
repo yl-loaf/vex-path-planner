@@ -475,7 +475,8 @@ function maskIp(ip) {
 
 const PAGE_KEYS = {
   '': 'home', index: 'home', ide: 'ide', translator: 'translator', stats: 'stats', tools: 'tools',
-  team: 'team', tm: 'tm', competition: 'tm', admin: 'admin', documentation: 'documentation', docs: 'documentation'
+  team: 'team', tm: 'tm', competition: 'tm', admin: 'admin', documentation: 'documentation', docs: 'documentation',
+  feedback: 'feedback'
 };
 
 // Middleware to track page visits
@@ -495,6 +496,7 @@ app.use((req, res, next) => {
     pathUrl === '/admin' ||
     pathUrl === '/documentation' ||
     pathUrl === '/docs' ||
+    pathUrl === '/feedback' ||
     pathUrl === '/api/track'
   ) {
     const stats = getStats();
@@ -2173,6 +2175,11 @@ app.get(['/translator', '/translator.html'], (req, res) => {
 app.get(['/stats', '/stats.html'], (req, res) => {
   res.set(NO_CACHE_HEADERS);
   res.sendFile(path.join(__dirname, 'stats.html'));
+});
+
+app.get(['/feedback', '/feedback.html'], (req, res) => {
+  res.set(NO_CACHE_HEADERS);
+  res.sendFile(path.join(__dirname, 'feedback.html'));
 });
 
 app.get(['/tools', '/tools.html'], (req, res) => {
