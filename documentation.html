@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261222.k1" />
+  <link rel="stylesheet" href="style.css?v=20261222.k2" />
   <script>
     (function () {
       try {
@@ -871,7 +871,7 @@
         <ol>
           <li><strong>Create or Import:</strong> Click <em>Menu → Import .vpath</em> or create a new routine from scratch.</li>
           <li><strong>Configure Drivetrain:</strong> In the <em>Bot &amp; PID</em> tab, set your track width, wheel diameter (e.g. 2.75" or 3.25"), gear cartridge (e.g. 600 RPM blue), and motor ratio.</li>
-          <li><strong>Add Waypoints &amp; Subsystems:</strong> Click anywhere on the field canvas to add movement steps. Assign actions like <code>intake.move(127)</code> or <code>clamp.set_value(true)</code>.</li>
+          <li><strong>Add Waypoints &amp; Subsystems:</strong> Click anywhere on the field canvas to add movement steps. Assign actions like <code>intake.move(127)</code> or <code>clamp_piston.set_value(true)</code>.</li>
           <li><strong>Simulate:</strong> Press <kbd>Space</kbd> or click <em>Simulate</em> to watch the simulated kinematics, check for barrier collisions, and verify total match elapsed time (&le; 15.0s for Autonomous, &le; 60.0s for Skills).</li>
           <li><strong>Build:</strong> Open the IDE to check the code, then compile it on your computer with <code>pros make</code>.</li>
         </ol>
@@ -1014,8 +1014,8 @@
               <tr>
                 <td><span class="doc-badge-param">params.horizontalDrift</span></td>
                 <td>float</td>
-                <td><code>2.0</code></td>
-                <td>Allows lateral drift during high-speed turns to prevent wheel scrubbing and motor heat buildup.</td>
+                <td><code>0</code></td>
+                <td>How much the robot may slide in turns. Higher is faster in curves. <code>0</code> uses the value from your <code>Drivetrain</code> (about 2 for omni wheels, 8 with traction wheels).</td>
               </tr>
               <tr>
                 <td><span class="doc-badge-param">params.forwards</span></td>
@@ -1098,15 +1098,20 @@ mogoClamp.<span class="code-fn">set_value</span>(<span class="code-kw">true</spa
           <h2>chassis.follow() (Pure Pursuit)</h2>
         </div>
         <p class="doc-p">
-          Pure Pursuit follows pre-computed path files (e.g. exported from the planner) using a lookahead circle. The algorithm finds the intersection between the circle and the path ahead, steering smoothly toward it.
+          Pure Pursuit follows a path file from the <code>static</code> folder using a lookahead circle. The algorithm finds the intersection between the circle and the path ahead, steering smoothly toward it.
         </p>
         <div class="code-container">
           <div class="code-header">
             <span>Pure Pursuit Path Execution</span>
-            <button type="button" class="btn-copy-code" data-copy="chassis.follow(auton_path_txt, 4000, 15.0, {.forwards = true});">Copy</button>
+            <button type="button" class="btn-copy-code" data-copy="// At the top of the file. The path is static/auton_path.txt in the PROS project.&#10;ASSET(auton_path_txt);&#10;&#10;void follow_path() {&#10;    // Look 15 inches ahead, for at most 4 seconds&#10;    chassis.follow(auton_path_txt, 15, 4000);&#10;}">Copy</button>
           </div>
-          <pre><code><span class="code-comm">// Follow path asset with 15.0 inch lookahead radius</span>
-<span class="code-fn">chassis.follow</span>(auton_path_txt, <span class="code-num">4000</span>, <span class="code-num">15.0</span>, {.<span class="code-type">forwards</span> = <span class="code-kw">true</span>});</code></pre>
+          <pre><code><span class="code-comm">// At the top of the file. The path is static/auton_path.txt in the PROS project.</span>
+<span class="code-fn">ASSET</span>(auton_path_txt);
+
+<span class="code-type">void</span> <span class="code-fn">follow_path</span>() {
+    <span class="code-comm">// Look 15 inches ahead, for at most 4 seconds</span>
+    <span class="code-fn">chassis.follow</span>(auton_path_txt, <span class="code-num">15</span>, <span class="code-num">4000</span>);
+}</code></pre>
         </div>
       </section>
 
@@ -1188,7 +1193,7 @@ mogoClamp.<span class="code-fn">set_value</span>(<span class="code-kw">true</spa
               <tr>
                 <td><code>chassis.pid_swing_set(type, theta_deg, speed[, opp_speed])</code></td>
                 <td>Single-side pivot swing</td>
-                <td><code>ez::LEFT_SWING</code> or <code>ez::RIGHT_SWING</code></td>
+                <td><code>ez::LEFT_SWING</code> or <code>ez::RIGHT_SWING</code>, naming the side that drives</td>
               </tr>
               <tr>
                 <td><code>chassis.pid_wait()</code> / <code>pid_wait_quick_chain()</code> / <code>pid_wait_until(x)</code></td>
@@ -1202,19 +1207,19 @@ mogoClamp.<span class="code-fn">set_value</span>(<span class="code-kw">true</spa
         <div class="code-container">
           <div class="code-header">
             <span>Example: EZ-Template Odometry + Motion Chaining</span>
-            <button type="button" class="btn-copy-code" data-copy="void ez_mogo_rush() {&#10;    chassis.odom_xyt_set(-60_in, -24_in, 90_deg);&#10;    intake.move(127);&#10;&#10;    // Move smoothly through intermediate waypoint into target pose&#10;    chassis.pid_odom_set({&#10;        {{-36_in, -24_in}, ez::fwd, 110},&#10;        {{-12_in, -36_in, 135_deg}, ez::fwd, 95}&#10;    });&#10;    chassis.pid_wait_until(18_in);&#10;    clamp.set(true);&#10;    chassis.pid_wait();&#10;&#10;    chassis.pid_turn_set(0_deg, 90);&#10;    chassis.pid_wait_quick_chain();&#10;    chassis.pid_drive_set(24_in, 110);&#10;    chassis.pid_wait();&#10;}">Copy</button>
+            <button type="button" class="btn-copy-code" data-copy="void ez_mogo_rush() {&#10;    chassis.odom_xyt_set(-60_in, -24_in, 90_deg);&#10;    intake.move(127);&#10;&#10;    // Drive through the first point and into the second&#10;    chassis.pid_odom_set({&#10;        {{-36_in, -24_in}, ez::fwd, 110},&#10;        {{-12_in, -36_in, 135_deg}, ez::fwd, 95}&#10;    });&#10;    chassis.pid_wait_until(18_in);&#10;    clamp_piston.set_value(true);&#10;    chassis.pid_wait();&#10;&#10;    chassis.pid_turn_set(0_deg, 90);&#10;    chassis.pid_wait_quick_chain();&#10;    chassis.pid_drive_set(24_in, 110);&#10;    chassis.pid_wait();&#10;}">Copy</button>
           </div>
           <pre><code><span class="code-type">void</span> <span class="code-fn">ez_mogo_rush</span>() {
     <span class="code-fn">chassis.odom_xyt_set</span>(-<span class="code-num">60_in</span>, -<span class="code-num">24_in</span>, <span class="code-num">90_deg</span>);
     <span class="code-fn">intake.move</span>(<span class="code-num">127</span>);
 
-    <span class="code-comm">// Move smoothly through intermediate waypoint into target pose</span>
+    <span class="code-comm">// Drive through the first point and into the second</span>
     <span class="code-fn">chassis.pid_odom_set</span>({
-        {{-<span class="code-num">36_in</span>, -<span class="code-num">24_in</span>}, ez::<span class="code-type">fwd</span>, <span class="code-num">110</span>},
-        {{-<span class="code-num">12_in</span>, -<span class="code-num">36_in</span>, <span class="code-num">135_deg</span>}, ez::<span class="code-type">fwd</span>, <span class="code-num">95</span>}
+        {{-<span class="code-num">36_in</span>, -<span class="code-num">24_in</span>}, ez::fwd, <span class="code-num">110</span>},
+        {{-<span class="code-num">12_in</span>, -<span class="code-num">36_in</span>, <span class="code-num">135_deg</span>}, ez::fwd, <span class="code-num">95</span>}
     });
     <span class="code-fn">chassis.pid_wait_until</span>(<span class="code-num">18_in</span>);
-    <span class="code-fn">clamp.set</span>(<span class="code-kw">true</span>);
+    <span class="code-fn">clamp_piston.set_value</span>(<span class="code-kw">true</span>);
     <span class="code-fn">chassis.pid_wait</span>();
 
     <span class="code-fn">chassis.pid_turn_set</span>(<span class="code-num">0_deg</span>, <span class="code-num">90</span>);
@@ -1231,7 +1236,7 @@ mogoClamp.<span class="code-fn">set_value</span>(<span class="code-kw">true</spa
           <h2>RW-Template API Reference (VEXcode V5)</h2>
         </div>
         <p class="doc-p">
-          <strong>RW-Template</strong> runs on the VEXcode V5 SDK (<code>vex.h</code>) and exposes clean global motion functions. Speed limits are specified in <strong>Volts (<code>0–12.0 V</code>)</strong>, directions use <code>1</code> (forward / left swing) or <code>-1</code> (reverse / right swing), and every motion accepts an explicit millisecond <code>timeout</code>.
+          <strong>RW-Template</strong> runs on the VEXcode V5 SDK (<code>vex.h</code>) and exposes clean global motion functions. Speed limits are specified in <strong>Volts (<code>0–12.0 V</code>)</strong>, directions are <code>1</code> (forwards) or <code>-1</code> (backwards), and every motion takes a time limit in milliseconds. These names are from version 4.1.
         </p>
 
         <div class="doc-table-wrap">
@@ -1245,14 +1250,14 @@ mogoClamp.<span class="code-fn">set_value</span>(<span class="code-kw">true</spa
             </thead>
             <tbody>
               <tr>
-                <td><code>setOdom(x, y, heading)</code></td>
+                <td><code>setPose(x, y, heading)</code></td>
                 <td>Initialize odometry pose</td>
                 <td><code>x</code>, <code>y</code> (inches), <code>heading</code> (degrees)</td>
               </tr>
               <tr>
                 <td><code>moveToPoint(x, y, dir, timeout[, exit, maxVolt])</code></td>
                 <td>Drive to field coordinate</td>
-                <td><code>dir</code>: <code>1</code> fwd / <code>-1</code> rev; <code>timeout</code> (ms); optional exit range &amp; volts</td>
+                <td><code>dir</code>: <code>1</code> fwd / <code>-1</code> rev; <code>timeout</code> (ms). <code>exit = false</code> keeps moving into the next motion</td>
               </tr>
               <tr>
                 <td><code>driveTo(dist_in, timeout[, exit, maxVolt])</code></td>
@@ -1271,8 +1276,8 @@ mogoClamp.<span class="code-fn">set_value</span>(<span class="code-kw">true</spa
               </tr>
               <tr>
                 <td><code>swing(angle, dir, timeout)</code></td>
-                <td>Arc swing turn</td>
-                <td><code>dir = 1</code> left swing, <code>-1</code> right swing</td>
+                <td>Turn with one side</td>
+                <td><code>dir</code> is the direction the moving side drives. The turn direction decides which side that is</td>
               </tr>
             </tbody>
           </table>
@@ -1281,16 +1286,19 @@ mogoClamp.<span class="code-fn">set_value</span>(<span class="code-kw">true</spa
         <div class="code-container">
           <div class="code-header">
             <span>Example: RW-Template VEXcode Autonomous Routine</span>
-            <button type="button" class="btn-copy-code" data-copy="void rw_auton_left() {&#10;    setOdom(-60, -24, 90);&#10;    intake.spin(vex::fwd, 12, vex::volt);&#10;    moveToPoint(-24, -24, 1, 2000, 0.5, 10.5);&#10;    turnToPoint(-12, -48, -1, 1200);&#10;    moveToPoint(-12, -48, -1, 1800);&#10;    clamp.set(true);&#10;    wait(200, msec);&#10;    swing(0, 1, 1500);&#10;}">Copy</button>
+            <button type="button" class="btn-copy-code" data-copy="void rw_auton_left() {&#10;    setPose(-60, -24, 90);&#10;    intake.spin(fwd, 12, volt);&#10;    moveToPoint(-24, -24, 1, 2000, false, 10.5); // false: carry speed into the next motion&#10;    turnToPoint(-12, -48, -1, 1200);&#10;&#10;    // Back up, and clamp 12 inches into the move&#10;    runAsync([]{ moveToPoint(-12, -48, -1, 1800); });&#10;    waitUntilTraveled(12);&#10;    clamp_piston.set(true);&#10;&#10;    swing(0, 1, 1500);&#10;}">Copy</button>
           </div>
           <pre><code><span class="code-type">void</span> <span class="code-fn">rw_auton_left</span>() {
-    <span class="code-fn">setOdom</span>(-<span class="code-num">60</span>, -<span class="code-num">24</span>, <span class="code-num">90</span>);
-    <span class="code-fn">intake.spin</span>(vex::fwd, <span class="code-num">12</span>, vex::volt);
-    <span class="code-fn">moveToPoint</span>(-<span class="code-num">24</span>, -<span class="code-num">24</span>, <span class="code-num">1</span>, <span class="code-num">2000</span>, <span class="code-num">0.5</span>, <span class="code-num">10.5</span>);
+    <span class="code-fn">setPose</span>(-<span class="code-num">60</span>, -<span class="code-num">24</span>, <span class="code-num">90</span>);
+    <span class="code-fn">intake.spin</span>(fwd, <span class="code-num">12</span>, volt);
+    <span class="code-fn">moveToPoint</span>(-<span class="code-num">24</span>, -<span class="code-num">24</span>, <span class="code-num">1</span>, <span class="code-num">2000</span>, <span class="code-kw">false</span>, <span class="code-num">10.5</span>); <span class="code-comm">// false: carry speed into the next motion</span>
     <span class="code-fn">turnToPoint</span>(-<span class="code-num">12</span>, -<span class="code-num">48</span>, -<span class="code-num">1</span>, <span class="code-num">1200</span>);
-    <span class="code-fn">moveToPoint</span>(-<span class="code-num">12</span>, -<span class="code-num">48</span>, -<span class="code-num">1</span>, <span class="code-num">1800</span>);
-    <span class="code-fn">clamp.set</span>(<span class="code-kw">true</span>);
-    <span class="code-fn">wait</span>(<span class="code-num">200</span>, msec);
+
+    <span class="code-comm">// Back up, and clamp 12 inches into the move</span>
+    <span class="code-fn">runAsync</span>([]{ <span class="code-fn">moveToPoint</span>(-<span class="code-num">12</span>, -<span class="code-num">48</span>, -<span class="code-num">1</span>, <span class="code-num">1800</span>); });
+    <span class="code-fn">waitUntilTraveled</span>(<span class="code-num">12</span>);
+    <span class="code-fn">clamp_piston.set</span>(<span class="code-kw">true</span>);
+
     <span class="code-fn">swing</span>(<span class="code-num">0</span>, <span class="code-num">1</span>, <span class="code-num">1500</span>);
 }</code></pre>
         </div>
@@ -1323,12 +1331,12 @@ mogoClamp.<span class="code-fn">set_value</span>(<span class="code-kw">true</spa
               <tr>
                 <td><code>chassis.drive_to_point(x, y[, minV, maxV, headV])</code></td>
                 <td>Drive to coordinate</td>
-                <td>Automatically computes forward/reverse vector to <code>(x, y)</code></td>
+                <td>Drives backwards by itself if the point is behind the robot</td>
               </tr>
               <tr>
-                <td><code>chassis.drive_to_pose(x, y, angle[, lead, minV, maxV, headV])</code></td>
+                <td><code>chassis.drive_to_pose(x, y, angle[, lead, setback, minV, maxV, headV])</code></td>
                 <td>Boomerang curve to pose</td>
-                <td><code>lead</code> defaults to <code>0.5</code></td>
+                <td>Always drives in forwards. <code>lead</code> defaults to <code>chassis.boomerang_lead</code></td>
               </tr>
               <tr>
                 <td><code>chassis.drive_distance(dist[, heading, maxV, headV])</code></td>
@@ -1343,7 +1351,7 @@ mogoClamp.<span class="code-fn">set_value</span>(<span class="code-kw">true</spa
               <tr>
                 <td><code>chassis.left_swing_to_angle(angle)</code> / <code>right_swing_to_angle(angle)</code></td>
                 <td>One-side swing turn</td>
-                <td>Locks opposite side of drivetrain</td>
+                <td>The named side drives and the other side holds still</td>
               </tr>
             </tbody>
           </table>
@@ -1352,14 +1360,14 @@ mogoClamp.<span class="code-fn">set_value</span>(<span class="code-kw">true</spa
         <div class="code-container">
           <div class="code-header">
             <span>Example: JAR-Template VEXcode Autonomous Routine</span>
-            <button type="button" class="btn-copy-code" data-copy="void jar_auton_right() {&#10;    chassis.set_coordinates(-60, -60, 0);&#10;    intake.spin(vex::fwd, 12, vex::volt);&#10;    chassis.drive_to_point(-24, -24, 0, 10, 8);&#10;    chassis.drive_to_pose(0, -48, 180, 0.5, 0, 9, 8);&#10;    clamp.set(true);&#10;    wait(250, msec);&#10;    chassis.left_swing_to_angle(90);&#10;}">Copy</button>
+            <button type="button" class="btn-copy-code" data-copy="void jar_auton_right() {&#10;    chassis.set_coordinates(-60, -60, 0);&#10;    intake.spin(fwd, 12, volt);&#10;    chassis.drive_to_point(-24, -24, 0, 10, 8);&#10;    chassis.drive_to_pose(0, -48, 180, 0.5, 0, 0, 9, 8);&#10;    clamp_piston.set(true);&#10;    wait(250, msec);&#10;    chassis.left_swing_to_angle(90);&#10;}">Copy</button>
           </div>
           <pre><code><span class="code-type">void</span> <span class="code-fn">jar_auton_right</span>() {
     <span class="code-fn">chassis.set_coordinates</span>(-<span class="code-num">60</span>, -<span class="code-num">60</span>, <span class="code-num">0</span>);
-    <span class="code-fn">intake.spin</span>(vex::fwd, <span class="code-num">12</span>, vex::volt);
+    <span class="code-fn">intake.spin</span>(fwd, <span class="code-num">12</span>, volt);
     <span class="code-fn">chassis.drive_to_point</span>(-<span class="code-num">24</span>, -<span class="code-num">24</span>, <span class="code-num">0</span>, <span class="code-num">10</span>, <span class="code-num">8</span>);
-    <span class="code-fn">chassis.drive_to_pose</span>(<span class="code-num">0</span>, -<span class="code-num">48</span>, <span class="code-num">180</span>, <span class="code-num">0.5</span>, <span class="code-num">0</span>, <span class="code-num">9</span>, <span class="code-num">8</span>);
-    <span class="code-fn">clamp.set</span>(<span class="code-kw">true</span>);
+    <span class="code-fn">chassis.drive_to_pose</span>(<span class="code-num">0</span>, -<span class="code-num">48</span>, <span class="code-num">180</span>, <span class="code-num">0.5</span>, <span class="code-num">0</span>, <span class="code-num">0</span>, <span class="code-num">9</span>, <span class="code-num">8</span>);
+    <span class="code-fn">clamp_piston.set</span>(<span class="code-kw">true</span>);
     <span class="code-fn">wait</span>(<span class="code-num">250</span>, msec);
     <span class="code-fn">chassis.left_swing_to_angle</span>(<span class="code-num">90</span>);
 }</code></pre>
@@ -1519,7 +1527,7 @@ mogoClamp.<span class="code-fn">set_value</span>(<span class="code-kw">true</spa
                 <td>Set Starting Pose</td>
                 <td><code>chassis.setPose(x, y, θ)</code></td>
                 <td><code>chassis.odom_xyt_set(x_in, y_in, θ_deg)</code></td>
-                <td><code>setOdom(x, y, θ)</code> / <code>chassis.set_coordinates(x, y, θ)</code></td>
+                <td><code>setPose(x, y, θ)</code> / <code>chassis.set_coordinates(x, y, θ)</code></td>
               </tr>
               <tr>
                 <td>Drive to Coordinate</td>
@@ -1531,7 +1539,7 @@ mogoClamp.<span class="code-fn">set_value</span>(<span class="code-kw">true</spa
                 <td>Curve to Pose</td>
                 <td><code>chassis.moveToPose(x, y, θ, ms)</code></td>
                 <td><code>chassis.pid_odom_set({{x_in, y_in, θ_deg}, dir, spd})</code></td>
-                <td><code>moveToPoint(...) + turnToAngle</code> / <code>chassis.drive_to_pose(x, y, θ)</code></td>
+                <td><code>boomerang(x, y, dir, θ, lead, ms)</code> / <code>chassis.drive_to_pose(x, y, θ)</code></td>
               </tr>
               <tr>
                 <td>Turn to Heading</td>
@@ -1660,13 +1668,13 @@ mogoClamp.<span class="code-fn">set_value</span>(<span class="code-kw">true</spa
   </footer>
 
   <!-- Scripts -->
-  <script src="version.js?v=20261222.k1"></script>
+  <script src="version.js?v=20261222.k2"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <script src="firebase-config.js"></script>
   <script src="analytics-tracker.js"></script>
-  <script src="theme.js?v=20261222.k1"></script>
+  <script src="theme.js?v=20261222.k2"></script>
   <script>
     document.addEventListener("DOMContentLoaded", () => {
       // 1. Display Current App Build Version

@@ -130,8 +130,9 @@
       return "jar_template";
     }
     // RW-Template signatures
-    if (/\b(?:setOdom|turnToAngle|driveChassis|stopChassis)\s*\(/i.test(rawCode) ||
+    if (/\b(?:setOdom|turnToAngle|driveChassis|stopChassis|runAsync|waitForMotion|waitUntilTraveled|waitUntilTurned)\s*\(/i.test(rawCode) ||
         /\bboomerang\s*\([^)]*,\s*[-+]?1\s*,/i.test(rawCode) ||
+        /(?:^|[;{}\n])\s*setPose\s*\(/.test(rawCode) ||
         (/\b(?:driveTo|swing)\s*\(/i.test(rawCode) && !/chassis\.swingTo/i.test(rawCode)) ||
         (/moveToPoint\s*\([^)]*,\s*[-+]?1\s*,/i.test(rawCode) && /\b(?:wait|vex::wait|task::sleep)\s*\(/i.test(rawCode)) ||
         /\bRW[- ]?Template\b/i.test(rawCode)) {
@@ -151,8 +152,9 @@
     return { x: nx, y: ny };
   }
 
-  function advanceSimPose(simPose, act) {
+  function advanceSimPose(simPose, act, trackWidth = 12) {
     if (!simPose || !act) return simPose;
+    const from = simPose.theta;
     if (act.type === "moveToPoint") {
       const dx = Number(act.x) - simPose.x;
       const dy = Number(act.y) - simPose.y;
@@ -177,6 +179,13 @@
         if (act.forwards === false) deg += 180;
         simPose.theta = ((deg % 360) + 360) % 360;
       }
+    }
+    if (/^swing/.test(act.type)) {
+      // The robot pivots around its locked side
+      const h = (trackWidth / 2) * (act.lockedSide === "RIGHT" ? 1 : -1);
+      const r0 = (from * Math.PI) / 180, r1 = (simPose.theta * Math.PI) / 180;
+      simPose.x += h * (Math.cos(r0) - Math.cos(r1));
+      simPose.y -= h * (Math.sin(r0) - Math.sin(r1));
     }
     return simPose;
   }
@@ -236,471 +245,6 @@
     return "a" + Math.random().toString(36).slice(2, 9);
   }
 
-  // Parse multiple statements or code block into an array of actions
-  function parseStatementsToList(codeStr, defaultMaxSpeed = 127, defaultMinSpeed = 0, recursionDepth = 0, visitedFns = null, customFnsMap = null) {
-    if (!codeStr || typeof codeStr !== "string" || recursionDepth > 3) return [];
-    const trimmed = codeStr.trim();
-    if (!trimmed) return [];
-
-    // Split code by semicolons and nested blocks safely
-    const statements = [];
-    let cur = "";
-    let parenDepth = 0;
-    let braceDepth = 0;
-    let inString = false;
-    let stringChar = "";
-
-    for (let i = 0; i < trimmed.length; i++) {
-      const ch = trimmed[i];
-      const prev = i > 0 ? trimmed[i - 1] : "";
-
-      if (inString) {
-        cur += ch;
-        if (ch === stringChar && prev !== "\\") {
-          inString = false;
-        }
-        continue;
-      }
-
-      if (ch === '"' || ch === "'") {
-        inString = true;
-        stringChar = ch;
-        cur += ch;
-        continue;
-      }
-
-      if (ch === "(") parenDepth++;
-      else if (ch === ")") { if (parenDepth > 0) parenDepth--; }
-      else if (ch === "{") braceDepth++;
-      else if (ch === "}") { if (braceDepth > 0) braceDepth--; }
-
-      cur += ch;
-
-      if (braceDepth === 0 && parenDepth === 0) {
-        if (ch === ";" || ch === "\n" || (ch === "}" && prev !== "\\")) {
-          const stmt = cur.trim();
-          if (stmt && stmt !== ";") {
-            statements.push(stmt);
-          }
-          cur = "";
-        }
-      }
-    }
-    const rem = cur.trim();
-    if (rem && rem !== ";") statements.push(rem);
-
-    const result = [];
-    statements.forEach((stmt) => {
-      const act = parseStatementToAction(stmt, defaultMaxSpeed, defaultMinSpeed, recursionDepth, visitedFns, customFnsMap);
-      if (act) result.push(act);
-    });
-
-    return result;
-  }
-
-  // Parse a single C++ statement line into a LemLib action object or custom action
-  function parseStatementToAction(stmtStr, defaultMaxSpeed = 127, defaultMinSpeed = 0, recursionDepth = 0, visitedFns = null, customFnsMap = null) {
-    if (!stmtStr || recursionDepth > 4) return null;
-    const line = stmtStr.trim().replace(/;$/, "").trim();
-    if (!line) return null;
-
-    const activeFnsMap = customFnsMap || getActiveCustomFunctionsMap();
-
-    // Check if statement contains an if-else loop or ternary
-    if (recursionDepth <= 2 && (/^if\s*\(/i.test(line) || tryParseTernary(line))) {
-      const ifElseAct = parseIfElseFromCode(line, defaultMaxSpeed, defaultMinSpeed, recursionDepth + 1, visitedFns, activeFnsMap);
-      if (ifElseAct) {
-        return ifElseAct;
-      }
-    }
-
-    // Check if statement contains a while or for loop
-    if (recursionDepth <= 2 && /^(while|for)\s*\(/i.test(line)) {
-      const loopAct = parseLoopFromCode(line, defaultMaxSpeed, defaultMinSpeed, recursionDepth + 1, visitedFns, activeFnsMap);
-      if (loopAct) {
-        return loopAct;
-      }
-    }
-
-    // Helper: parse EZ-Template brace coordinates {x_in, y_in} or {x_in, y_in, theta_deg}
-    function parseEzBracedVec(str) {
-      const inner = String(str || "").trim().replace(/^\{|\}$/g, "");
-      const parts = splitCppArgsSafe(inner);
-      return parts.map((p) => evaluateNumericArg(p));
-    }
-
-    // Helper: parse EZ-Template drive/turn speed token (handles DRIVE_SPEED, TURN_SPEED, SWING_SPEED, numbers)
-    function parseEzSpeed(str, fallback = 110) {
-      if (!str) return fallback;
-      const s = str.trim();
-      if (/DRIVE_SPEED/i.test(s)) return 110;
-      if (/TURN_SPEED/i.test(s)) return 90;
-      if (/SWING_SPEED/i.test(s)) return 110;
-      const n = evaluateNumericArg(s);
-      return isNaN(n) ? fallback : Math.min(127, Math.max(10, Math.abs(n)));
-    }
-
-    // Helper: parse VEXcode voltage speed (0-12V -> 0-127)
-    function voltsTo127(v, fallback = 127) {
-      const n = evaluateNumericArg(v);
-      if (isNaN(n) || n <= 0) return fallback;
-      if (n <= 12.5) return Math.min(127, Math.round((n / 12) * 127));
-      return Math.min(127, Math.round(n));
-    }
-
-    // moveToPoint: handles BOTH LemLib chassis.moveToPoint(x, y, timeout, params) AND RW-Template moveToPoint(x, y, dir, timeout, ...)
-    const mtPointMatch = line.match(/^(?:([a-zA-Z0-9_]+)\s*(?:\.|->)\s*)?moveToPoint\s*\(([^;]+)\)$/i);
-    if (mtPointMatch && isValidChassisReceiver(mtPointMatch[1], "moveToPoint", activeFnsMap)) {
-      const hasChassisPrefix = !!mtPointMatch[1];
-      const mtArgs = splitCppArgsSafe(mtPointMatch[2]);
-      const thirdRaw = mtArgs[2] ? mtArgs[2].trim() : "";
-      const fourthVal = mtArgs[3] ? evaluateNumericArg(mtArgs[3]) : NaN;
-      const looksLikeRw = !hasChassisPrefix && mtArgs.length >= 4 && (thirdRaw === "1" || thirdRaw === "-1" || /^(?:fwd|rev)$/i.test(thirdRaw)) && !isNaN(fourthVal) && fourthVal >= 50;
-      if (looksLikeRw) {
-        const act = createDefaultAction("moveToPoint", defaultMaxSpeed, defaultMinSpeed);
-        act.x = evaluateNumericArg(mtArgs[0]) || 0;
-        act.y = evaluateNumericArg(mtArgs[1]) || 0;
-        act.forwards = !(thirdRaw === "-1" || /rev/i.test(thirdRaw));
-        act.timeout = parseInt(fourthVal, 10) || 2000;
-        if (mtArgs[5] != null) act.maxSpeed = voltsTo127(mtArgs[5], defaultMaxSpeed);
-        return act;
-      }
-      return buildMoveToPointOrThetaAction(mtPointMatch[2], hasChassisPrefix, defaultMaxSpeed, defaultMinSpeed, activeFnsMap);
-    }
-
-    // moveToPose (LemLib)
-    const mtPoseMatch = line.match(/^(?:([a-zA-Z0-9_]+)\s*(?:\.|->)\s*)?moveToPose\s*\(([^;]+)\)$/i);
-    if (mtPoseMatch && isValidChassisReceiver(mtPoseMatch[1], "moveToPose", activeFnsMap)) {
-      const isBezier = /bezier|spline/i.test(line);
-      const args = splitCppArgsSafe(mtPoseMatch[2]);
-      const act = createDefaultAction(isBezier ? "bezierCurve" : "moveToPose", defaultMaxSpeed, defaultMinSpeed);
-      act.x = evaluateNumericArg(args[0]) || 0;
-      act.y = evaluateNumericArg(args[1]) || 0;
-      act.theta = evaluateNumericArg(args[2]) || 0;
-      act.timeout = parseInt(evaluateNumericArg(args[3]), 10) || 2500;
-      let structParamStr = args.find((a) => a.startsWith("{") && a.endsWith("}"));
-      if (structParamStr) {
-        const p = parseLemlibStructParams(structParamStr);
-        act.forwards = p.forwards;
-        if (p.lead != null) act.lead = p.lead;
-        if (p.maxSpeed != null) act.maxSpeed = p.maxSpeed;
-        if (p.minSpeed != null) act.minSpeed = p.minSpeed;
-        if (p.earlyExitRange) act.earlyExitRange = p.earlyExitRange;
-        if (p.async) act.async = true;
-      }
-      if (args[args.length - 1]?.trim().toLowerCase() === "true") act.async = true;
-      return act;
-    }
-
-    // --- EZ-Template Statements ---
-    // chassis.pid_odom_set({{x, y[, theta]}, ez::fwd, speed})
-    const ezOdomMatch = line.match(/^(?:([a-zA-Z0-9_]+)\s*(?:\.|->)\s*)?pid_odom_set\s*\(([^;]+)\)$/i);
-    if (ezOdomMatch && isValidChassisReceiver(ezOdomMatch[1], "pid_odom_set", activeFnsMap)) {
-      let rawArgs = ezOdomMatch[2].trim();
-      if (rawArgs.startsWith("{") && rawArgs.endsWith("}")) {
-        rawArgs = rawArgs.slice(1, -1).trim();
-      }
-      const parts = splitCppArgsSafe(rawArgs);
-      // Single odom target: {x, y[, theta]}, dir, speed
-      if (parts[0] && parts[0].startsWith("{")) {
-        const vec = parseEzBracedVec(parts[0]);
-        // If nested multi-waypoint: parts[0] itself contains '{'
-        if (parts[0].slice(1).includes("{")) {
-          const innerParts = splitCppArgsSafe(parts[0].slice(1, -1).trim());
-          const firstVec = parseEzBracedVec(innerParts[0]);
-          const hasTheta = firstVec.length >= 3 && !isNaN(firstVec[2]);
-          const act = createDefaultAction(hasTheta ? "moveToPose" : "moveToPoint", defaultMaxSpeed, defaultMinSpeed);
-          act.x = isNaN(firstVec[0]) ? 0 : firstVec[0];
-          act.y = isNaN(firstVec[1]) ? 0 : firstVec[1];
-          if (hasTheta) act.theta = firstVec[2];
-          act.forwards = !/rev/i.test(innerParts[1] || "");
-          act.maxSpeed = parseEzSpeed(innerParts[2], 110);
-          return act;
-        }
-        const hasTheta = vec.length >= 3 && !isNaN(vec[2]);
-        const act = createDefaultAction(hasTheta ? "moveToPose" : "moveToPoint", defaultMaxSpeed, defaultMinSpeed);
-        act.x = isNaN(vec[0]) ? 0 : vec[0];
-        act.y = isNaN(vec[1]) ? 0 : vec[1];
-        if (hasTheta) act.theta = vec[2];
-        act.forwards = !/rev/i.test(parts[1] || "");
-        act.maxSpeed = parseEzSpeed(parts[2], 110);
-        return act;
-      }
-    }
-
-    // chassis.pid_turn_set(theta, speed) OR chassis.pid_turn_set({x, y}, dir, speed)
-    const ezTurnMatch = line.match(/^(?:([a-zA-Z0-9_]+)\s*(?:\.|->)\s*)?pid_turn_set\s*\(([^;]+)\)$/i);
-    if (ezTurnMatch && isValidChassisReceiver(ezTurnMatch[1], "pid_turn_set", activeFnsMap)) {
-      const args = splitCppArgsSafe(ezTurnMatch[2]);
-      if (args[0] && args[0].trim().startsWith("{")) {
-        const vec = parseEzBracedVec(args[0]);
-        const act = createDefaultAction("turnToPoint", defaultMaxSpeed, defaultMinSpeed);
-        act.x = isNaN(vec[0]) ? 0 : vec[0];
-        act.y = isNaN(vec[1]) ? 0 : vec[1];
-        act.forwards = !/rev/i.test(args[1] || "");
-        act.maxSpeed = parseEzSpeed(args[2], 90);
-        return act;
-      }
-      const act = createDefaultAction("turnToHeading", defaultMaxSpeed, defaultMinSpeed);
-      act.theta = evaluateNumericArg(args[0]) || 0;
-      act.maxSpeed = parseEzSpeed(args[1], 90);
-      return act;
-    }
-
-    // chassis.pid_swing_set(ez::LEFT_SWING, theta, speed)
-    const ezSwingMatch = line.match(/^(?:([a-zA-Z0-9_]+)\s*(?:\.|->)\s*)?pid_swing_set\s*\(([^;]+)\)$/i);
-    if (ezSwingMatch && isValidChassisReceiver(ezSwingMatch[1], "pid_swing_set", activeFnsMap)) {
-      const args = splitCppArgsSafe(ezSwingMatch[2]);
-      const act = createDefaultAction("swingToHeading", defaultMaxSpeed, defaultMinSpeed);
-      act.lockedSide = parseDriveSideEnum(args[0]);
-      act.theta = evaluateNumericArg(args[1]) || 0;
-      act.maxSpeed = parseEzSpeed(args[2], 110);
-      return act;
-    }
-
-    // chassis.pid_wait_until(dist) / pid_wait()
-    const ezWaitUntilMatch = line.match(/^(?:[a-zA-Z0-9_]+\s*(?:\.|->)\s*)?pid_wait_until\s*\(\s*([^)]+)\s*\)$/i);
-    if (ezWaitUntilMatch) {
-      const act = createDefaultAction("wait", defaultMaxSpeed, defaultMinSpeed);
-      act.waitType = "distance";
-      act.distance = evaluateNumericArg(ezWaitUntilMatch[1]) || 12;
-      return act;
-    }
-    if (/^(?:[a-zA-Z0-9_]+\s*(?:\.|->)\s*)?pid_wait(?:_quick(?:_chain)?)?\s*\(\s*\)$/i.test(line)) {
-      const act = createDefaultAction("wait", defaultMaxSpeed, defaultMinSpeed);
-      act.waitType = "done";
-      return act;
-    }
-
-    // --- JAR-Template Statements ---
-    const jarPointMatch = line.match(/^(?:([a-zA-Z0-9_]+)\s*(?:\.|->)\s*)?drive_to_point\s*\(([^;]+)\)$/i);
-    if (jarPointMatch && isValidChassisReceiver(jarPointMatch[1], "drive_to_point", activeFnsMap)) {
-      const args = splitCppArgsSafe(jarPointMatch[2]);
-      const act = createDefaultAction("moveToPoint", defaultMaxSpeed, defaultMinSpeed);
-      act.x = evaluateNumericArg(args[0]) || 0;
-      act.y = evaluateNumericArg(args[1]) || 0;
-      if (args[3] != null) act.maxSpeed = voltsTo127(args[3], defaultMaxSpeed);
-      return act;
-    }
-    const jarPoseMatch = line.match(/^(?:([a-zA-Z0-9_]+)\s*(?:\.|->)\s*)?drive_to_pose\s*\(([^;]+)\)$/i);
-    if (jarPoseMatch && isValidChassisReceiver(jarPoseMatch[1], "drive_to_pose", activeFnsMap)) {
-      const args = splitCppArgsSafe(jarPoseMatch[2]);
-      const act = createDefaultAction("moveToPose", defaultMaxSpeed, defaultMinSpeed);
-      act.x = evaluateNumericArg(args[0]) || 0;
-      act.y = evaluateNumericArg(args[1]) || 0;
-      act.theta = evaluateNumericArg(args[2]) || 0;
-      if (args[4] != null) act.maxSpeed = voltsTo127(args[4], defaultMaxSpeed);
-      return act;
-    }
-    const jarTurnMatch = line.match(/^(?:([a-zA-Z0-9_]+)\s*(?:\.|->)\s*)?turn_to_angle\s*\(([^;]+)\)$/i);
-    if (jarTurnMatch && isValidChassisReceiver(jarTurnMatch[1], "turn_to_angle", activeFnsMap)) {
-      const args = splitCppArgsSafe(jarTurnMatch[2]);
-      const act = createDefaultAction("turnToHeading", defaultMaxSpeed, defaultMinSpeed);
-      act.theta = evaluateNumericArg(args[0]) || 0;
-      if (args[1] != null) act.maxSpeed = voltsTo127(args[1], defaultMaxSpeed);
-      return act;
-    }
-    const jarTurnPtMatch = line.match(/^(?:([a-zA-Z0-9_]+)\s*(?:\.|->)\s*)?turn_to_point\s*\(([^;]+)\)$/i);
-    if (jarTurnPtMatch && isValidChassisReceiver(jarTurnPtMatch[1], "turn_to_point", activeFnsMap)) {
-      const args = splitCppArgsSafe(jarTurnPtMatch[2]);
-      const act = createDefaultAction("turnToPoint", defaultMaxSpeed, defaultMinSpeed);
-      act.x = evaluateNumericArg(args[0]) || 0;
-      act.y = evaluateNumericArg(args[1]) || 0;
-      return act;
-    }
-    const jarSwingMatch = line.match(/^(?:([a-zA-Z0-9_]+)\s*(?:\.|->)\s*)?(left|right)_swing_to_angle\s*\(([^;]+)\)$/i);
-    if (jarSwingMatch && isValidChassisReceiver(jarSwingMatch[1], jarSwingMatch[2] + "_swing_to_angle", activeFnsMap)) {
-      const args = splitCppArgsSafe(jarSwingMatch[3]);
-      const act = createDefaultAction("swingToHeading", defaultMaxSpeed, defaultMinSpeed);
-      act.lockedSide = jarSwingMatch[2].toUpperCase() === "RIGHT" ? "RIGHT" : "LEFT";
-      act.theta = evaluateNumericArg(args[0]) || 0;
-      return act;
-    }
-
-    // --- RW-Template Statements ---
-    const rwTurnAngleMatch = line.match(/^(?:([a-zA-Z0-9_]+)\s*(?:\.|->)\s*)?turnToAngle\s*\(([^;]+)\)$/i);
-    if (rwTurnAngleMatch && isValidChassisReceiver(rwTurnAngleMatch[1], "turnToAngle", activeFnsMap)) {
-      const args = splitCppArgsSafe(rwTurnAngleMatch[2]);
-      const act = createDefaultAction("turnToHeading", defaultMaxSpeed, defaultMinSpeed);
-      act.theta = evaluateNumericArg(args[0]) || 0;
-      act.timeout = parseInt(evaluateNumericArg(args[1]), 10) || 1500;
-      return act;
-    }
-    const rwSwingMatch = line.match(/^(?:([a-zA-Z0-9_]+)\s*(?:\.|->)\s*)?(?:(left|right)Swing|swing)\s*\(([^;]+)\)$/i);
-    if (rwSwingMatch && isValidChassisReceiver(rwSwingMatch[1], "swing", activeFnsMap)) {
-      const args = splitCppArgsSafe(rwSwingMatch[3]);
-      const act = createDefaultAction("swingToHeading", defaultMaxSpeed, defaultMinSpeed);
-      act.theta = evaluateNumericArg(args[0]) || 0;
-      if (rwSwingMatch[2]) {
-        act.lockedSide = rwSwingMatch[2].toUpperCase() === "RIGHT" ? "RIGHT" : "LEFT";
-      } else {
-        const dirVal = evaluateNumericArg(args[1]);
-        act.lockedSide = (!isNaN(dirVal) && dirVal < 0) || /right/i.test(args[1] || "") ? "RIGHT" : "LEFT";
-      }
-      act.timeout = parseInt(evaluateNumericArg(args[2]), 10) || 1800;
-      return act;
-    }
-
-    // Relative drive distance fallback inside statement parser (EZ pid_drive_set / RW driveTo / JAR drive_distance)
-    const relDriveMatch = line.match(/^(?:([a-zA-Z0-9_]+)\s*(?:\.|->)\s*)?(?:pid_drive_set|drive_distance|driveTo|driveDistance)\s*\(([^;]+)\)$/i);
-    if (relDriveMatch && isValidChassisReceiver(relDriveMatch[1], "drive_distance", activeFnsMap)) {
-      const args = splitCppArgsSafe(relDriveMatch[2]);
-      const dist = evaluateNumericArg(args[0]) || 0;
-      const act = createDefaultAction("moveToPoint", defaultMaxSpeed, defaultMinSpeed);
-      act.forwards = dist >= 0;
-      act.inferredDriveDist = dist;
-      const target = computeRelativeDriveTarget({ x: 0, y: 0, theta: 0 }, dist);
-      act.x = target.x;
-      act.y = target.y;
-      return act;
-    }
-
-    // Check if statement is a call to a user-defined custom function that ONLY contains chassis motion commands
-    if (recursionDepth <= 2) {
-      const expandedFromFn = expandCustomFunctionCall(line, activeFnsMap, defaultMaxSpeed, defaultMinSpeed, recursionDepth + 1, null, visitedFns);
-      if (expandedFromFn && expandedFromFn.length > 0) {
-        const motionAct = expandedFromFn.find((a) => a && REAL_MOTION_TYPES.has(a.type));
-        if (motionAct) return motionAct;
-      }
-    }
-
-    // chassis.followCurve or spline
-    const followCurveMatch = line.match(/^(?:([a-zA-Z0-9_]+)\s*(?:\.|->)\s*)?(?:followCurve|followSpline|follow)\s*\(([^;]+)\)$/i);
-    if (followCurveMatch && isValidChassisReceiver(followCurveMatch[1], "followCurve", activeFnsMap)) {
-      const args = splitCppArgsSafe(followCurveMatch[2]);
-      const act = createDefaultAction("bezierCurve", defaultMaxSpeed, defaultMinSpeed);
-      if (args.length >= 3 && !isNaN(parseFloat(args[0]))) {
-        act.x = parseFloat(args[0]) || 0;
-        act.y = parseFloat(args[1]) || 0;
-        act.theta = parseFloat(args[2]) || 0;
-        act.timeout = parseInt(args[3], 10) || 2500;
-      }
-      return act;
-    }
-
-    // turnToPoint (LemLib & RW-Template)
-    const ttPointMatch = line.match(/^(?:([a-zA-Z0-9_]+)\s*(?:\.|->)\s*)?turnToPoint\s*\(([^;]+)\)$/i);
-    if (ttPointMatch && isValidChassisReceiver(ttPointMatch[1], "turnToPoint", activeFnsMap)) {
-      const args = splitCppArgsSafe(ttPointMatch[2]);
-      const act = createDefaultAction("turnToPoint", defaultMaxSpeed, defaultMinSpeed);
-      act.x = evaluateNumericArg(args[0]) || 0;
-      act.y = evaluateNumericArg(args[1]) || 0;
-      const arg2Trim = args[2] ? args[2].trim() : "";
-      if (!ttPointMatch[1] && (arg2Trim === "1" || arg2Trim === "-1") && args[3]) {
-        act.forwards = arg2Trim !== "-1";
-        act.timeout = parseInt(evaluateNumericArg(args[3]), 10) || 1500;
-      } else {
-        act.timeout = parseInt(evaluateNumericArg(args[2]), 10) || 1500;
-      }
-      let structParamStr = args.find((a) => a.startsWith("{") && a.endsWith("}"));
-      if (structParamStr) {
-        const p = parseLemlibStructParams(structParamStr);
-        act.forwards = p.forwards;
-        if (p.maxSpeed != null) act.maxSpeed = p.maxSpeed;
-        if (p.minSpeed != null) act.minSpeed = p.minSpeed;
-        if (p.earlyExitRange) act.earlyExitRange = p.earlyExitRange;
-        if (p.async) act.async = true;
-      }
-      if (args[args.length - 1]?.trim().toLowerCase() === "true") act.async = true;
-      return act;
-    }
-
-    // turnToHeading (LemLib)
-    const ttHeadingMatch = line.match(/^(?:([a-zA-Z0-9_]+)\s*(?:\.|->)\s*)?turnToHeading\s*\(([^;]+)\)$/i);
-    if (ttHeadingMatch && isValidChassisReceiver(ttHeadingMatch[1], "turnToHeading", activeFnsMap)) {
-      const args = splitCppArgsSafe(ttHeadingMatch[2]);
-      const act = createDefaultAction("turnToHeading", defaultMaxSpeed, defaultMinSpeed);
-      act.theta = evaluateNumericArg(args[0]) || 0;
-      act.timeout = parseInt(evaluateNumericArg(args[1]), 10) || 1500;
-      let structParamStr = args.find((a) => a.startsWith("{") && a.endsWith("}"));
-      if (structParamStr) {
-        const p = parseLemlibStructParams(structParamStr);
-        if (p.maxSpeed != null) act.maxSpeed = p.maxSpeed;
-        if (p.minSpeed != null) act.minSpeed = p.minSpeed;
-        if (p.earlyExitRange) act.earlyExitRange = p.earlyExitRange;
-        if (p.async) act.async = true;
-      }
-      if (args[args.length - 1]?.trim().toLowerCase() === "true") act.async = true;
-      return act;
-    }
-
-    // swingToPoint
-    const swPointMatch = line.match(/^(?:([a-zA-Z0-9_]+)\s*(?:\.|->)\s*)?swingToPoint\s*\(([^;]+)\)$/i);
-    if (swPointMatch && isValidChassisReceiver(swPointMatch[1], "swingToPoint", activeFnsMap)) {
-      const args = splitCppArgsSafe(swPointMatch[2]);
-      const act = createDefaultAction("swingToPoint", defaultMaxSpeed, defaultMinSpeed);
-      act.x = evaluateNumericArg(args[0]) || 0;
-      act.y = evaluateNumericArg(args[1]) || 0;
-      act.lockedSide = parseDriveSideEnum(args[2]);
-      act.timeout = parseInt(evaluateNumericArg(args[3]), 10) || 2000;
-      return act;
-    }
-
-    // swingToHeading
-    const swHeadingMatch = line.match(/^(?:([a-zA-Z0-9_]+)\s*(?:\.|->)\s*)?swingToHeading\s*\(([^;]+)\)$/i);
-    if (swHeadingMatch && isValidChassisReceiver(swHeadingMatch[1], "swingToHeading", activeFnsMap)) {
-      const args = splitCppArgsSafe(swHeadingMatch[2]);
-      const act = createDefaultAction("swingToHeading", defaultMaxSpeed, defaultMinSpeed);
-      act.theta = evaluateNumericArg(args[0]) || 0;
-      act.lockedSide = parseDriveSideEnum(args[1]);
-      act.timeout = parseInt(evaluateNumericArg(args[2]), 10) || 2000;
-      return act;
-    }
-
-    // waitUntil distance
-    const waitDistMatch = line.match(/^(?:chassis|bot|drive|drivetrain|robot)\.waitUntil\s*\(\s*([^)]+)\s*\)$/i);
-    if (waitDistMatch) {
-      const act = createDefaultAction("wait", defaultMaxSpeed, defaultMinSpeed);
-      act.waitType = "distance";
-      act.distance = evaluateNumericArg(waitDistMatch[1]) || 12;
-      return act;
-    }
-
-    // waitUntilDone
-    if (/^(?:chassis|bot|drive|drivetrain|robot)\.waitUntilDone\s*\(\s*\)$/i.test(line)) {
-      const act = createDefaultAction("wait", defaultMaxSpeed, defaultMinSpeed);
-      act.waitType = "done";
-      return act;
-    }
-
-    // pros::delay / vex wait(ms, msec) / vex::task::sleep(ms)
-    const delayMatch = line.match(/^(?:pros::(?:c::)?)?delay\s*\(\s*(\d+)\s*\)$/i);
-    if (delayMatch) {
-      const act = createDefaultAction("wait", defaultMaxSpeed, defaultMinSpeed);
-      act.waitType = "time";
-      act.delayMs = parseInt(delayMatch[1], 10) || 250;
-      return act;
-    }
-    const vexWaitMatch = line.match(/^(?:vex::)?wait\s*\(\s*([\d.]+)\s*,\s*(?:vex::)?(msec|sec|seconds)\s*\)$/i);
-    if (vexWaitMatch) {
-      const act = createDefaultAction("wait", defaultMaxSpeed, defaultMinSpeed);
-      act.waitType = "time";
-      const val = parseFloat(vexWaitMatch[1]) || 250;
-      act.delayMs = /^sec/i.test(vexWaitMatch[2]) ? Math.round(val * 1000) : Math.round(val);
-      return act;
-    }
-    const vexSleepMatch = line.match(/^(?:vex::)?(?:this_thread::sleep_for|task::sleep)\s*\(\s*(\d+)\s*\)$/i);
-    if (vexSleepMatch) {
-      const act = createDefaultAction("wait", defaultMaxSpeed, defaultMinSpeed);
-      act.waitType = "time";
-      act.delayMs = parseInt(vexSleepMatch[1], 10) || 250;
-      return act;
-    }
-
-    // Auto-detect if-loop or ternary in custom code statement
-    if (recursionDepth <= 2) {
-      const ifElseAct = parseIfElseFromCode(line, defaultMaxSpeed, defaultMinSpeed, recursionDepth + 1, visitedFns, activeFnsMap);
-      if (ifElseAct) {
-        return ifElseAct;
-      }
-    }
-
-    // Default custom action
-    const act = createDefaultAction("custom", defaultMaxSpeed, defaultMinSpeed);
-    act.customCode = line + ";";
-    return act;
-  }
-
   // Detect and extract C++ ternary expressions: condition ? expr_if_true : expr_if_false;
   function tryParseTernary(line) {
     if (!line || !line.includes("?") || !line.includes(":")) return null;
@@ -751,271 +295,662 @@
     return null;
   }
 
-  // Comprehensive C++ if-else loop & ternary detector for custom code
-  function parseIfElseFromCode(codeStr, defaultMaxSpeed = 127, defaultMinSpeed = 0, recursionDepth = 0, visitedFns = null, customFnsMap = null) {
-    if (!codeStr || typeof codeStr !== "string" || recursionDepth > 3) return null;
-    const trimmed = codeStr.trim();
-    if (!trimmed) return null;
-
-    // 1. Check ternary expression: condition ? expr_if_true : expr_if_false;
-    const ternary = tryParseTernary(trimmed);
-    if (ternary) {
-      const act = createDefaultAction("ifElse", defaultMaxSpeed, defaultMinSpeed);
-      act.condition = ternary.condition;
-      act.thenCode = ternary.thenExpr + (ternary.thenExpr.endsWith(";") ? "" : ";");
-      act.elseCode = ternary.elseExpr + (ternary.elseExpr.endsWith(";") ? "" : ";");
-      act.thenAction = parseStatementToAction(ternary.thenExpr, defaultMaxSpeed, defaultMinSpeed, recursionDepth + 1, visitedFns, customFnsMap);
-      act.elseAction = parseStatementToAction(ternary.elseExpr, defaultMaxSpeed, defaultMinSpeed, recursionDepth + 1, visitedFns, customFnsMap);
-      act.thenChildren = parseStatementsToList(act.thenCode, defaultMaxSpeed, defaultMinSpeed, recursionDepth + 1, visitedFns, customFnsMap);
-      act.elseChildren = parseStatementsToList(act.elseCode, defaultMaxSpeed, defaultMinSpeed, recursionDepth + 1, visitedFns, customFnsMap);
-      act.thenLabel = getActionHumanLabel(act.thenAction, ternary.thenExpr);
-      act.elseLabel = getActionHumanLabel(act.elseAction, ternary.elseExpr);
-      act.isTernary = true;
-      return act;
-    }
-
-    // 2. Check for C++ if statement: if (...) { ... } [else { ... }]
-    const ifMatch = trimmed.match(/(?:^|\n|\r|\s|;)if\s*\(/i);
-    if (!ifMatch) return null;
-    const startIdx = ifMatch.index + ifMatch[0].toLowerCase().indexOf("if");
-    const sub = trimmed.slice(startIdx);
-
-    const openParen = sub.indexOf("(");
-    if (openParen === -1) return null;
-
-    let parenDepth = 1;
-    let closeParen = -1;
-    for (let k = openParen + 1; k < sub.length; k++) {
-      if (sub[k] === "(") parenDepth++;
-      else if (sub[k] === ")") {
-        parenDepth--;
-        if (parenDepth === 0) {
-          closeParen = k;
-          break;
-        }
+  // =========================================================================
+  // Statements
+  // =========================================================================
+  // Index just past the bracket that closes the one at `open`, ignoring strings and comments.
+  function skipBalanced(code, open) {
+    const closeOf = { "(": ")", "{": "}", "[": "]" };
+    const stack = [];
+    for (let i = open; i < code.length; i++) {
+      const c = code[i];
+      if (c === '"' || c === "'") {
+        for (i++; i < code.length && code[i] !== c; i++) if (code[i] === "\\") i++;
+      } else if (c === "/" && code[i + 1] === "/") {
+        while (i < code.length && code[i] !== "\n") i++;
+      } else if (c === "/" && code[i + 1] === "*") {
+        const end = code.indexOf("*/", i + 2);
+        i = end < 0 ? code.length : end + 1;
+      } else if (closeOf[c]) stack.push(closeOf[c]);
+      else if (c === stack[stack.length - 1]) {
+        stack.pop();
+        if (!stack.length) return i + 1;
       }
     }
-    if (closeParen === -1) return null;
+    return code.length;
+  }
 
-    const condition = sub.slice(openParen + 1, closeParen).trim() || "true";
-    let rem = sub.slice(closeParen + 1).trim();
+  function dedent(code) {
+    const lines = String(code || "").replace(/\t/g, "    ").replace(/^\s*\n|\s+$/g, "").split("\n");
+    const pad = Math.min(...lines.filter((l) => l.trim()).map((l) => /^ */.exec(l)[0].length));
+    return lines.map((l) => l.slice(isFinite(pad) ? pad : 0)).join("\n").trim();
+  }
 
-    let thenCode = "";
-    let elseCode = "";
+  // Splits a function body into nodes: comments, plain statements, and if/while/for blocks.
+  function splitStatements(code) {
+    const src = String(code || "").replace(/\r\n?/g, "\n");
+    const nodes = [];
+    let i = 0;
 
-    if (rem.startsWith("{")) {
-      let braceDepth = 1;
-      let closeBrace = -1;
-      for (let k = 1; k < rem.length; k++) {
-        if (rem[k] === "{") braceDepth++;
-        else if (rem[k] === "}") {
-          braceDepth--;
-          if (braceDepth === 0) {
-            closeBrace = k;
-            break;
-          }
+    const skipSpace = () => { while (i < src.length && /\s/.test(src[i])) i++; };
+    // A comment on the same line, right after a statement
+    const inlineComment = () => {
+      const m = /^[ \t]*(?:\/\/([^\n]*)|\/\*([\s\S]*?)\*\/[ \t]*(?=\n|$))/.exec(src.slice(i));
+      if (!m) return "";
+      i += m[0].length;
+      return cleanCommentText(m[1] != null ? m[1] : m[2]);
+    };
+    // A braced block, or the single statement that stands in for one
+    const readBody = () => {
+      skipSpace();
+      let comment = "";
+      while (src.startsWith("//", i)) { comment = inlineComment(); skipSpace(); }
+      if (src[i] === "{") {
+        const end = skipBalanced(src, i);
+        const inner = src.slice(i + 1, src[end - 1] === "}" ? end - 1 : end);
+        i = end;
+        // "{ // why" belongs to the block itself
+        const m = /^[ \t]*\/\/([^\n]*)\n/.exec(inner);
+        return { code: m ? inner.slice(m[0].length) : inner, comment: comment || (m ? cleanCommentText(m[1]) : "") };
+      }
+      const from = i;
+      readStatement();
+      nodes.pop();
+      return { code: src.slice(from, i), comment };
+    };
+
+    function readStatement() {
+      const start = i;
+      const kw = /^(if|while|for)\b\s*(?:constexpr\s*)?(?=\()/.exec(src.slice(i));
+      if (kw) {
+        i += kw[0].length;
+        const end = skipBalanced(src, i);
+        const head = src.slice(i + 1, end - 1).trim();
+        i = end;
+        const body = readBody();
+        const node = { kind: kw[1], head, code: body.code, comment: body.comment, elseCode: null };
+        if (kw[1] === "if") {
+          const save = i;
+          skipSpace();
+          if (/^else\b/.test(src.slice(i))) {
+            i += 4;
+            const other = readBody();
+            node.elseCode = other.code;
+          } else i = save;
         }
+        node.comment = node.comment || inlineComment();
+        node.raw = src.slice(start, i).trim();
+        nodes.push(node);
+        return;
       }
-      if (closeBrace !== -1) {
-        thenCode = rem.slice(1, closeBrace).trim();
-        rem = rem.slice(closeBrace + 1).trim();
-      } else {
-        thenCode = rem.slice(1).trim();
-        rem = "";
-      }
-    } else {
-      const elseMatch = rem.match(/\belse\b/i);
-      if (elseMatch) {
-        thenCode = rem.slice(0, elseMatch.index).trim();
-        rem = rem.slice(elseMatch.index);
-      } else {
-        thenCode = rem.trim();
-        rem = "";
-      }
-    }
-
-    if (/^else\b/i.test(rem)) {
-      rem = rem.replace(/^else\s*/i, "").trim();
-      if (rem.startsWith("{")) {
-        let braceDepth = 1;
-        let closeBrace = -1;
-        for (let k = 1; k < rem.length; k++) {
-          if (rem[k] === "{") braceDepth++;
-          else if (rem[k] === "}") {
-            braceDepth--;
-            if (braceDepth === 0) {
-              closeBrace = k;
-              break;
-            }
-          }
-        }
-        if (closeBrace !== -1) {
-          elseCode = rem.slice(1, closeBrace).trim();
+      // Anything else ends at a semicolon, or at the brace that closes a block such as switch or do
+      const block = /^(?:switch|do|try|\{|(?:void|int|bool|double|float|auto|struct|class|namespace)\b[^;{=]*\{)/.test(src.slice(i));
+      while (i < src.length) {
+        const c = src[i];
+        if (c === '"' || c === "'") {
+          for (i++; i < src.length && src[i] !== c; i++) if (src[i] === "\\") i++;
+          i++;
+        } else if (c === "/" && (src[i + 1] === "/" || src[i + 1] === "*")) {
+          const end = src[i + 1] === "/" ? src.indexOf("\n", i) : src.indexOf("*/", i + 2) + 2;
+          i = end < i ? src.length : end;
+        } else if (c === "(" || c === "{" || c === "[") {
+          i = skipBalanced(src, i);
+          if (c === "{" && block && !/^\s*(?:while|catch)\b/.test(src.slice(i))) break;
         } else {
-          elseCode = rem.slice(1).trim();
+          i++;
+          if (c === ";") break;
         }
-      } else {
-        elseCode = rem.trim();
       }
+      const raw = src.slice(start, i).trim();
+      nodes.push({ kind: "stmt", raw, text: raw, comment: inlineComment() });
     }
 
-    const act = createDefaultAction("ifElse", defaultMaxSpeed, defaultMinSpeed);
-    act.condition = condition;
-    act.thenCode = thenCode || "chassis.moveToPoint(24, 24, 2000);";
-    act.elseCode = elseCode || (elseCode === "" ? "" : "chassis.moveToPoint(-24, -24, 2000, {.forwards = false});");
-    if (act.thenCode && !act.thenCode.endsWith(";") && !act.thenCode.endsWith("}")) act.thenCode += ";";
-    if (act.elseCode && !act.elseCode.endsWith(";") && !act.elseCode.endsWith("}")) act.elseCode += ";";
+    while (skipSpace(), i < src.length) {
+      if (src.startsWith("//", i)) {
+        const end = src.indexOf("\n", i);
+        nodes.push({ kind: "comment", text: cleanCommentText(src.slice(i, end < 0 ? src.length : end)) });
+        i = end < 0 ? src.length : end;
+      } else if (src.startsWith("/*", i)) {
+        const end = src.indexOf("*/", i);
+        nodes.push({ kind: "comment", text: src.slice(i + 2, end < 0 ? src.length : end).replace(/^\s*\*+/gm, "").replace(/\s+/g, " ").trim() });
+        i = end < 0 ? src.length : end + 2;
+      } else if (src[i] === "#") {
+        const end = src.indexOf("\n", i);
+        i = end < 0 ? src.length : end;
+      } else if (src[i] === ";" || src[i] === "}") i++;
+      else readStatement();
+    }
+    return nodes;
+  }
 
-    act.thenAction = parseStatementToAction(act.thenCode, defaultMaxSpeed, defaultMinSpeed, recursionDepth + 1, visitedFns, customFnsMap);
-    act.elseAction = act.elseCode ? parseStatementToAction(act.elseCode, defaultMaxSpeed, defaultMinSpeed, recursionDepth + 1, visitedFns, customFnsMap) : null;
-    act.thenChildren = parseStatementsToList(act.thenCode, defaultMaxSpeed, defaultMinSpeed, recursionDepth + 1, visitedFns, customFnsMap);
-    act.elseChildren = act.elseCode ? parseStatementsToList(act.elseCode, defaultMaxSpeed, defaultMinSpeed, recursionDepth + 1, visitedFns, customFnsMap) : [];
-    act.thenLabel = getActionHumanLabel(act.thenAction, act.thenCode);
-    act.elseLabel = act.elseAction ? getActionHumanLabel(act.elseAction, act.elseCode) : (act.elseCode ? "Custom Action" : "No Action");
-    act.isTernary = false;
+  function negateCondition(cond) {
+    const c = String(cond || "").trim();
+    if (/^!\s*[\w.:]+(?:\(\s*\))?$/.test(c)) return c.replace(/^!\s*/, "");
+    if (/^!\s*\(/.test(c)) {
+      const open = c.indexOf("(");
+      if (skipBalanced(c, open) === c.length) return c.slice(open + 1, -1).trim();
+    }
+    return `!(${c})`;
+  }
+
+  // =========================================================================
+  // One motion call -> action(s)
+  // =========================================================================
+  // Swing sides: a block stores the side that is LOCKED. LemLib names the locked side too, but
+  // EZ-Template and JAR-Template name the side that drives, and RW-Template takes a drive direction.
+  const LIB_BY_CALL = {
+    pid_odom_set: "ez_template", pid_drive_set: "ez_template", pid_turn_set: "ez_template", pid_swing_set: "ez_template",
+    drive_to_point: "jar_template", drive_to_pose: "jar_template", drive_distance: "jar_template", turn_to_angle: "jar_template",
+    turn_to_point: "jar_template", left_swing_to_angle: "jar_template", right_swing_to_angle: "jar_template",
+    boomerang: "rw_template", turnToAngle: "rw_template", driveTo: "rw_template", swing: "rw_template",
+    moveToPoint: "lemlib", moveToPose: "lemlib", turnToPoint: "lemlib", turnToHeading: "lemlib", swingToPoint: "lemlib", swingToHeading: "lemlib",
+    followCurve: "lemlib", followSpline: "lemlib",
+  };
+
+  function angleDiff(a, b) {
+    return ((((a - b + 180) % 360) + 360) % 360) - 180;
+  }
+
+  // Returns { acts, lib, asyncArg } or null when the statement isn't a chassis motion.
+  function parseMotionCall(stmt, ctx) {
+    const m = /^(?:([a-zA-Z_]\w*)\s*(?:\.|->)\s*)?([a-zA-Z_]\w*)\s*\(([\s\S]*)\)\s*;?$/.exec(stmt);
+    if (!m || !Object.prototype.hasOwnProperty.call(LIB_BY_CALL, m[2]) || !isValidChassisReceiver(m[1], m[2], ctx.fns)) return null;
+    const call = m[2];
+    const args = splitCppArgsSafe(m[3].replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, " "));
+    const num = (i, fallback = 0) => {
+      const v = args[i] == null ? NaN : evaluateNumericArg(args[i], ctx.env);
+      return isNaN(v) ? fallback : v;
+    };
+    const ms = (i, fallback) => Math.round(num(i, 0)) || fallback;
+    const make = (type, fields) => Object.assign(createDefaultAction(type, ctx.maxSpeed, ctx.minSpeed), fields);
+    const volts = (i) => {
+      const v = Math.abs(num(i, NaN));
+      return !(v > 0) || (v >= 12 && v <= 12.5) ? ctx.maxSpeed : Math.min(127, Math.round(v <= 12.5 ? (v / 12) * 127 : v));
+    };
+    const done = (acts, lib, asyncArg = null) => ({ acts: [].concat(acts), lib, asyncArg });
+    let lib = LIB_BY_CALL[call];
+
+    // RW-Template's moveToPoint and turnToPoint share LemLib's names but take a direction third
+    if ((call === "moveToPoint" || call === "turnToPoint") && !m[1] && args.length >= 4 &&
+        (ctx.library === "rw_template" || (/^(?:-?1|fwd|rev)$/i.test(args[2]) && num(3) >= 50)) && !args.some((a) => a.startsWith("{"))) {
+      lib = "rw_template";
+      const act = make(call, { x: num(0), y: num(1), forwards: num(2, 1) >= 0, timeout: ms(3, 2000) });
+      if (call === "moveToPoint") {
+        act.maxSpeed = volts(5);
+        if (args[4] === "false") act.earlyExitRange = 2;
+      }
+      return done(act, lib);
+    }
+
+    if (lib === "lemlib") {
+      if (/^follow/.test(call)) {
+        if (args.length < 3 || isNaN(evaluateNumericArg(args[0], ctx.env))) return null;
+        return done(make("bezierCurve", { x: num(0), y: num(1), theta: num(2), timeout: ms(3, 2500) }), lib);
+      }
+      let act;
+      if (call === "moveToPoint") act = buildMoveToPointOrThetaAction(m[3], !!m[1], ctx.maxSpeed, ctx.minSpeed, ctx.fns, ctx.env);
+      else {
+        const shape = {
+          moveToPose: () => ({ x: num(0), y: num(1), theta: num(2), timeout: ms(3, 2500) }),
+          turnToPoint: () => ({ x: num(0), y: num(1), timeout: ms(2, 1500) }),
+          turnToHeading: () => ({ theta: num(0), timeout: ms(1, 1500) }),
+          swingToPoint: () => ({ x: num(0), y: num(1), lockedSide: parseDriveSideEnum(args[2]), timeout: ms(3, 2000) }),
+          swingToHeading: () => ({ theta: num(0), lockedSide: parseDriveSideEnum(args[1]), timeout: ms(2, 2000) }),
+        }[call];
+        act = make(call, shape());
+      }
+      const struct = args.find((a) => a.startsWith("{") && a.endsWith("}"));
+      if (struct) {
+        const p = parseLemlibStructParams(struct);
+        act.forwards = p.forwards;
+        if (/\.lead\s*=/.test(struct)) act.lead = p.lead;
+        if (p.driftScaler != null && !isNaN(p.driftScaler)) act.driftScaler = Number((p.driftScaler / 2).toFixed(3)); // LemLib's default drift is 2
+        if (p.maxSpeed != null) act.maxSpeed = Math.abs(p.maxSpeed);
+        if (p.minSpeed != null) act.minSpeed = Math.abs(p.minSpeed);
+        if (p.earlyExitRange) act.earlyExitRange = p.earlyExitRange;
+      }
+      const last = args[args.length - 1];
+      const flag = last === "true" || (struct && /\.async\s*=\s*true/.test(struct)) ? true : last === "false" ? false : null;
+      act.async = flag === true;
+      act._lemAsync = flag;
+      return done(act, lib, flag);
+    }
+
+    const relative = (dist) => make("moveToPoint", { ...computeRelativeDriveTarget(ctx.pose, dist), forwards: dist >= 0, inferredDriveDist: dist, label: `Drive ${dist >= 0 ? "+" : ""}${dist}"` });
+
+    if (lib === "ez_template") {
+      const vec = (s) => splitCppArgsSafe(String(s || "").trim().replace(/^\{|\}$/g, "")).map((p) => evaluateNumericArg(p, ctx.env));
+      const speed = (s, fallback) => {
+        if (!s || /SPEED/i.test(s)) {
+          const known = s && evaluateNumericArg(s, ctx.env);
+          return known > 0 ? known : fallback;
+        }
+        const v = evaluateNumericArg(s, ctx.env);
+        return isNaN(v) ? fallback : Math.min(127, Math.max(1, Math.abs(v)));
+      };
+      const rev = (s) => /\brev\b/i.test(s || "");
+      if (call === "pid_odom_set") {
+        const point = (text) => {
+          const p = splitCppArgsSafe(text.trim().replace(/^\{|\}$/g, ""));
+          const v = vec(p[0]);
+          const posed = v.length >= 3 && !isNaN(v[2]);
+          return make(posed ? "moveToPose" : "moveToPoint", { x: v[0] || 0, y: v[1] || 0, ...(posed ? { theta: v[2] } : {}), forwards: !rev(p[1]), maxSpeed: speed(p[2], 110) });
+        };
+        // Either a drive distance, one point, or a list of points
+        if (!args[0] || !args[0].startsWith("{")) return done(Object.assign(relative(num(0)), { maxSpeed: speed(args[1], 110) }), lib);
+        const inner = splitCppArgsSafe(args[0].slice(1, -1));
+        return done(inner[0] && /^\{\s*\{/.test(inner[0]) ? inner.map(point) : point(args[0]), lib);
+      }
+      if (call === "pid_drive_set") return done(Object.assign(relative(num(0)), { maxSpeed: speed(args[1], 110) }), lib);
+      if (call === "pid_turn_set") {
+        if (args[0] && args[0].startsWith("{")) {
+          const v = vec(args[0]);
+          return done(make("turnToPoint", { x: v[0] || 0, y: v[1] || 0, forwards: !rev(args[1]), maxSpeed: speed(args[2], 90) }), lib);
+        }
+        return done(make("turnToHeading", { theta: num(0), maxSpeed: speed(args[1], 90) }), lib);
+      }
+      return done(make("swingToHeading", { lockedSide: /LEFT/.test(args[0]) ? "RIGHT" : "LEFT", theta: num(1), maxSpeed: speed(args[2], 110) }), lib);
+    }
+
+    if (lib === "rw_template") {
+      const tail = (act, i) => {
+        if (args[i] === "false") act.earlyExitRange = 2;
+        act.maxSpeed = volts(i + 1);
+        return done(act, lib);
+      };
+      if (call === "boomerang") {
+        return tail(make("moveToPose", { x: num(0), y: num(1), forwards: num(2, 1) >= 0, theta: num(3), lead: num(4, 0.6), timeout: ms(5, 2500) }), 6);
+      }
+      if (call === "driveTo") return tail(Object.assign(relative(num(0)), { timeout: ms(1, 2000) }), 2);
+      if (call === "turnToAngle") {
+        const skip = isNaN(num(1, NaN)) && args.length > 2 ? 1 : 0; // turnToAngle(angle, direction, time)
+        return tail(make("turnToHeading", { theta: num(0), timeout: ms(1 + skip, 1500) }), 2 + skip);
+      }
+      const theta = num(0);
+      const turnsLeft = angleDiff(theta, ctx.pose.theta) < 0;
+      const lockRight = num(1, 1) >= 0 ? !turnsLeft : turnsLeft;
+      return tail(make("swingToHeading", { theta, lockedSide: lockRight ? "RIGHT" : "LEFT", timeout: ms(2, 1800) }), 3);
+    }
+
+    // JAR-Template. Settle distance 0.x and settle time 0 mean "carry on through".
+    const drive = (act, minAt) => {
+      const min = num(minAt, 0);
+      if (min > 0) act.minSpeed = Math.round((min / 12) * 127);
+      act.maxSpeed = volts(minAt + 1);
+      if (args[minAt + 3] != null && num(minAt + 4, NaN) === 0) act.earlyExitRange = num(minAt + 3);
+      act.timeout = ms(minAt + 5, act.timeout);
+      return done(act, lib);
+    };
+    const turn = (act, maxAt) => {
+      act.maxSpeed = volts(maxAt);
+      if (args[maxAt + 1] != null && num(maxAt + 2, NaN) === 0) act.earlyExitRange = num(maxAt + 1);
+      act.timeout = ms(maxAt + 3, act.timeout);
+      return done(act, lib);
+    };
+    if (call === "drive_to_point") {
+      // This drives backwards by itself when the point is behind the robot
+      const x = num(0), y = num(1);
+      const behind = Math.abs(angleDiff((Math.atan2(x - ctx.pose.x, y - ctx.pose.y) * 180) / Math.PI, ctx.pose.theta)) > 90;
+      return drive(make("moveToPoint", { x, y, forwards: !behind }), 2);
+    }
+    if (call === "drive_to_pose") return drive(make("moveToPose", { x: num(0), y: num(1), theta: num(2), lead: Math.abs(num(3, 0.6)), timeout: 2500 }), 5);
+    if (call === "drive_distance") {
+      const act = relative(num(0));
+      act.maxSpeed = volts(2);
+      act.timeout = ms(6, act.timeout);
+      return done(act, lib);
+    }
+    if (call === "turn_to_angle") return turn(make("turnToHeading", { theta: num(0), timeout: 1500 }), 1);
+    if (call === "turn_to_point") return turn(make("turnToPoint", { x: num(0), y: num(1), forwards: Math.abs(angleDiff(num(2), 0)) < 90, timeout: 1500 }), 3);
+    return turn(make("swingToHeading", { theta: num(0), lockedSide: /^left/.test(call) ? "RIGHT" : "LEFT", timeout: 1800 }), 1);
+  }
+
+  // =========================================================================
+  // Statements -> actions
+  // =========================================================================
+  function makeParseContext(defaultMaxSpeed, defaultMinSpeed, depth, visitedFns, fns, extra = {}) {
+    return {
+      maxSpeed: defaultMaxSpeed, minSpeed: defaultMinSpeed, depth, visitedFns, fns, env: null, library: "auto",
+      pose: { x: 0, y: 0, theta: 0 }, start: null, trackWidth: 12, log: [], threads: new Map(), ...extra,
+    };
+  }
+
+  function parseBody(code, ctx) {
+    const actions = [];
+    const nodes = splitStatements(code);
+    let comments = [];
+    let custom = []; // consecutive lines of other code become one block
+    let running = null; // the motion a wait or trigger refers to
+    let backUpNote = false;
+
+    const takeLabel = (inline) => {
+      const label = inline || comments.join(" · ").trim();
+      comments = [];
+      return label;
+    };
+    const setLabel = (act, inline) => {
+      const label = takeLabel(inline);
+      if (label) act.label = label;
+      return act;
+    };
+    const child = (body) => {
+      const inner = { ...ctx, depth: ctx.depth + 1, pose: { ...ctx.pose } };
+      return ctx.depth < 6 ? { acts: parseBody(body, inner), pose: inner.pose } : { acts: [], pose: ctx.pose };
+    };
+    const asCode = (body) => {
+      const c = dedent(body);
+      return c && !/[;}]$/.test(c.replace(/\/\/[^\n]*$/, "").trim()) && !/\/\/[^\n]*$/.test(c) ? `${c};` : c;
+    };
+
+    const flushCustom = () => {
+      const code = custom.map((c) => c.raw + (c.comment ? ` // ${c.comment}` : "")).join("\n").trim();
+      const inline = (custom.find((c) => c.comment) || {}).comment || "";
+      const label = custom.label || inline;
+      custom = [];
+      if (!code) return;
+      const act = createDefaultAction("custom", ctx.maxSpeed, ctx.minSpeed);
+      act.customCode = code;
+      if (label) act.label = label;
+      let ms = 0;
+      for (const d of code.matchAll(/\b(?:delay|sleep|sleep_for)\s*\(\s*([\d.]+)\s*\)/g)) ms += parseFloat(d[1]);
+      for (const w of code.matchAll(/\bwait\s*\(\s*([\d.]+)\s*,\s*(?:vex::)?(?:timeUnits::)?(msec|sec|seconds)\s*\)/gi)) ms += parseFloat(w[1]) * (/^s/i.test(w[2]) ? 1000 : 1);
+      act.customDuration = Number((ms / 1000).toFixed(2));
+      const isTask = /\b(?:pros::Task|pros::task::create|vex::task|vex::thread)\b/i.test(code);
+      const isMechanism = /(?:intake|conveyor|flywheel|piston|clamp|doinker)\w*\.(?:move|spin|set_value|set|open|close)/i.test(code) && ms === 0;
+      if (isTask || isMechanism) {
+        act.async = true;
+        act.showFlowchart = true;
+      }
+      actions.push(act);
+    };
+    const pushMotions = (list, inline) => {
+      flushCustom();
+      list.forEach((act, i) => {
+        if (i === 0) setLabel(act, inline);
+        if (act.async) act.showFlowchart = true;
+        advanceSimPose(ctx.pose, act, ctx.trackWidth);
+        actions.push(act);
+      });
+      return list[list.length - 1];
+    };
+    const pushWait = (fields, inline, fallbackLabel) => {
+      flushCustom();
+      const act = Object.assign(createDefaultAction("wait", ctx.maxSpeed, ctx.minSpeed), fields, { showFlowchart: true });
+      const label = takeLabel(inline);
+      act.label = label || fallbackLabel || "";
+      actions.push(act);
+      return act;
+    };
+    const settle = (inline, exitRange = 0) => {
+      // Blocking right after the motion is what a plain motion block already means
+      const last = actions[actions.length - 1];
+      if (running && !custom.length && last === running.act) {
+        if (exitRange) last.earlyExitRange = Math.max(last.earlyExitRange || 0, exitRange);
+        last.async = false;
+        if (inline && !last.label) last.label = inline;
+        running = null;
+        return;
+      }
+      if (running && running.act && !running.triggered) running.act.async = running.act.showFlowchart = true;
+      pushWait({ waitType: "done", async: false, implied: true }, inline, "Wait until chassis settles");
+      running = null;
+    };
+
+    nodes.forEach((node, idx) => {
+      if (node.kind === "comment") {
+        if (/^NOTE:/.test(node.text)) {
+          if (/back up to the point and then turn/.test(node.text)) backUpNote = true;
+          return;
+        }
+        // A new comment starts a new step
+        if (custom.length) flushCustom();
+        if (node.text) comments.push(node.text);
+        return;
+      }
+
+      if (node.kind !== "stmt") {
+        const asRaw = () => {
+          if (!custom.length) custom.label = takeLabel("");
+          custom.push({ raw: dedent(node.raw), comment: "" });
+        };
+        if (node.kind === "if") {
+          flushCustom();
+          const act = createDefaultAction("ifElse", ctx.maxSpeed, ctx.minSpeed);
+          const yes = child(node.code), no = child(node.elseCode || "");
+          Object.assign(act, {
+            condition: node.head || "true", isTernary: false,
+            thenCode: asCode(node.code), elseCode: asCode(node.elseCode || ""),
+            thenChildren: yes.acts, elseChildren: no.acts, thenAction: yes.acts[0] || null, elseAction: no.acts[0] || null,
+          });
+          act.thenLabel = act.thenAction ? getActionHumanLabel(act.thenAction, act.thenCode) : "No Action";
+          act.elseLabel = act.elseAction ? getActionHumanLabel(act.elseAction, act.elseCode) : "No Action";
+          setLabel(act, node.comment);
+          actions.push(act);
+          Object.assign(ctx.pose, yes.pose);
+          ctx.log.push(`Parsed if (${act.condition}): ${yes.acts.length} step(s), else ${no.acts.length}`);
+          running = null;
+          return;
+        }
+        const count = node.kind === "for" ? /^[^;]*=\s*0\s*;\s*\w+\s*(<=?|!=)\s*(\d+)\s*;\s*(?:\w+\s*\+\+|\+\+\s*\w+|\w+\s*\+=\s*1)\s*$/.exec(node.head) : null;
+        const forever = node.kind === "for" ? /^\s*;\s*;\s*$/.test(node.head) : /^(?:true|1)$/.test(node.head);
+        if (node.kind === "for" && !count && !forever) return asRaw(); // not a simple count, so keep the code as it is
+        flushCustom();
+        const act = createDefaultAction("loop", ctx.maxSpeed, ctx.minSpeed);
+        const body = child(node.code);
+        // A short sleep at the end only keeps the loop from hogging the Brain
+        const tail = body.acts[body.acts.length - 1];
+        if (!count && tail && tail.type === "wait" && tail.waitType === "time" && tail.delayMs <= 20 && !tail.label) body.acts.pop();
+        Object.assign(act, {
+          loopMode: count ? "for" : forever ? "forever" : "until",
+          condition: count ? "limit_switch.get_value()" : forever ? "true" : negateCondition(node.head),
+          times: count ? parseInt(count[2], 10) + (count[1] === "<=" ? 1 : 0) : 5,
+          loopCode: asCode(node.code), children: body.acts, loopAction: body.acts[0] || null,
+        });
+        act.loopLabel = act.loopAction ? getActionHumanLabel(act.loopAction, act.loopCode) : "No Action";
+        setLabel(act, node.comment);
+        actions.push(act);
+        Object.assign(ctx.pose, body.pose);
+        ctx.log.push(`Parsed loop: ${count ? `${act.times} times` : act.loopMode === "until" ? `until ${act.condition}` : "forever"}`);
+        running = null;
+        return;
+      }
+
+      const text = node.text.replace(/\s*;$/, "").trim();
+      if (!text || /^(?:extern|using|return)\b/.test(text)) return;
+      let m;
+
+      // Start position and heading
+      m = /^(?:\w+\s*(?:\.|->)\s*)?(setPose|odom_xyt_set|odom_pose_set|set_coordinates|setOdom)\s*\(\s*(?:(?:lemlib::)?Pose\s*[({]|\{)?([\s\S]*?)[)}]*$/.exec(text);
+      if (m) {
+        const v = splitCppArgsSafe(m[2]).map((a) => evaluateNumericArg(a, ctx.env));
+        if (v.length >= 3) {
+          flushCustom();
+          const pose = { x: isNaN(v[0]) ? -60 : v[0], y: isNaN(v[1]) ? -60 : v[1], theta: isNaN(v[2]) ? 0 : v[2] };
+          if (ctx.depth === 0 && !actions.length) ctx.start = pose;
+          else if (ctx.depth === 0 && !ctx.start) ctx.start = pose;
+          Object.assign(ctx.pose, pose);
+          ctx.log.push(`Found start pose: ${m[1]}(${pose.x}, ${pose.y}, ${pose.theta}°)`);
+          comments = [];
+          return;
+        }
+      }
+      m = /^(?:\w+\s*(?:\.|->)\s*)?(?:drive_angle_set|set_heading)\s*\(([\s\S]*)\)$/.exec(text);
+      if (m) {
+        const theta = evaluateNumericArg(m[1], ctx.env);
+        if (!isNaN(theta)) {
+          ctx.pose.theta = theta;
+          if (!ctx.start && ctx.depth === 0) ctx.start = { ...ctx.pose };
+        }
+        comments = [];
+        return;
+      }
+
+      const ternary = tryParseTernary(text);
+      if (ternary) {
+        flushCustom();
+        const act = createDefaultAction("ifElse", ctx.maxSpeed, ctx.minSpeed);
+        const yes = child(`${ternary.thenExpr};`), no = child(`${ternary.elseExpr};`);
+        Object.assign(act, {
+          condition: ternary.condition, isTernary: true, thenCode: `${ternary.thenExpr};`, elseCode: `${ternary.elseExpr};`,
+          thenChildren: yes.acts, elseChildren: no.acts, thenAction: yes.acts[0] || null, elseAction: no.acts[0] || null,
+        });
+        act.thenLabel = getActionHumanLabel(act.thenAction, act.thenCode);
+        act.elseLabel = getActionHumanLabel(act.elseAction, act.elseCode);
+        setLabel(act, node.comment);
+        actions.push(act);
+        ctx.log.push(`Parsed ternary: ${ternary.condition}`);
+        return;
+      }
+
+      // Background motions: runAsync([]{ ... }) and vex::thread name([]{ ... })
+      m = /^(?:runAsync\s*\(|(?:vex::)?(?:thread|task)\s+(\w+)\s*(?:\(|=\s*(?:vex::)?(?:thread|task)\s*\())\s*\[[^\]]*\]\s*(?:\(\s*(?:void)?\s*\))?\s*(?:->\s*\w+\s*)?\{([\s\S]*)\}\s*\)$/.exec(text);
+      if (m) {
+        const before = { ...ctx.pose };
+        const inner = { ...ctx, depth: ctx.depth + 1, pose: { ...ctx.pose } };
+        const list = parseBody((backUpNote ? "// NOTE: back up to the point and then turn\n" : "") + m[2], inner).filter((a) => !(a.type === "custom" && /^return\b/.test(a.customCode)));
+        backUpNote = false;
+        if (list.length === 1 && REAL_MOTION_TYPES.has(list[0].type)) {
+          Object.assign(ctx.pose, before);
+          list[0].async = true;
+          running = { act: pushMotions(list, node.comment), name: m[1] || null };
+          if (m[1]) ctx.threads.set(m[1], running);
+          ctx.log.push(`Parsed ${list[0].type} running in the background`);
+          return;
+        }
+      }
+
+      // Waiting for the running motion
+      m = /^(?:\w+\s*(?:\.|->)\s*)?(pid_wait_until|waitUntilTraveled|waitUntilTurned)\s*\(([\s\S]*)\)$/.exec(text) ||
+        /^(?:chassis|bot|drive|drivetrain|robot)\s*(?:\.|->)\s*(waitUntil)\s*\(([\s\S]*)\)$/.exec(text) ||
+        /^(waitUntil)\s*\(\s*!\s*\w+\.joinable\s*\(\s*\)\s*\|\|[\s\S]*>=?\s*([\d.]+)\s*\)$/.exec(text);
+      if (m && !isNaN(evaluateNumericArg(m[2], ctx.env))) {
+        const d = evaluateNumericArg(m[2], ctx.env) || 12;
+        if (running) {
+          // The trigger itself already says the motion keeps going
+          running.triggered = true;
+          running.act.async = false;
+        }
+        const turn = running && /^(?:turn|swing)/.test(running.act.type);
+        pushWait({ waitType: "distance", distance: d, async: true }, node.comment, `Trigger @ ${d}${turn ? "°" : '"'} into motion`);
+        ctx.log.push(`Parsed trigger at ${d}${turn ? " degrees" : " inches"}`);
+        return;
+      }
+      m = /^(?:\w+\s*(?:\.|->)\s*)?(pid_wait_quick_chain|pid_wait_quick|pid_wait|waitForMotion)\s*\(\s*\)$/.exec(text);
+      if (m) return settle(node.comment, m[1] === "pid_wait_quick_chain" ? 2 : m[1] === "pid_wait_quick" ? 1 : 0);
+      m = /^(\w+)\.join\s*\(\s*\)$/.exec(text);
+      if (m && ctx.threads.has(m[1])) return settle(node.comment);
+      if (/^(?:chassis|bot|drive|drivetrain|robot)\s*(?:\.|->)\s*waitUntilDone\s*\(\s*\)$/.test(text)) {
+        pushWait({ waitType: "done", async: false }, node.comment, "Wait until chassis settles");
+        running = null;
+        return;
+      }
+
+      const motion = parseMotionCall(text, ctx);
+      if (motion) {
+        const act = motion.acts[0];
+        const prev = custom.length ? null : actions[actions.length - 1];
+        if (motion.lib === "jar_template" && prev && prev.jarFacing && act.type === "moveToPoint" && prev.x === act.x && prev.y === act.y && !comments.length) {
+          // turn_to_point then drive_to_point: the turn only picks which way round to drive
+          actions.pop();
+          act.forwards = prev.forwards;
+          if (prev.label && !node.comment) act.label = prev.label;
+          act.jarBackUp = prev.jarBackUp;
+          advanceSimPose(ctx.pose, act, ctx.trackWidth);
+          actions.push(act);
+          running = null;
+          return;
+        }
+        if (motion.lib === "jar_template" && prev && prev.jarBackUp && act.type === "turnToHeading") {
+          // drive_to_point then turn_to_angle, written for a pose the robot backs into
+          delete prev.jarBackUp;
+          prev.type = "moveToPose";
+          prev.theta = act.theta;
+          prev.forwards = false;
+          advanceSimPose(ctx.pose, prev, ctx.trackWidth);
+          return;
+        }
+        if (motion.lib === "jar_template") {
+          if (act.type === "turnToPoint") {
+            const behind = Math.abs(angleDiff((Math.atan2(act.x - ctx.pose.x, act.y - ctx.pose.y) * 180) / Math.PI, ctx.pose.theta)) > 90;
+            if (behind === act.forwards) Object.defineProperty(act, "jarFacing", { value: true, configurable: true });
+          }
+          if (backUpNote) Object.defineProperty(act, "jarBackUp", { value: true, configurable: true, writable: true });
+          backUpNote = false;
+        }
+        const last = pushMotions(motion.acts, node.comment);
+        running = motion.lib === "ez_template" ? { act: last } : motion.lib === "lemlib" ? { act: last, lem: motion.asyncArg } : null;
+        ctx.log.push(`Parsed ${motion.acts.map((a) => (/Heading$/.test(a.type) ? `${a.type}(${a.theta}°${a.type === "swingToHeading" ? `, ${a.lockedSide} locked` : ""})` : `${a.type}(${a.x}, ${a.y}${a.type === "moveToPose" ? `, ${a.theta}°` : ""})`)).join(", ")}`);
+        return;
+      }
+
+      const expanded = expandCustomFunctionCall(text, ctx.fns, ctx.maxSpeed, ctx.minSpeed, ctx.depth, ctx.env, ctx.visitedFns, ctx.pose);
+      if (expanded && expanded.length) {
+        pushMotions(expanded, node.comment);
+        running = null;
+        ctx.log.push(`Read ${expanded.length} motion(s) from ${text}`);
+        return;
+      }
+
+      // A delay on its own is a Wait block; inside a run of mechanism code it stays with that code.
+      m = /^(?:(?:pros::(?:c::)?)?delay|(?:vex::)?(?:this_thread::sleep_for|task::sleep))\s*\(\s*([\d.]+)\s*\)$/.exec(text) ||
+        /^(?:vex::)?wait\s*\(\s*([\d.]+)\s*,\s*(?:vex::)?(?:timeUnits::)?(msec|sec|seconds)\s*\)$/i.exec(text);
+      if (m && !custom.length) {
+        const act = pushWait({ waitType: "time", delayMs: Math.round(parseFloat(m[1]) * (/^s/i.test(m[2] || "") ? 1000 : 1)) || 250 }, node.comment);
+        ctx.log.push(`Parsed delay: ${act.delayMs}ms`);
+        return;
+      }
+
+      if (!custom.length) custom.label = takeLabel("");
+      custom.push({ raw: dedent(node.raw), comment: node.comment });
+    });
+    flushCustom();
+
+    return actions.filter((act, i) => {
+      const next = actions[i + 1];
+      // Exports finish the running motion before the next one starts, so that wait isn't a step of its own
+      if (act.implied) {
+        delete act.implied;
+        if ((!next || REAL_MOTION_TYPES.has(next.type)) && act.label === "Wait until chassis settles") return false;
+      }
+      if (REAL_MOTION_TYPES.has(act.type) && next) act._next = next;
+      return true;
+    }).map((act) => {
+      const next = act._next;
+      delete act._next;
+      // LemLib motions carry on into whatever follows unless told to block
+      if (next && act._lemAsync === null && (next.type === "custom" || (next.type === "wait" && next.waitType === "time"))) act.async = act.showFlowchart = true;
+      delete act._lemAsync;
+      return act;
+    });
+  }
+
+  // Parse several statements into a list of actions
+  function parseStatementsToList(codeStr, defaultMaxSpeed = 127, defaultMinSpeed = 0, recursionDepth = 0, visitedFns = null, customFnsMap = null) {
+    if (!codeStr || typeof codeStr !== "string") return [];
+    return parseBody(codeStr, makeParseContext(defaultMaxSpeed, defaultMinSpeed, recursionDepth, visitedFns, customFnsMap || getActiveCustomFunctionsMap()));
+  }
+
+  // Parse one statement. Code that holds several steps becomes the first real one, or a custom block.
+  function parseStatementToAction(stmtStr, defaultMaxSpeed = 127, defaultMinSpeed = 0, recursionDepth = 0, visitedFns = null, customFnsMap = null) {
+    if (!stmtStr || !String(stmtStr).trim()) return null;
+    const text = String(stmtStr).trim();
+    const list = parseStatementsToList(/[;}]$/.test(text) ? text : `${text};`, defaultMaxSpeed, defaultMinSpeed, recursionDepth, visitedFns, customFnsMap);
+    if (list.length === 1) return list[0];
+    const act = createDefaultAction("custom", defaultMaxSpeed, defaultMinSpeed);
+    act.customCode = /[;}]$/.test(text) ? text : `${text};`;
     return act;
   }
 
-  // Comprehensive C++ loop detector for custom code
+  // The first if/else in some code, or null
+  function parseIfElseFromCode(codeStr, defaultMaxSpeed = 127, defaultMinSpeed = 0, recursionDepth = 0, visitedFns = null, customFnsMap = null) {
+    if (!codeStr || !/\bif\b|\?/.test(codeStr)) return null;
+    return parseStatementsToList(/[;}]\s*$/.test(codeStr) ? codeStr : `${codeStr};`, defaultMaxSpeed, defaultMinSpeed, recursionDepth, visitedFns, customFnsMap).find((a) => a.type === "ifElse") || null;
+  }
+
+  // The first while/for loop in some code, or null
   function parseLoopFromCode(codeStr, defaultMaxSpeed = 127, defaultMinSpeed = 0, recursionDepth = 0, visitedFns = null, customFnsMap = null) {
-    if (!codeStr || typeof codeStr !== "string" || recursionDepth > 3) return null;
-    const trimmed = codeStr.trim();
-    if (!trimmed) return null;
-
-    // 1. Check for standard while loop: while (...) { ... }
-    const whileMatch = trimmed.match(/(?:^|\n|\r|\s|;)while\s*\(/i);
-    if (whileMatch) {
-      const startIdx = whileMatch.index + whileMatch[0].toLowerCase().indexOf("while");
-      const sub = trimmed.slice(startIdx);
-      const openParen = sub.indexOf("(");
-      if (openParen !== -1) {
-        let parenDepth = 1;
-        let closeParen = -1;
-        for (let k = openParen + 1; k < sub.length; k++) {
-          if (sub[k] === "(") parenDepth++;
-          else if (sub[k] === ")") {
-            parenDepth--;
-            if (parenDepth === 0) {
-              closeParen = k;
-              break;
-            }
-          }
-        }
-        if (closeParen !== -1) {
-          let condition = sub.slice(openParen + 1, closeParen).trim() || "true";
-          let rem = sub.slice(closeParen + 1).trim();
-          let loopCode = "";
-
-          if (rem.startsWith("{")) {
-            let braceDepth = 1;
-            let closeBrace = -1;
-            for (let k = 1; k < rem.length; k++) {
-              if (rem[k] === "{") braceDepth++;
-              else if (rem[k] === "}") {
-                braceDepth--;
-                if (braceDepth === 0) {
-                  closeBrace = k;
-                  break;
-                }
-              }
-            }
-            if (closeBrace !== -1) {
-              loopCode = rem.slice(1, closeBrace).trim();
-            } else {
-              loopCode = rem.slice(1).trim();
-            }
-          } else {
-            loopCode = rem.trim();
-          }
-
-          const act = createDefaultAction("loop", defaultMaxSpeed, defaultMinSpeed);
-          // If condition is while(!(limit_switch.get_value())), strip !() to make it "limit_switch.get_value()"
-          if (condition.startsWith("!(") && condition.endsWith(")")) {
-            act.loopMode = "until";
-            act.condition = condition.slice(2, -1).trim();
-          } else if (condition.startsWith("!") && !condition.startsWith("!(")) {
-            act.loopMode = "until";
-            act.condition = condition.slice(1).trim();
-          } else if (condition === "true") {
-            act.loopMode = "forever";
-            act.condition = "true";
-          } else {
-            act.loopMode = "until";
-            act.condition = "!(" + condition + ")"; // loop until not
-          }
-          act.times = 5;
-          act.loopCode = loopCode || "chassis.moveToPoint(24, 24, 2000);";
-          if (act.loopCode && !act.loopCode.endsWith(";") && !act.loopCode.endsWith("}")) act.loopCode += ";";
-          act.loopAction = parseStatementToAction(act.loopCode, defaultMaxSpeed, defaultMinSpeed, recursionDepth + 1, visitedFns, customFnsMap);
-          act.loopLabel = getActionHumanLabel(act.loopAction, act.loopCode);
-          return act;
-        }
-      }
-    }
-
-    // 2. Check for standard for loop: for (int i = 0; i < 5; i++) { ... }
-    const forMatch = trimmed.match(/(?:^|\n|\r|\s|;)for\s*\(/i);
-    if (forMatch) {
-      const startIdx = forMatch.index + forMatch[0].toLowerCase().indexOf("for");
-      const sub = trimmed.slice(startIdx);
-      const openParen = sub.indexOf("(");
-      if (openParen !== -1) {
-        let parenDepth = 1;
-        let closeParen = -1;
-        for (let k = openParen + 1; k < sub.length; k++) {
-          if (sub[k] === "(") parenDepth++;
-          else if (sub[k] === ")") {
-            parenDepth--;
-            if (parenDepth === 0) {
-              closeParen = k;
-              break;
-            }
-          }
-        }
-        if (closeParen !== -1) {
-          const initCondInc = sub.slice(openParen + 1, closeParen).trim();
-          let rem = sub.slice(closeParen + 1).trim();
-          let loopCode = "";
-
-          if (rem.startsWith("{")) {
-            let braceDepth = 1;
-            let closeBrace = -1;
-            for (let k = 1; k < rem.length; k++) {
-              if (rem[k] === "{") braceDepth++;
-              else if (rem[k] === "}") {
-                braceDepth--;
-                if (braceDepth === 0) {
-                  closeBrace = k;
-                  break;
-                }
-              }
-            }
-            if (closeBrace !== -1) {
-              loopCode = rem.slice(1, closeBrace).trim();
-            } else {
-              loopCode = rem.slice(1).trim();
-            }
-          } else {
-            loopCode = rem.trim();
-          }
-
-          const act = createDefaultAction("loop", defaultMaxSpeed, defaultMinSpeed);
-          act.loopMode = "for";
-          act.condition = "!limit_switch.get_value()";
-          let tVal = 5;
-          const matchLt = initCondInc.match(/<\s*(\d+)/);
-          if (matchLt) tVal = parseInt(matchLt[1], 10) || 5;
-          act.times = tVal;
-          act.loopCode = loopCode || "chassis.moveToPoint(24, 24, 2000);";
-          if (act.loopCode && !act.loopCode.endsWith(";") && !act.loopCode.endsWith("}")) act.loopCode += ";";
-          act.loopAction = parseStatementToAction(act.loopCode, defaultMaxSpeed, defaultMinSpeed, recursionDepth + 1, visitedFns, customFnsMap);
-          act.loopLabel = getActionHumanLabel(act.loopAction, act.loopCode);
-          return act;
-        }
-      }
-    }
-
-    return null;
+    if (!codeStr || !/\b(?:while|for)\b/.test(codeStr)) return null;
+    return parseStatementsToList(codeStr, defaultMaxSpeed, defaultMinSpeed, recursionDepth, visitedFns, customFnsMap).find((a) => a.type === "loop") || null;
   }
 
   // Human-readable action label helper
@@ -1759,7 +1694,7 @@
     return { substituted, env };
   }
 
-  function expandCustomFunctionCall(stmtStr, customFnsMap = null, defaultMaxSpeed = 127, defaultMinSpeed = 0, depth = 0, parentEnv = null, visitedFns = null) {
+  function expandCustomFunctionCall(stmtStr, customFnsMap = null, defaultMaxSpeed = 127, defaultMinSpeed = 0, depth = 0, parentEnv = null, visitedFns = null, pose = null) {
     if (!stmtStr || depth > 3) return null;
     const clean = stmtStr.trim().replace(/;$/, "").trim();
     if (!clean) return null;
@@ -1797,6 +1732,7 @@
         paramEnv: env,
         _recursionDepth: depth + 1,
         _visitedFns: activeVisited,
+        initialPose: pose,
       });
 
       const callSig = `${fnName}(${callArgs.map((a) => {
@@ -1849,7 +1785,7 @@
     }
 
     // The planner writes its condition flags above the routine; they aren't steps.
-    rawCode = rawCode.replace(/^\/\/ Autonomous Sensor & Strategy Condition Flags\r?\n(?:bool .*(?:\r?\n|$))*/m, "");
+    rawCode = rawCode.replace(/^\/\/ (?:Autonomous Sensor & Strategy Condition Flags|Flags used by if and loop blocks[^\n]*)\r?\n(?:(?:static )?bool .*(?:\r?\n|$))*/m, "");
 
     const log = [];
     let routineName = "Imported Auton";
@@ -1933,1157 +1869,17 @@
       }
     }
 
-    const rawLines = targetCodeToParse.replace(/\r\n/g, "\n").split("\n");
-    const cleanedLines = [];
-    let insideFn = false;
-
-    for (let i = 0; i < rawLines.length; i++) {
-      let l = rawLines[i].trim();
-      if (!l) continue;
-
-      if (/^(?:void|int|bool|double|float)\s+[a-zA-Z0-9_]+\s*\([^)]*\)\s*\{/i.test(l)) {
-        insideFn = true;
-        continue;
-      }
-      if (insideFn && l === "}" && i >= rawLines.length - 2) {
-        continue;
-      }
-      cleanedLines.push({ raw: rawLines[i], text: l, lineNum: i + 1 });
-    }
-
-    let detectedStartPose = null;
-    const simPose = options.initialPose
-      ? { x: Number(options.initialPose.x || 0), y: Number(options.initialPose.y || 0), theta: Number(options.initialPose.theta || 0) }
-      : { x: -60, y: -60, theta: 0 };
-    const actions = [];
-    let pendingComments = [];
-    let pendingCustomLines = [];
-    let lastEzMotionIndex = -1;
-
-    function pushMotionAction(act) {
-      advanceSimPose(simPose, act);
-      actions.push(act);
-      return actions.length - 1;
-    }
-
-    function parseEzBracedVec(str) {
-      const inner = String(str || "").trim().replace(/^\{|\}$/g, "");
-      return splitCppArgsSafe(inner).map((p) => evaluateNumericArg(p, paramEnv));
-    }
-
-    function parseEzSpeed(str, fallback = 110) {
-      if (!str) return fallback;
-      const s = str.trim();
-      if (/DRIVE_SPEED/i.test(s)) return 110;
-      if (/TURN_SPEED/i.test(s)) return 90;
-      if (/SWING_SPEED/i.test(s)) return 110;
-      const n = evaluateNumericArg(s, paramEnv);
-      return isNaN(n) ? fallback : Math.min(127, Math.max(10, Math.abs(n)));
-    }
-
-    function voltsTo127(v, fallback = 127) {
-      const n = evaluateNumericArg(v, paramEnv);
-      if (isNaN(n) || n <= 0) return fallback;
-      if (n <= 12.5) return Math.min(127, Math.round((n / 12) * 127));
-      return Math.min(127, Math.round(n));
-    }
-
-    function flushCustomBlock() {
-      if (pendingCustomLines.length === 0) return;
-
-      const fullCode = pendingCustomLines.join("\n").trim();
-      if (!fullCode) {
-        pendingCustomLines = [];
-        return;
-      }
-
-      // Check if custom code block contains an if-else loop or ternary (only at top level or shallow depth)
-      if (recursionDepth <= 1) {
-        const detectedIf = parseIfElseFromCode(fullCode, defaultMaxSpeed, defaultMinSpeed, recursionDepth + 1, visitedFns, customFnsMap);
-        if (detectedIf) {
-          if (pendingComments.length > 0) {
-            detectedIf.label = pendingComments.join(" · ").trim();
-            pendingComments = [];
-          } else {
-            const cMatch = fullCode.match(/\/\/\s*(.+)$/m);
-            if (cMatch) {
-              detectedIf.label = cleanCommentText(cMatch[1]);
-            }
-          }
-          actions.push(detectedIf);
-          log.push(`Auto-detected if loop in custom code block: if (${detectedIf.condition}) then "${detectedIf.thenLabel}" else "${detectedIf.elseLabel}"`);
-          pendingCustomLines = [];
-          return;
-        }
-
-        // Check if custom code block contains a while or for loop
-        const detectedLoop = parseLoopFromCode(fullCode, defaultMaxSpeed, defaultMinSpeed, recursionDepth + 1, visitedFns, customFnsMap);
-        if (detectedLoop) {
-          if (pendingComments.length > 0) {
-            detectedLoop.label = pendingComments.join(" · ").trim();
-            pendingComments = [];
-          } else {
-            const cMatch = fullCode.match(/\/\/\s*(.+)$/m);
-            if (cMatch) {
-              detectedLoop.label = cleanCommentText(cMatch[1]);
-            }
-          }
-          actions.push(detectedLoop);
-          log.push(`Auto-detected loop in custom code block: mode ${detectedLoop.loopMode}, condition ${detectedLoop.condition}`);
-          pendingCustomLines = [];
-          return;
-        }
-      }
-
-      const customAct = createDefaultAction("custom", defaultMaxSpeed, defaultMinSpeed);
-      customAct.customCode = fullCode;
-
-      if (pendingComments.length > 0) {
-        customAct.label = pendingComments.join(" · ").trim();
-        pendingComments = [];
-      } else {
-        const cMatch = fullCode.match(/\/\/\s*(.+)$/m);
-        if (cMatch) {
-          customAct.label = cleanCommentText(cMatch[1]);
-        }
-      }
-
-      let totalDelayMs = 0;
-      const delayMatches = fullCode.matchAll(/(?:pros::(?:c::)?delay|(?:vex::)?(?:task::sleep|this_thread::sleep_for))\s*\(\s*([-\d.]+)\s*\)/g);
-      for (const dm of delayMatches) {
-        const ms = parseFloat(dm[1]);
-        if (!isNaN(ms) && ms > 0) totalDelayMs += ms;
-      }
-      const vexWaitMatches = fullCode.matchAll(/(?:vex::)?wait\s*\(\s*([-\d.]+)\s*,\s*(?:vex::)?(msec|sec|seconds)\s*\)/gi);
-      for (const wm of vexWaitMatches) {
-        const val = parseFloat(wm[1]);
-        if (!isNaN(val) && val > 0) {
-          totalDelayMs += /^sec/i.test(wm[2]) ? val * 1000 : val;
-        }
-      }
-      if (totalDelayMs > 0) {
-        customAct.customDuration = Number((totalDelayMs / 1000).toFixed(2));
-      } else {
-        customAct.customDuration = 0;
-      }
-
-      const isTask = /pros::Task\b|pros::task::create\b|vex::task\b/i.test(fullCode);
-      const isContinuousSubsystem = /(?:intake|conveyor|flywheel|piston|clamp|doinker)\.(?:move|spin|set_value|set|open|close)/i.test(fullCode) && totalDelayMs === 0;
-
-      if (isTask || isContinuousSubsystem) {
-        customAct.async = true;
-        customAct.showFlowchart = true;
-        log.push(`Inferred async concurrency for custom subsystem block: "${customAct.label || 'Subsystem Task'}"`);
-      }
-
-      actions.push(customAct);
-      pendingCustomLines = [];
-    }
-
-    for (let idx = 0; idx < cleanedLines.length; idx++) {
-      const item = cleanedLines[idx];
-      let line = item.text;
-
-      // Handle pure comment line
-      if (line.startsWith("//")) {
-        const cText = cleanCommentText(line.replace(/^\/\/\s*/, ""));
-        if (cText) pendingComments.push(cText);
-        continue;
-      }
-
-      // Handle multi-line comment /* ... */
-      if (line.startsWith("/*") && line.endsWith("*/")) {
-        const cText = cleanCommentText(line.replace(/^\/\*\s*/, "").replace(/\s*\*\/$/, ""));
-        if (cText) pendingComments.push(cText);
-        continue;
-      }
-
-      // Extract inline comment if any
-      let inlineComment = "";
-      const inlineMatch = line.match(/\/\/\s*(.+)$/);
-      if (inlineMatch) {
-        inlineComment = cleanCommentText(inlineMatch[1]);
-        line = line.replace(/\/\/\s*.+$/, "").trim();
-      }
-
-      // ---------------------------------------------------------------------
-      // Pose / Coordinate Initializers (LemLib, EZ-Template, RW, JAR)
-      // ---------------------------------------------------------------------
-      const setPoseMatch = line.match(/chassis\.setPose\s*\(\s*(?:lemlib::)?(?:Pose\s*\(\s*)?([^,]+)\s*,\s*([^,]+)\s*,\s*([^,)]+)(?:\s*,\s*([a-zA-Z0-9_]+))?\s*\)?\s*\)\s*;?/i);
-      if (setPoseMatch) {
-        flushCustomBlock();
-        const px = evaluateNumericArg(setPoseMatch[1], paramEnv);
-        const py = evaluateNumericArg(setPoseMatch[2], paramEnv);
-        const pt = evaluateNumericArg(setPoseMatch[3], paramEnv);
-        detectedStartPose = {
-          x: isNaN(px) ? -60 : px,
-          y: isNaN(py) ? -60 : py,
-          theta: isNaN(pt) ? 0 : pt,
-        };
-        Object.assign(simPose, detectedStartPose);
-        log.push(`Found start pose: chassis.setPose(${detectedStartPose.x}, ${detectedStartPose.y}, ${detectedStartPose.theta}°)`);
-        pendingComments = [];
-        continue;
-      }
-
-      // EZ-Template: chassis.odom_xyt_set(x_in, y_in, theta_deg)
-      const ezOdomInitMatch = line.match(/^(?:[a-zA-Z0-9_]+\s*(?:\.|->)\s*)?odom_xyt_set\s*\(\s*([^,]+)\s*,\s*([^,]+)\s*,\s*([^)]+)\s*\)\s*;?$/i);
-      if (ezOdomInitMatch) {
-        flushCustomBlock();
-        const px = evaluateNumericArg(ezOdomInitMatch[1], paramEnv);
-        const py = evaluateNumericArg(ezOdomInitMatch[2], paramEnv);
-        const pt = evaluateNumericArg(ezOdomInitMatch[3], paramEnv);
-        detectedStartPose = {
-          x: isNaN(px) ? -60 : px,
-          y: isNaN(py) ? -60 : py,
-          theta: isNaN(pt) ? 0 : pt,
-        };
-        Object.assign(simPose, detectedStartPose);
-        log.push(`Found EZ-Template start pose: odom_xyt_set(${detectedStartPose.x}, ${detectedStartPose.y}, ${detectedStartPose.theta}°)`);
-        pendingComments = [];
-        continue;
-      }
-
-      // EZ-Template drive_angle_set(theta) or JAR set_heading(theta)
-      const angleSetMatch = line.match(/^(?:[a-zA-Z0-9_]+\s*(?:\.|->)\s*)?(?:drive_angle_set|set_heading)\s*\(\s*([^)]+)\s*\)\s*;?$/i);
-      if (angleSetMatch) {
-        flushCustomBlock();
-        const pt = evaluateNumericArg(angleSetMatch[1], paramEnv);
-        if (!isNaN(pt)) {
-          simPose.theta = pt;
-          if (!detectedStartPose) {
-            detectedStartPose = { x: simPose.x, y: simPose.y, theta: pt };
-          }
-          log.push(`Updated heading: ${pt}°`);
-        }
-        pendingComments = [];
-        continue;
-      }
-
-      // RW-Template setOdom(x, y, theta) & JAR chassis.set_coordinates(x, y, theta)
-      const rwJarCoordMatch = line.match(/^(?:[a-zA-Z0-9_]+\s*(?:\.|->)\s*)?(?:setOdom|set_coordinates)\s*\(\s*([^,]+)\s*,\s*([^,]+)\s*,\s*([^)]+)\s*\)\s*;?$/i);
-      if (rwJarCoordMatch) {
-        flushCustomBlock();
-        const px = evaluateNumericArg(rwJarCoordMatch[1], paramEnv);
-        const py = evaluateNumericArg(rwJarCoordMatch[2], paramEnv);
-        const pt = evaluateNumericArg(rwJarCoordMatch[3], paramEnv);
-        detectedStartPose = {
-          x: isNaN(px) ? -60 : px,
-          y: isNaN(py) ? -60 : py,
-          theta: isNaN(pt) ? 0 : pt,
-        };
-        Object.assign(simPose, detectedStartPose);
-        log.push(`Found start pose: (${detectedStartPose.x}, ${detectedStartPose.y}, ${detectedStartPose.theta}°)`);
-        pendingComments = [];
-        continue;
-      }
-
-      // Check for C++ ternary conditional: condition ? expression_if_true : expression_if_false;
-      const ternary = recursionDepth <= 2 ? tryParseTernary(line) : null;
-      if (ternary) {
-        flushCustomBlock();
-        const act = createDefaultAction("ifElse", defaultMaxSpeed, defaultMinSpeed);
-        act.condition = ternary.condition;
-        act.thenCode = ternary.thenExpr + (!ternary.thenExpr.endsWith(";") ? ";" : "");
-        act.elseCode = ternary.elseExpr + (!ternary.elseExpr.endsWith(";") ? ";" : "");
-        act.thenAction = parseStatementToAction(ternary.thenExpr, defaultMaxSpeed, defaultMinSpeed, recursionDepth + 1, visitedFns, customFnsMap);
-        act.elseAction = parseStatementToAction(ternary.elseExpr, defaultMaxSpeed, defaultMinSpeed, recursionDepth + 1, visitedFns, customFnsMap);
-        act.thenLabel = getActionHumanLabel(act.thenAction, ternary.thenExpr);
-        act.elseLabel = getActionHumanLabel(act.elseAction, ternary.elseExpr);
-        if (inlineComment) act.label = inlineComment;
-        else if (pendingComments.length > 0) {
-          act.label = pendingComments.join(" · ").trim();
-          pendingComments = [];
-        }
-        actions.push(act);
-        log.push(`Parsed ternary conditional: "${ternary.condition}" ? "${act.thenLabel}" : "${act.elseLabel}"`);
-        continue;
-      }
-
-      // Check for C++ if (...) loops / conditionals
-      if (recursionDepth <= 2 && /^if\s*\(/i.test(line)) {
-        flushCustomBlock();
-        // Extract condition between if ( and matching )
-        const openParenIdx = line.indexOf("(");
-        let parenDepth = 1;
-        let closeParenIdx = -1;
-        for (let k = openParenIdx + 1; k < line.length; k++) {
-          if (line[k] === "(") parenDepth++;
-          else if (line[k] === ")") {
-            parenDepth--;
-            if (parenDepth === 0) {
-              closeParenIdx = k;
-              break;
-            }
-          }
-        }
-
-        let condition = "true";
-        if (closeParenIdx !== -1) {
-          condition = line.slice(openParenIdx + 1, closeParenIdx).trim();
-        }
-
-        let remaining = closeParenIdx !== -1 ? line.slice(closeParenIdx + 1).trim() : "";
-        let thenLines = [];
-        let elseLines = [];
-
-        // Collect then-block
-        if (remaining.startsWith("{")) {
-          let curBlock = remaining.slice(1).trim();
-          let braceDepth = 1;
-          if (curBlock.includes("}")) {
-            const closeIdx = curBlock.lastIndexOf("}");
-            thenLines.push(curBlock.slice(0, closeIdx).trim());
-            remaining = curBlock.slice(closeIdx + 1).trim();
-            braceDepth = 0;
-          } else {
-            if (curBlock) thenLines.push(curBlock);
-            idx++;
-            while (idx < cleanedLines.length) {
-              const nextL = cleanedLines[idx].text;
-              for (let c = 0; c < nextL.length; c++) {
-                if (nextL[c] === "{") braceDepth++;
-                else if (nextL[c] === "}") {
-                  braceDepth--;
-                  if (braceDepth === 0) {
-                    const beforeBrace = nextL.slice(0, c).trim();
-                    if (beforeBrace) thenLines.push(beforeBrace);
-                    remaining = nextL.slice(c + 1).trim();
-                    break;
-                  }
-                }
-              }
-              if (braceDepth === 0) break;
-              thenLines.push(nextL);
-              idx++;
-            }
-          }
-        } else if (remaining.length > 0) {
-          thenLines.push(remaining);
-          remaining = "";
-        } else {
-          idx++;
-          if (idx < cleanedLines.length) {
-            const nextL = cleanedLines[idx].text;
-            if (nextL.startsWith("{")) {
-              let curBlock = nextL.slice(1).trim();
-              let braceDepth = 1;
-              if (curBlock.includes("}")) {
-                const closeIdx = curBlock.lastIndexOf("}");
-                thenLines.push(curBlock.slice(0, closeIdx).trim());
-                remaining = curBlock.slice(closeIdx + 1).trim();
-              } else {
-                if (curBlock) thenLines.push(curBlock);
-                idx++;
-                while (idx < cleanedLines.length) {
-                  const innerL = cleanedLines[idx].text;
-                  for (let c = 0; c < innerL.length; c++) {
-                    if (innerL[c] === "{") braceDepth++;
-                    else if (innerL[c] === "}") {
-                      braceDepth--;
-                      if (braceDepth === 0) {
-                        const beforeBrace = innerL.slice(0, c).trim();
-                        if (beforeBrace) thenLines.push(beforeBrace);
-                        remaining = innerL.slice(c + 1).trim();
-                        break;
-                      }
-                    }
-                  }
-                  if (braceDepth === 0) break;
-                  thenLines.push(innerL);
-                  idx++;
-                }
-              }
-            } else {
-              thenLines.push(nextL);
-            }
-          }
-        }
-
-        // Now check for else
-        let hasElse = false;
-        let elseRemaining = remaining;
-        if (/^else\b/i.test(elseRemaining)) {
-          hasElse = true;
-          elseRemaining = elseRemaining.replace(/^else\s*/i, "").trim();
-        } else if (idx + 1 < cleanedLines.length && /^else\b/i.test(cleanedLines[idx + 1].text)) {
-          hasElse = true;
-          idx++;
-          elseRemaining = cleanedLines[idx].text.replace(/^else\s*/i, "").trim();
-        }
-
-        if (hasElse) {
-          if (elseRemaining.startsWith("{")) {
-            let curBlock = elseRemaining.slice(1).trim();
-            let braceDepth = 1;
-            if (curBlock.includes("}")) {
-              const closeIdx = curBlock.lastIndexOf("}");
-              elseLines.push(curBlock.slice(0, closeIdx).trim());
-            } else {
-              if (curBlock) elseLines.push(curBlock);
-              idx++;
-              while (idx < cleanedLines.length) {
-                const nextL = cleanedLines[idx].text;
-                for (let c = 0; c < nextL.length; c++) {
-                  if (nextL[c] === "{") braceDepth++;
-                  else if (nextL[c] === "}") {
-                    braceDepth--;
-                    if (braceDepth === 0) {
-                      const beforeBrace = nextL.slice(0, c).trim();
-                      if (beforeBrace) elseLines.push(beforeBrace);
-                      break;
-                    }
-                  }
-                }
-                if (braceDepth === 0) break;
-                elseLines.push(nextL);
-                idx++;
-              }
-            }
-          } else if (elseRemaining.length > 0) {
-            elseLines.push(elseRemaining);
-          } else if (idx + 1 < cleanedLines.length) {
-            idx++;
-            const nextL = cleanedLines[idx].text;
-            if (nextL.startsWith("{")) {
-              let curBlock = nextL.slice(1).trim();
-              let braceDepth = 1;
-              if (curBlock.includes("}")) {
-                const closeIdx = curBlock.lastIndexOf("}");
-                elseLines.push(curBlock.slice(0, closeIdx).trim());
-              } else {
-                if (curBlock) elseLines.push(curBlock);
-                idx++;
-                while (idx < cleanedLines.length) {
-                  const innerL = cleanedLines[idx].text;
-                  for (let c = 0; c < innerL.length; c++) {
-                    if (innerL[c] === "{") braceDepth++;
-                    else if (innerL[c] === "}") {
-                      braceDepth--;
-                      if (braceDepth === 0) {
-                        const beforeBrace = innerL.slice(0, c).trim();
-                        if (beforeBrace) elseLines.push(beforeBrace);
-                        break;
-                      }
-                    }
-                  }
-                  if (braceDepth === 0) break;
-                  elseLines.push(innerL);
-                  idx++;
-                }
-              }
-            } else {
-              elseLines.push(nextL);
-            }
-          }
-        }
-
-        const act = createDefaultAction("ifElse", defaultMaxSpeed, defaultMinSpeed);
-        act.condition = condition;
-        act.thenCode = thenLines.filter(Boolean).join("\n").trim();
-        act.elseCode = elseLines.filter(Boolean).join("\n").trim();
-        act.thenAction = act.thenCode ? parseStatementToAction(act.thenCode, defaultMaxSpeed, defaultMinSpeed, recursionDepth + 1, visitedFns, customFnsMap) : null;
-        act.elseAction = act.elseCode ? parseStatementToAction(act.elseCode, defaultMaxSpeed, defaultMinSpeed, recursionDepth + 1, visitedFns, customFnsMap) : null;
-        act.thenChildren = act.thenCode ? parseStatementsToList(act.thenCode, defaultMaxSpeed, defaultMinSpeed, recursionDepth + 1, visitedFns, customFnsMap) : [];
-        act.elseChildren = act.elseCode ? parseStatementsToList(act.elseCode, defaultMaxSpeed, defaultMinSpeed, recursionDepth + 1, visitedFns, customFnsMap) : [];
-        act.thenLabel = act.thenAction ? getActionHumanLabel(act.thenAction, act.thenCode) : (act.thenCode ? "Custom Action" : "No Action");
-        act.elseLabel = act.elseAction ? getActionHumanLabel(act.elseAction, act.elseCode) : (act.elseCode ? "Custom Action" : "No Action");
-
-        if (inlineComment) act.label = inlineComment;
-        else if (pendingComments.length > 0) {
-          act.label = pendingComments.join(" · ").trim();
-          pendingComments = [];
-        }
-
-        actions.push(act);
-        log.push(`Parsed if-else block: if (${condition}) then "${act.thenLabel}" else "${act.elseLabel}"`);
-        continue;
-      }
-
-      // LemLib & RW-Template moveToPoint
-      const mtPointMatch = line.match(/^(?:([a-zA-Z0-9_]+)\s*(?:\.|->)\s*)?moveToPoint\s*\(([^;]+)\)\s*;?$/i);
-      if (mtPointMatch && isValidChassisReceiver(mtPointMatch[1], "moveToPoint", customFnsMap)) {
-        flushCustomBlock();
-        const hasChassisPrefix = !!mtPointMatch[1];
-        const mtArgs = splitCppArgsSafe(mtPointMatch[2]);
-        const thirdRaw = mtArgs[2] ? mtArgs[2].trim() : "";
-        const fourthVal = mtArgs[3] ? evaluateNumericArg(mtArgs[3], paramEnv) : NaN;
-        const looksLikeRw = (detectedLibrary === "rw_template" && !hasChassisPrefix) ||
-          (!hasChassisPrefix && mtArgs.length >= 4 && (thirdRaw === "1" || thirdRaw === "-1" || /^(?:fwd|rev)$/i.test(thirdRaw)) && !isNaN(fourthVal) && fourthVal >= 50);
-
-        let act;
-        if (looksLikeRw) {
-          act = createDefaultAction("moveToPoint", defaultMaxSpeed, defaultMinSpeed);
-          act.x = evaluateNumericArg(mtArgs[0], paramEnv) || 0;
-          act.y = evaluateNumericArg(mtArgs[1], paramEnv) || 0;
-          act.forwards = !(thirdRaw === "-1" || /rev/i.test(thirdRaw));
-          act.timeout = parseInt(fourthVal, 10) || 2000;
-          if (mtArgs[5] != null) act.maxSpeed = voltsTo127(mtArgs[5], defaultMaxSpeed);
-        } else {
-          act = buildMoveToPointOrThetaAction(
-            mtPointMatch[2],
-            hasChassisPrefix,
-            defaultMaxSpeed,
-            defaultMinSpeed,
-            customFnsMap,
-            paramEnv
-          );
-        }
-
-        if (inlineComment) act.label = inlineComment;
-        else if (pendingComments.length > 0) {
-          act.label = pendingComments.join(" · ").trim();
-          pendingComments = [];
-        }
-
-        if (act.async) act.showFlowchart = true;
-        pushMotionAction(act);
-        if (act.type === "moveToPose" && act.inferredFromMoveToPointTheta) {
-          log.push(`Inferred moveToPoint(${act.x}, ${act.y}, ${act.theta}°) with heading -> moveToPose block`);
-        } else {
-          log.push(`Parsed moveToPoint(${act.x}, ${act.y}) timeout: ${act.timeout}ms, forwards: ${act.forwards}`);
-        }
-        continue;
-      }
-
-      const mtPoseMatch = line.match(/^(?:([a-zA-Z0-9_]+)\s*(?:\.|->)\s*)?moveToPose\s*\(([^;]+)\)\s*;?$/i);
-      if (mtPoseMatch && isValidChassisReceiver(mtPoseMatch[1], "moveToPose", customFnsMap)) {
-        flushCustomBlock();
-        const args = splitCppArgsSafe(mtPoseMatch[2]);
-        const act = createDefaultAction("moveToPose", defaultMaxSpeed, defaultMinSpeed);
-        act.x = evaluateNumericArg(args[0], paramEnv) || 0;
-        act.y = evaluateNumericArg(args[1], paramEnv) || 0;
-        act.theta = evaluateNumericArg(args[2], paramEnv) || 0;
-        act.timeout = parseInt(evaluateNumericArg(args[3], paramEnv), 10) || 2500;
-
-        let structParamStr = args.find((a) => a.startsWith("{") && a.endsWith("}"));
-        if (structParamStr) {
-          const p = parseLemlibStructParams(structParamStr);
-          act.forwards = p.forwards;
-          if (p.lead != null) act.lead = p.lead;
-          if (p.maxSpeed != null) act.maxSpeed = p.maxSpeed;
-          if (p.minSpeed != null) act.minSpeed = p.minSpeed;
-          if (p.earlyExitRange) act.earlyExitRange = p.earlyExitRange;
-          if (p.async) act.async = true;
-        }
-        const lastArg = args[args.length - 1]?.trim().toLowerCase();
-        if (lastArg === "true") act.async = true;
-
-        if (inlineComment) act.label = inlineComment;
-        else if (pendingComments.length > 0) {
-          act.label = pendingComments.join(" · ").trim();
-          pendingComments = [];
-        }
-
-        if (act.async) act.showFlowchart = true;
-        pushMotionAction(act);
-        log.push(`Parsed moveToPose(${act.x}, ${act.y}, ${act.theta}°) timeout: ${act.timeout}ms, lead: ${act.lead}`);
-        continue;
-      }
-
-      const rwBoomerangMatch = line.match(/^(?:([a-zA-Z0-9_]+)\s*(?:\.|->)\s*)?boomerang\s*\(([^;]+)\)\s*;?$/i);
-      if (rwBoomerangMatch && isValidChassisReceiver(rwBoomerangMatch[1], "boomerang", customFnsMap)) {
-        flushCustomBlock();
-        const args = splitCppArgsSafe(rwBoomerangMatch[2]);
-        const act = createDefaultAction("moveToPose", defaultMaxSpeed, defaultMinSpeed);
-        act.x = evaluateNumericArg(args[0], paramEnv) || 0;
-        act.y = evaluateNumericArg(args[1], paramEnv) || 0;
-        const dirRaw = args[2] ? args[2].trim() : "1";
-        const dirVal = evaluateNumericArg(dirRaw, paramEnv);
-        act.forwards = !(dirRaw === "-1" || /rev/i.test(dirRaw) || (!isNaN(dirVal) && dirVal < 0));
-        act.theta = evaluateNumericArg(args[3], paramEnv) || 0;
-        if (args[4] != null) {
-          const leadOrTime = evaluateNumericArg(args[4], paramEnv);
-          if (!isNaN(leadOrTime) && leadOrTime > 0 && leadOrTime <= 1.5) act.lead = leadOrTime;
-          else if (!isNaN(leadOrTime) && leadOrTime >= 50) act.timeout = parseInt(leadOrTime, 10);
-        }
-        if (args[5] != null) {
-          const v5 = evaluateNumericArg(args[5], paramEnv);
-          if (!isNaN(v5) && v5 >= 50) act.timeout = parseInt(v5, 10);
-        }
-        if (inlineComment) act.label = inlineComment;
-        else if (pendingComments.length > 0) {
-          act.label = pendingComments.join(" · ").trim();
-          pendingComments = [];
-        }
-        pushMotionAction(act);
-        log.push(`Parsed RW boomerang(${act.x}, ${act.y}, ${act.theta}°) forwards: ${act.forwards}`);
-        continue;
-      }
-
-      const ttPointMatch = line.match(/^(?:([a-zA-Z0-9_]+)\s*(?:\.|->)\s*)?turnToPoint\s*\(([^;]+)\)\s*;?$/i);
-      if (ttPointMatch && isValidChassisReceiver(ttPointMatch[1], "turnToPoint", customFnsMap)) {
-        flushCustomBlock();
-        const args = splitCppArgsSafe(ttPointMatch[2]);
-        const act = createDefaultAction("turnToPoint", defaultMaxSpeed, defaultMinSpeed);
-        act.x = evaluateNumericArg(args[0], paramEnv) || 0;
-        act.y = evaluateNumericArg(args[1], paramEnv) || 0;
-        const arg2Trim = args[2] ? args[2].trim() : "";
-        if (!ttPointMatch[1] && (arg2Trim === "1" || arg2Trim === "-1") && args[3]) {
-          act.forwards = arg2Trim !== "-1";
-          act.timeout = parseInt(evaluateNumericArg(args[3], paramEnv), 10) || 1500;
-        } else {
-          act.timeout = parseInt(evaluateNumericArg(args[2], paramEnv), 10) || 1500;
-        }
-
-        let structParamStr = args.find((a) => a.startsWith("{") && a.endsWith("}"));
-        if (structParamStr) {
-          const p = parseLemlibStructParams(structParamStr);
-          act.forwards = p.forwards;
-          if (p.maxSpeed != null) act.maxSpeed = p.maxSpeed;
-          if (p.minSpeed != null) act.minSpeed = p.minSpeed;
-          if (p.earlyExitRange) act.earlyExitRange = p.earlyExitRange;
-          if (p.async) act.async = true;
-        }
-        const lastArg = args[args.length - 1]?.trim().toLowerCase();
-        if (lastArg === "true") act.async = true;
-
-        if (inlineComment) act.label = inlineComment;
-        else if (pendingComments.length > 0) {
-          act.label = pendingComments.join(" · ").trim();
-          pendingComments = [];
-        }
-
-        if (act.async) act.showFlowchart = true;
-        pushMotionAction(act);
-        log.push(`Parsed turnToPoint(${act.x}, ${act.y}) timeout: ${act.timeout}ms`);
-        continue;
-      }
-
-      const ttHeadingMatch = line.match(/^(?:([a-zA-Z0-9_]+)\s*(?:\.|->)\s*)?turnToHeading\s*\(([^;]+)\)\s*;?$/i);
-      if (ttHeadingMatch && isValidChassisReceiver(ttHeadingMatch[1], "turnToHeading", customFnsMap)) {
-        flushCustomBlock();
-        const args = splitCppArgsSafe(ttHeadingMatch[2]);
-        const act = createDefaultAction("turnToHeading", defaultMaxSpeed, defaultMinSpeed);
-        act.theta = evaluateNumericArg(args[0], paramEnv) || 0;
-        act.timeout = parseInt(evaluateNumericArg(args[1], paramEnv), 10) || 1500;
-
-        let structParamStr = args.find((a) => a.startsWith("{") && a.endsWith("}"));
-        if (structParamStr) {
-          const p = parseLemlibStructParams(structParamStr);
-          if (p.maxSpeed != null) act.maxSpeed = p.maxSpeed;
-          if (p.minSpeed != null) act.minSpeed = p.minSpeed;
-          if (p.earlyExitRange) act.earlyExitRange = p.earlyExitRange;
-          if (p.async) act.async = true;
-        }
-        const lastArg = args[args.length - 1]?.trim().toLowerCase();
-        if (lastArg === "true") act.async = true;
-
-        if (inlineComment) act.label = inlineComment;
-        else if (pendingComments.length > 0) {
-          act.label = pendingComments.join(" · ").trim();
-          pendingComments = [];
-        }
-
-        if (act.async) act.showFlowchart = true;
-        pushMotionAction(act);
-        log.push(`Parsed turnToHeading(${act.theta}°) timeout: ${act.timeout}ms`);
-        continue;
-      }
-
-      const swPointMatch = line.match(/^(?:([a-zA-Z0-9_]+)\s*(?:\.|->)\s*)?swingToPoint\s*\(([^;]+)\)\s*;?$/i);
-      if (swPointMatch && isValidChassisReceiver(swPointMatch[1], "swingToPoint", customFnsMap)) {
-        flushCustomBlock();
-        const args = splitCppArgsSafe(swPointMatch[2]);
-        const act = createDefaultAction("swingToPoint", defaultMaxSpeed, defaultMinSpeed);
-        act.x = evaluateNumericArg(args[0], paramEnv) || 0;
-        act.y = evaluateNumericArg(args[1], paramEnv) || 0;
-        act.lockedSide = parseDriveSideEnum(args[2]);
-        act.timeout = parseInt(evaluateNumericArg(args[3], paramEnv), 10) || 2000;
-
-        let structParamStr = args.find((a) => a.startsWith("{") && a.endsWith("}"));
-        if (structParamStr) {
-          const p = parseLemlibStructParams(structParamStr);
-          act.forwards = p.forwards;
-          if (p.maxSpeed != null) act.maxSpeed = p.maxSpeed;
-          if (p.minSpeed != null) act.minSpeed = p.minSpeed;
-          if (p.earlyExitRange) act.earlyExitRange = p.earlyExitRange;
-          if (p.async) act.async = true;
-        }
-        const lastArg = args[args.length - 1]?.trim().toLowerCase();
-        if (lastArg === "true") act.async = true;
-
-        if (inlineComment) act.label = inlineComment;
-        else if (pendingComments.length > 0) {
-          act.label = pendingComments.join(" · ").trim();
-          pendingComments = [];
-        }
-
-        if (act.async) act.showFlowchart = true;
-        pushMotionAction(act);
-        log.push(`Parsed swingToPoint(${act.x}, ${act.y}, ${act.lockedSide}) timeout: ${act.timeout}ms`);
-        continue;
-      }
-
-      const swHeadingMatch = line.match(/^(?:([a-zA-Z0-9_]+)\s*(?:\.|->)\s*)?swingToHeading\s*\(([^;]+)\)\s*;?$/i);
-      if (swHeadingMatch && isValidChassisReceiver(swHeadingMatch[1], "swingToHeading", customFnsMap)) {
-        flushCustomBlock();
-        const args = splitCppArgsSafe(swHeadingMatch[2]);
-        const act = createDefaultAction("swingToHeading", defaultMaxSpeed, defaultMinSpeed);
-        act.theta = evaluateNumericArg(args[0], paramEnv) || 0;
-        act.lockedSide = parseDriveSideEnum(args[1]);
-        act.timeout = parseInt(evaluateNumericArg(args[2], paramEnv), 10) || 2000;
-
-        let structParamStr = args.find((a) => a.startsWith("{") && a.endsWith("}"));
-        if (structParamStr) {
-          const p = parseLemlibStructParams(structParamStr);
-          act.forwards = p.forwards;
-          if (p.maxSpeed != null) act.maxSpeed = p.maxSpeed;
-          if (p.minSpeed != null) act.minSpeed = p.minSpeed;
-          if (p.earlyExitRange) act.earlyExitRange = p.earlyExitRange;
-          if (p.async) act.async = true;
-        }
-        const lastArg = args[args.length - 1]?.trim().toLowerCase();
-        if (lastArg === "true") act.async = true;
-
-        if (inlineComment) act.label = inlineComment;
-        else if (pendingComments.length > 0) {
-          act.label = pendingComments.join(" · ").trim();
-          pendingComments = [];
-        }
-
-        if (act.async) act.showFlowchart = true;
-        pushMotionAction(act);
-        log.push(`Parsed swingToHeading(${act.theta}°, ${act.lockedSide}) timeout: ${act.timeout}ms`);
-        continue;
-      }
-
-      // ---------------------------------------------------------------------
-      // EZ-Template Motions
-      // ---------------------------------------------------------------------
-      const ezOdomMatch = line.match(/^(?:([a-zA-Z0-9_]+)\s*(?:\.|->)\s*)?pid_odom_set\s*\(([^;]+)\)\s*;?$/i);
-      if (ezOdomMatch && isValidChassisReceiver(ezOdomMatch[1], "pid_odom_set", customFnsMap)) {
-        flushCustomBlock();
-        let rawArgs = ezOdomMatch[2].trim();
-        if (rawArgs.startsWith("{") && rawArgs.endsWith("}")) {
-          const outer = splitCppArgsSafe(rawArgs.slice(1, -1).trim());
-          // Multi-waypoint vector: { {{x1, y1}, fwd, spd}, {{x2, y2}, fwd, spd} }
-          if (outer.length > 0 && outer[0].trim().startsWith("{") && outer[0].trim().slice(1).includes("{")) {
-            outer.forEach((wpStr, wpIdx) => {
-              const parts = splitCppArgsSafe(wpStr.trim().replace(/^\{|\}$/g, ""));
-              const vec = parseEzBracedVec(parts[0]);
-              const hasTheta = vec.length >= 3 && !isNaN(vec[2]);
-              const act = createDefaultAction(hasTheta ? "moveToPose" : "moveToPoint", defaultMaxSpeed, defaultMinSpeed);
-              act.x = isNaN(vec[0]) ? 0 : vec[0];
-              act.y = isNaN(vec[1]) ? 0 : vec[1];
-              if (hasTheta) act.theta = vec[2];
-              act.forwards = !/rev/i.test(parts[1] || "");
-              act.maxSpeed = parseEzSpeed(parts[2], 110);
-              if (wpIdx === 0) {
-                if (inlineComment) act.label = inlineComment;
-                else if (pendingComments.length > 0) {
-                  act.label = pendingComments.join(" · ").trim();
-                  pendingComments = [];
-                }
-              }
-              lastEzMotionIndex = pushMotionAction(act);
-            });
-            log.push(`Parsed EZ-Template multi-waypoint pid_odom_set (${outer.length} targets)`);
-            continue;
-          }
-          rawArgs = rawArgs.slice(1, -1).trim();
-        }
-        const parts = splitCppArgsSafe(rawArgs);
-        if (parts[0] && parts[0].trim().startsWith("{")) {
-          const vec = parseEzBracedVec(parts[0]);
-          const hasTheta = vec.length >= 3 && !isNaN(vec[2]);
-          const act = createDefaultAction(hasTheta ? "moveToPose" : "moveToPoint", defaultMaxSpeed, defaultMinSpeed);
-          act.x = isNaN(vec[0]) ? 0 : vec[0];
-          act.y = isNaN(vec[1]) ? 0 : vec[1];
-          if (hasTheta) act.theta = vec[2];
-          act.forwards = !/rev/i.test(parts[1] || "");
-          act.maxSpeed = parseEzSpeed(parts[2], 110);
-          if (inlineComment) act.label = inlineComment;
-          else if (pendingComments.length > 0) {
-            act.label = pendingComments.join(" · ").trim();
-            pendingComments = [];
-          }
-          lastEzMotionIndex = pushMotionAction(act);
-          log.push(`Parsed EZ pid_odom_set(${act.x}, ${act.y}${hasTheta ? `, ${act.theta}°` : ""})`);
-          continue;
-        }
-      }
-
-      const ezDriveMatch = line.match(/^(?:([a-zA-Z0-9_]+)\s*(?:\.|->)\s*)?pid_drive_set\s*\(([^;]+)\)\s*;?$/i);
-      if (ezDriveMatch && isValidChassisReceiver(ezDriveMatch[1], "pid_drive_set", customFnsMap)) {
-        flushCustomBlock();
-        const args = splitCppArgsSafe(ezDriveMatch[2]);
-        const dist = evaluateNumericArg(args[0], paramEnv) || 0;
-        const target = computeRelativeDriveTarget(simPose, dist);
-        const act = createDefaultAction("moveToPoint", defaultMaxSpeed, defaultMinSpeed);
-        act.x = target.x;
-        act.y = target.y;
-        act.forwards = dist >= 0;
-        act.inferredDriveDist = dist;
-        act.maxSpeed = parseEzSpeed(args[1], 110);
-        if (inlineComment) act.label = inlineComment;
-        else if (pendingComments.length > 0) {
-          act.label = pendingComments.join(" · ").trim();
-          pendingComments = [];
-        } else {
-          act.label = `Drive ${dist >= 0 ? "+" : ""}${dist}"`;
-        }
-        lastEzMotionIndex = pushMotionAction(act);
-        log.push(`Parsed EZ pid_drive_set(${dist}") -> (${act.x}, ${act.y})`);
-        continue;
-      }
-
-      const ezTurnMatch = line.match(/^(?:([a-zA-Z0-9_]+)\s*(?:\.|->)\s*)?pid_turn_set\s*\(([^;]+)\)\s*;?$/i);
-      if (ezTurnMatch && isValidChassisReceiver(ezTurnMatch[1], "pid_turn_set", customFnsMap)) {
-        flushCustomBlock();
-        const args = splitCppArgsSafe(ezTurnMatch[2]);
-        let act;
-        if (args[0] && args[0].trim().startsWith("{")) {
-          const vec = parseEzBracedVec(args[0]);
-          act = createDefaultAction("turnToPoint", defaultMaxSpeed, defaultMinSpeed);
-          act.x = isNaN(vec[0]) ? 0 : vec[0];
-          act.y = isNaN(vec[1]) ? 0 : vec[1];
-          act.forwards = !/rev/i.test(args[1] || "");
-          act.maxSpeed = parseEzSpeed(args[2], 90);
-        } else {
-          act = createDefaultAction("turnToHeading", defaultMaxSpeed, defaultMinSpeed);
-          act.theta = evaluateNumericArg(args[0], paramEnv) || 0;
-          act.maxSpeed = parseEzSpeed(args[1], 90);
-        }
-        if (inlineComment) act.label = inlineComment;
-        else if (pendingComments.length > 0) {
-          act.label = pendingComments.join(" · ").trim();
-          pendingComments = [];
-        }
-        lastEzMotionIndex = pushMotionAction(act);
-        log.push(`Parsed EZ pid_turn_set -> ${act.type}`);
-        continue;
-      }
-
-      const ezSwingMatch = line.match(/^(?:([a-zA-Z0-9_]+)\s*(?:\.|->)\s*)?pid_swing_set\s*\(([^;]+)\)\s*;?$/i);
-      if (ezSwingMatch && isValidChassisReceiver(ezSwingMatch[1], "pid_swing_set", customFnsMap)) {
-        flushCustomBlock();
-        const args = splitCppArgsSafe(ezSwingMatch[2]);
-        const act = createDefaultAction("swingToHeading", defaultMaxSpeed, defaultMinSpeed);
-        act.lockedSide = parseDriveSideEnum(args[0]);
-        act.theta = evaluateNumericArg(args[1], paramEnv) || 0;
-        act.maxSpeed = parseEzSpeed(args[2], 110);
-        if (inlineComment) act.label = inlineComment;
-        else if (pendingComments.length > 0) {
-          act.label = pendingComments.join(" · ").trim();
-          pendingComments = [];
-        }
-        lastEzMotionIndex = pushMotionAction(act);
-        log.push(`Parsed EZ pid_swing_set(${act.lockedSide}, ${act.theta}°)`);
-        continue;
-      }
-
-      const ezWaitUntilMatch = line.match(/^(?:[a-zA-Z0-9_]+\s*(?:\.|->)\s*)?pid_wait_until\s*\(\s*([^)]+)\s*\)\s*;?$/i);
-      if (ezWaitUntilMatch) {
-        flushCustomBlock();
-        const dist = evaluateNumericArg(ezWaitUntilMatch[1], paramEnv) || 12;
-        if (lastEzMotionIndex >= 0 && actions[lastEzMotionIndex]) {
-          actions[lastEzMotionIndex].async = true;
-          actions[lastEzMotionIndex].showFlowchart = true;
-        }
-        const act = createDefaultAction("wait", defaultMaxSpeed, defaultMinSpeed);
-        act.waitType = "distance";
-        act.distance = dist;
-        act.async = true;
-        act.showFlowchart = true;
-        act.label = inlineComment || (pendingComments.length ? pendingComments.join(" · ").trim() : `Trigger @ ${dist}"`);
-        pendingComments = [];
-        actions.push(act);
-        lastEzMotionIndex = -1;
-        log.push(`Parsed EZ pid_wait_until(${dist}")`);
-        continue;
-      }
-
-      const ezWaitMatch = line.match(/^(?:[a-zA-Z0-9_]+\s*(?:\.|->)\s*)?(pid_wait_quick_chain|pid_wait_quick|pid_wait)\s*\(\s*\)\s*;?$/i);
-      if (ezWaitMatch) {
-        flushCustomBlock();
-        const waitKind = ezWaitMatch[1].toLowerCase();
-        // If wait immediately follows the EZ motion (no intervening custom/subsystem statements), apply chaining/settle cleanly
-        if (lastEzMotionIndex === actions.length - 1 && actions[lastEzMotionIndex]) {
-          if (waitKind === "pid_wait_quick_chain") {
-            actions[lastEzMotionIndex].earlyExitRange = Math.max(actions[lastEzMotionIndex].earlyExitRange || 0, 2);
-          } else if (waitKind === "pid_wait_quick") {
-            actions[lastEzMotionIndex].earlyExitRange = Math.max(actions[lastEzMotionIndex].earlyExitRange || 0, 1);
-          }
-          actions[lastEzMotionIndex].async = false;
-          if (inlineComment && !actions[lastEzMotionIndex].label) {
-            actions[lastEzMotionIndex].label = inlineComment;
-          }
-          pendingComments = [];
-          lastEzMotionIndex = -1;
-          continue;
-        }
-        // Intervening async subsystem happened between motion and wait -> mark previous motion async & emit explicit wait block
-        if (lastEzMotionIndex >= 0 && actions[lastEzMotionIndex]) {
-          actions[lastEzMotionIndex].async = true;
-          actions[lastEzMotionIndex].showFlowchart = true;
-        }
-        const act = createDefaultAction("wait", defaultMaxSpeed, defaultMinSpeed);
-        act.waitType = "done";
-        act.async = false;
-        act.showFlowchart = true;
-        act.label = inlineComment || (pendingComments.length ? pendingComments.join(" · ").trim() : `EZ ${waitKind}()`);
-        pendingComments = [];
-        actions.push(act);
-        lastEzMotionIndex = -1;
-        continue;
-      }
-
-      // ---------------------------------------------------------------------
-      // JAR-Template Motions
-      // ---------------------------------------------------------------------
-      const jarPointMatch = line.match(/^(?:([a-zA-Z0-9_]+)\s*(?:\.|->)\s*)?drive_to_point\s*\(([^;]+)\)\s*;?$/i);
-      if (jarPointMatch && isValidChassisReceiver(jarPointMatch[1], "drive_to_point", customFnsMap)) {
-        flushCustomBlock();
-        const args = splitCppArgsSafe(jarPointMatch[2]);
-        const act = createDefaultAction("moveToPoint", defaultMaxSpeed, defaultMinSpeed);
-        act.x = evaluateNumericArg(args[0], paramEnv) || 0;
-        act.y = evaluateNumericArg(args[1], paramEnv) || 0;
-        if (args[3] != null) act.maxSpeed = voltsTo127(args[3], defaultMaxSpeed);
-        // Infer reverse if inline comment says reverse
-        if (/rev|back/i.test(inlineComment)) act.forwards = false;
-        if (inlineComment) act.label = inlineComment;
-        else if (pendingComments.length > 0) {
-          act.label = pendingComments.join(" · ").trim();
-          pendingComments = [];
-        }
-        pushMotionAction(act);
-        log.push(`Parsed JAR drive_to_point(${act.x}, ${act.y})`);
-        continue;
-      }
-
-      const jarPoseMatch = line.match(/^(?:([a-zA-Z0-9_]+)\s*(?:\.|->)\s*)?drive_to_pose\s*\(([^;]+)\)\s*;?$/i);
-      if (jarPoseMatch && isValidChassisReceiver(jarPoseMatch[1], "drive_to_pose", customFnsMap)) {
-        flushCustomBlock();
-        const args = splitCppArgsSafe(jarPoseMatch[2]);
-        const act = createDefaultAction("moveToPose", defaultMaxSpeed, defaultMinSpeed);
-        act.x = evaluateNumericArg(args[0], paramEnv) || 0;
-        act.y = evaluateNumericArg(args[1], paramEnv) || 0;
-        act.theta = evaluateNumericArg(args[2], paramEnv) || 0;
-        if (args[4] != null) act.maxSpeed = voltsTo127(args[4], defaultMaxSpeed);
-        if (/rev|back/i.test(inlineComment)) act.forwards = false;
-        if (inlineComment) act.label = inlineComment;
-        else if (pendingComments.length > 0) {
-          act.label = pendingComments.join(" · ").trim();
-          pendingComments = [];
-        }
-        pushMotionAction(act);
-        log.push(`Parsed JAR drive_to_pose(${act.x}, ${act.y}, ${act.theta}°)`);
-        continue;
-      }
-
-      const jarTurnMatch = line.match(/^(?:([a-zA-Z0-9_]+)\s*(?:\.|->)\s*)?turn_to_angle\s*\(([^;]+)\)\s*;?$/i);
-      if (jarTurnMatch && isValidChassisReceiver(jarTurnMatch[1], "turn_to_angle", customFnsMap)) {
-        flushCustomBlock();
-        const args = splitCppArgsSafe(jarTurnMatch[2]);
-        const act = createDefaultAction("turnToHeading", defaultMaxSpeed, defaultMinSpeed);
-        act.theta = evaluateNumericArg(args[0], paramEnv) || 0;
-        if (args[1] != null) act.maxSpeed = voltsTo127(args[1], defaultMaxSpeed);
-        if (inlineComment) act.label = inlineComment;
-        else if (pendingComments.length > 0) {
-          act.label = pendingComments.join(" · ").trim();
-          pendingComments = [];
-        }
-        pushMotionAction(act);
-        log.push(`Parsed JAR turn_to_angle(${act.theta}°)`);
-        continue;
-      }
-
-      const jarTurnPtMatch = line.match(/^(?:([a-zA-Z0-9_]+)\s*(?:\.|->)\s*)?turn_to_point\s*\(([^;]+)\)\s*;?$/i);
-      if (jarTurnPtMatch && isValidChassisReceiver(jarTurnPtMatch[1], "turn_to_point", customFnsMap)) {
-        flushCustomBlock();
-        const args = splitCppArgsSafe(jarTurnPtMatch[2]);
-        const act = createDefaultAction("turnToPoint", defaultMaxSpeed, defaultMinSpeed);
-        act.x = evaluateNumericArg(args[0], paramEnv) || 0;
-        act.y = evaluateNumericArg(args[1], paramEnv) || 0;
-        if (inlineComment) act.label = inlineComment;
-        else if (pendingComments.length > 0) {
-          act.label = pendingComments.join(" · ").trim();
-          pendingComments = [];
-        }
-        pushMotionAction(act);
-        log.push(`Parsed JAR turn_to_point(${act.x}, ${act.y})`);
-        continue;
-      }
-
-      const jarSwingMatch = line.match(/^(?:([a-zA-Z0-9_]+)\s*(?:\.|->)\s*)?(left|right)_swing_to_angle\s*\(([^;]+)\)\s*;?$/i);
-      if (jarSwingMatch && isValidChassisReceiver(jarSwingMatch[1], jarSwingMatch[2] + "_swing_to_angle", customFnsMap)) {
-        flushCustomBlock();
-        const args = splitCppArgsSafe(jarSwingMatch[3]);
-        const act = createDefaultAction("swingToHeading", defaultMaxSpeed, defaultMinSpeed);
-        act.lockedSide = jarSwingMatch[2].toUpperCase() === "RIGHT" ? "RIGHT" : "LEFT";
-        act.theta = evaluateNumericArg(args[0], paramEnv) || 0;
-        if (args[1] != null) act.maxSpeed = voltsTo127(args[1], defaultMaxSpeed);
-        if (inlineComment) act.label = inlineComment;
-        else if (pendingComments.length > 0) {
-          act.label = pendingComments.join(" · ").trim();
-          pendingComments = [];
-        }
-        pushMotionAction(act);
-        log.push(`Parsed JAR ${jarSwingMatch[2]}_swing_to_angle(${act.theta}°)`);
-        continue;
-      }
-
-      // ---------------------------------------------------------------------
-      // RW-Template Motions & Relative Linear Drives (RW driveTo / JAR drive_distance)
-      // ---------------------------------------------------------------------
-      const rwTurnAngleMatch = line.match(/^(?:([a-zA-Z0-9_]+)\s*(?:\.|->)\s*)?turnToAngle\s*\(([^;]+)\)\s*;?$/i);
-      if (rwTurnAngleMatch && isValidChassisReceiver(rwTurnAngleMatch[1], "turnToAngle", customFnsMap)) {
-        flushCustomBlock();
-        const args = splitCppArgsSafe(rwTurnAngleMatch[2]);
-        const act = createDefaultAction("turnToHeading", defaultMaxSpeed, defaultMinSpeed);
-        act.theta = evaluateNumericArg(args[0], paramEnv) || 0;
-        act.timeout = parseInt(evaluateNumericArg(args[1], paramEnv), 10) || 1500;
-        if (inlineComment) act.label = inlineComment;
-        else if (pendingComments.length > 0) {
-          act.label = pendingComments.join(" · ").trim();
-          pendingComments = [];
-        }
-        pushMotionAction(act);
-        log.push(`Parsed RW turnToAngle(${act.theta}°)`);
-        continue;
-      }
-
-      const rwSwingMatch = line.match(/^(?:([a-zA-Z0-9_]+)\s*(?:\.|->)\s*)?(?:(left|right)Swing|swing)\s*\(([^;]+)\)\s*;?$/i);
-      if (rwSwingMatch && isValidChassisReceiver(rwSwingMatch[1], "swing", customFnsMap)) {
-        flushCustomBlock();
-        const args = splitCppArgsSafe(rwSwingMatch[3]);
-        const act = createDefaultAction("swingToHeading", defaultMaxSpeed, defaultMinSpeed);
-        act.theta = evaluateNumericArg(args[0], paramEnv) || 0;
-        if (rwSwingMatch[2]) {
-          act.lockedSide = rwSwingMatch[2].toUpperCase() === "RIGHT" ? "RIGHT" : "LEFT";
-        } else {
-          const dirVal = evaluateNumericArg(args[1], paramEnv);
-          act.lockedSide = (!isNaN(dirVal) && dirVal < 0) || /right/i.test(args[1] || "") ? "RIGHT" : "LEFT";
-        }
-        act.timeout = parseInt(evaluateNumericArg(args[2], paramEnv), 10) || 1800;
-        if (inlineComment) act.label = inlineComment;
-        else if (pendingComments.length > 0) {
-          act.label = pendingComments.join(" · ").trim();
-          pendingComments = [];
-        }
-        pushMotionAction(act);
-        log.push(`Parsed RW swing(${act.theta}°, ${act.lockedSide})`);
-        continue;
-      }
-
-      const relDriveMatch = line.match(/^(?:([a-zA-Z0-9_]+)\s*(?:\.|->)\s*)?(?:drive_distance|driveTo|driveDistance)\s*\(([^;]+)\)\s*;?$/i);
-      if (relDriveMatch && isValidChassisReceiver(relDriveMatch[1], "drive_distance", customFnsMap)) {
-        flushCustomBlock();
-        const args = splitCppArgsSafe(relDriveMatch[2]);
-        const dist = evaluateNumericArg(args[0], paramEnv) || 0;
-        const target = computeRelativeDriveTarget(simPose, dist);
-        const act = createDefaultAction("moveToPoint", defaultMaxSpeed, defaultMinSpeed);
-        act.x = target.x;
-        act.y = target.y;
-        act.forwards = dist >= 0;
-        act.inferredDriveDist = dist;
-        if (/driveTo/i.test(line) && args[1]) {
-          act.timeout = parseInt(evaluateNumericArg(args[1], paramEnv), 10) || 2000;
-        } else if (args[2] != null) {
-          act.maxSpeed = voltsTo127(args[2], defaultMaxSpeed);
-        }
-        if (inlineComment) act.label = inlineComment;
-        else if (pendingComments.length > 0) {
-          act.label = pendingComments.join(" · ").trim();
-          pendingComments = [];
-        } else {
-          act.label = `Drive ${dist >= 0 ? "+" : ""}${dist}"`;
-        }
-        pushMotionAction(act);
-        log.push(`Parsed relative drive(${dist}") -> (${act.x}, ${act.y})`);
-        continue;
-      }
-
-      // Check if line is a call to a custom function whose definition ONLY contains chassis motions
-      const expandedActs = expandCustomFunctionCall(
-        line,
-        customFnsMap,
-        defaultMaxSpeed,
-        defaultMinSpeed,
-        recursionDepth,
-        paramEnv,
-        visitedFns
-      );
-      if (expandedActs && expandedActs.length > 0) {
-        flushCustomBlock();
-        expandedActs.forEach((ea, eaIdx) => {
-          if (eaIdx === 0) {
-            if (inlineComment) ea.label = inlineComment;
-            else if (pendingComments.length > 0) {
-              ea.label = pendingComments.join(" · ").trim();
-              pendingComments = [];
-            }
-          }
-          pushMotionAction(ea);
-        });
-        log.push(`Inferred ${expandedActs.length} action(s) from custom function call: ${line}`);
-        continue;
-      }
-
-      // chassis.waitUntil(distance) - Distance-based event trigger
-      const waitDistMatch = line.match(/^(?:chassis|bot|drive|drivetrain|robot)\.waitUntil\s*\(\s*([^)]+)\s*\)\s*;?$/i);
-      if (waitDistMatch) {
-        flushCustomBlock();
-        const dist = evaluateNumericArg(waitDistMatch[1], paramEnv) || 12;
-        const act = createDefaultAction("wait", defaultMaxSpeed, defaultMinSpeed);
-        act.waitType = "distance";
-        act.distance = dist;
-        act.async = true;
-        act.showFlowchart = true;
-        if (inlineComment) act.label = inlineComment;
-        else if (pendingComments.length > 0) {
-          act.label = pendingComments.join(" · ").trim();
-          pendingComments = [];
-        } else {
-          act.label = `Trigger @ ${dist}" into motion`;
-        }
-        actions.push(act);
-        log.push(`Parsed distance trigger: chassis.waitUntil(${dist}) -> "${act.label}"`);
-        continue;
-      }
-
-      // chassis.waitUntilDone() - Chassis settle sync point
-      const waitDoneMatch = line.match(/^(?:chassis|bot|drive|drivetrain|robot)\.waitUntilDone\s*\(\s*\)\s*;?$/i);
-      if (waitDoneMatch) {
-        flushCustomBlock();
-        const act = createDefaultAction("wait", defaultMaxSpeed, defaultMinSpeed);
-        act.waitType = "done";
-        act.async = false;
-        act.showFlowchart = true;
-        if (inlineComment) act.label = inlineComment;
-        else if (pendingComments.length > 0) {
-          act.label = pendingComments.join(" · ").trim();
-          pendingComments = [];
-        } else {
-          act.label = "Wait until chassis settles";
-        }
-        actions.push(act);
-        log.push(`Parsed sync point: chassis.waitUntilDone()`);
-        continue;
-      }
-
-      // A delay on its own is a Wait block; inside a run of subsystem code it stays with that code.
-      if (pendingCustomLines.length === 0 && /^(?:pros::(?:c::)?)?delay\s*\(|^(?:vex::)?(?:wait|task::sleep|this_thread::sleep_for)\s*\(/i.test(line)) {
-        const act = parseStatementToAction(line.replace(/\s*;\s*$/, ""), defaultMaxSpeed, defaultMinSpeed, recursionDepth + 1, visitedFns, customFnsMap);
-        if (act && act.type === "wait") {
-          act.label = inlineComment || pendingComments.join(" · ").trim();
-          pendingComments = [];
-          actions.push(act);
-          log.push(`Parsed delay: ${act.delayMs}ms`);
-          continue;
-        }
-      }
-
-      // Non-motion line: Subsystem / pros::delay / wait(ms, msec) / pros::Task / Custom C++
-      let fullLine = item.text;
-      if (inlineComment) {
-        fullLine = `${item.text} // ${inlineComment}`;
-      }
-      pendingCustomLines.push(fullLine);
-    }
-
-    flushCustomBlock();
+    const ctx = makeParseContext(defaultMaxSpeed, defaultMinSpeed, recursionDepth, visitedFns, customFnsMap, {
+      env: paramEnv,
+      library: detectedLibrary,
+      log,
+      trackWidth: Number(options.trackWidth) || 12,
+      pose: options.initialPose
+        ? { x: Number(options.initialPose.x || 0), y: Number(options.initialPose.y || 0), theta: Number(options.initialPose.theta || 0) }
+        : { x: -60, y: -60, theta: 0 },
+    });
+    const actions = parseBody(targetCodeToParse, ctx);
+    const detectedStartPose = ctx.start;
 
     // Contextual Multitask Post-processing
     for (let i = 0; i < actions.length - 1; i++) {
@@ -3220,13 +2016,14 @@ void autonomous() {
 
   // Spin intake to grab preload ring
   intake.move(127); // spin intake full
-  chassis.moveToPoint(-24, -24, 2000, {.forwards = true, .maxSpeed = 110, .earlyExitRange = 2});
+  chassis.moveToPoint(-24, -24, 2000, {.maxSpeed = 110, .earlyExitRange = 2});
 
   // Rush center mobile goal in reverse
-  chassis.moveToPose(0, 48, 90, 2500, {.lead = 0.5, .forwards = false}); // clamp mogo
+  chassis.moveToPose(0, 48, 90, 2500, {.forwards = false, .lead = 0.5}); // back into the goal
+  chassis.waitUntilDone();
 
   // Clamp goal and pause briefly
-  clamp.set_value(true); // grab goal
+  clamp_piston.set_value(true); // grab goal
   pros::delay(200);
 
   // Turn and score alliance stake
@@ -3251,11 +2048,11 @@ void redLeftAuton() {
   chassis.waitUntilDone(); // sync barrier
 
   // Deploy pneumatic clamp on mogo
-  clamp.set_value(true);
+  clamp_piston.set_value(true);
   pros::delay(150);
 
   // Swing to corner and score
-  chassis.swingToHeading(270, DriveSide::LEFT, 1800); // swing corner
+  chassis.swingToHeading(270, lemlib::DriveSide::LEFT, 1800); // left side locked
 }`,
 
     boomerang_swings: `// Autonomous: Boomerang Paths & Swing Motions
@@ -3263,28 +2060,30 @@ void skillsAuton() {
   chassis.setPose(0, -60, 0);
 
   // Boomerang curve to mogo
-  chassis.moveToPose(24, -24, 45, 2500, {.lead = 0.65, .forwards = true}); // curved approach
+  chassis.moveToPose(24, -24, 45, 2500, {.lead = 0.65}); // curved approach
 
   // Swing turn around obstacle
-  chassis.swingToPoint(48, 0, DriveSide::RIGHT, 2000, {.forwards = true}); // swing right side
+  chassis.swingToPoint(48, 0, lemlib::DriveSide::RIGHT, 2000); // right side locked
 
   // Turn directly to alliance wall
   chassis.turnToHeading(180, 1400); // turn to wall
   chassis.moveToPoint(48, -48, 2000, {.forwards = false, .maxSpeed = 100}); // reverse to stake
 }`,
 
-    conditional_scratch: `// Autonomous: Scratch-Style Conditional Loops
+    conditional_scratch: `// Autonomous: If / Else
+static bool isRedAlliance = true;
+
 void autonomous() {
   chassis.setPose(0, -60, 0);
 
-  // If true move forward else move backwards
-  if (true) {
+  // Pick a side
+  if (isRedAlliance) {
     chassis.moveToPoint(24, 24, 2000);
   } else {
     chassis.moveToPoint(-24, -24, 2000, {.forwards = false});
   }
 
-  // Ternary decision check
+  // The same choice on one line
   isRedAlliance ? chassis.moveToPoint(48, 0, 1800) : chassis.moveToPoint(-48, 0, 1800);
 }`,
   };
@@ -3310,7 +2109,7 @@ void autonomous() {
   // Reverse with target pose heading to clamp goal
   chassis.pid_odom_set({{0_in, 48_in, 90_deg}, ez::rev, 95});
   chassis.pid_wait_until(12_in);
-  clamp.set_value(true); // grab goal
+  clamp_piston.set_value(true); // grab goal
   chassis.pid_wait();
 
   // Turn to corner stack and drive forward
@@ -3326,10 +2125,10 @@ void ezRedLeftAuton() {
   intake.move(127); // start intake async
   chassis.pid_odom_set({{-24_in, -24_in}, ez::fwd, 115});
   chassis.pid_wait_until(8_in);
-  clamp.set_value(true); // clamp early
+  clamp_piston.set_value(true); // clamp early
   chassis.pid_wait();
 
-  chassis.pid_swing_set(ez::LEFT_SWING, 270_deg, 110);
+  chassis.pid_swing_set(ez::LEFT_SWING, 270_deg, 110); // left side drives
   chassis.pid_wait();
 }`,
       boomerang_swings: `// Autonomous: EZ-Template Multi-Point Odom Path
@@ -3350,15 +2149,15 @@ void ezSkillsAuton() {
       preload_rush: `// Autonomous: RW-Template VEXcode Mogo Rush
 void autonomous() {
   // Initialize odometry pose (X, Y, Heading)
-  setOdom(-60, -60, 0);
+  setPose(-60, -60, 0);
 
   // Spin intake while driving to center point
   intake.spin(fwd, 12, volt);
   moveToPoint(-24, -24, 1, 2000); // approach mogo
 
-  // Reverse into mobile goal
-  moveToPoint(0, 48, -1, 2400); // reverse clamp
-  clamp.set(true);
+  // Back into the goal, ending at 90 degrees
+  boomerang(0, 48, -1, 90, 0.5, 2400);
+  clamp_piston.set(true);
   wait(200, msec);
 
   // Turn and drive forward to stake
@@ -3367,15 +2166,18 @@ void autonomous() {
 }`,
       multitask_subsystems: `// Autonomous: RW-Template Aim & Swing
 void rwRedLeft() {
-  setOdom(-54, -54, 45);
+  setPose(-54, -54, 45);
   intake.spin(fwd, 12, volt);
-  moveToPoint(-24, -24, 1, 1800);
+  runAsync([]{ moveToPoint(-24, -24, 1, 1800); });
+  waitUntilTraveled(8);
+  clamp_piston.set(true); // clamp on the way
+  waitForMotion();
   turnToPoint(24, 0, 1, 1200); // aim at target
-  swing(270, 1, 1500); // left swing
+  swing(270, 1, 1500); // swing while driving forwards
 }`,
       boomerang_swings: `// Autonomous: RW-Template Skills Routine
 void rwSkills() {
-  setOdom(0, -60, 0);
+  setPose(0, -60, 0);
   driveTo(24, 1600);
   turnToAngle(90, 1200);
   moveToPoint(36, -36, 1, 1800);
@@ -3392,7 +2194,7 @@ void autonomous() {
   chassis.drive_to_point(-24, -24); // drive to goal
 
   chassis.drive_to_pose(0, 48, 90); // approach pose
-  clamp.set(true);
+  clamp_piston.set(true);
   wait(200, msec);
 
   chassis.turn_to_angle(180);
@@ -3403,7 +2205,7 @@ void jarRedLeft() {
   chassis.set_coordinates(-54, -54, 45);
   intake.spin(fwd, 12, volt);
   chassis.drive_to_point(-24, -24);
-  chassis.left_swing_to_angle(270);
+  chassis.left_swing_to_angle(270); // left side drives
   chassis.turn_to_point(24, 24);
 }`,
       boomerang_swings: `// Autonomous: JAR-Template Skills Routine

@@ -91,792 +91,52 @@
     });
   }
 
-  const DEFAULT_TEMPLATES = {
-    "src/autons.cpp": `// =================================================================
-// autons.cpp - Autonomous Routines for VEX V5 LemLib
-// =================================================================
-#include "main.h"
-#include "robot-config.h"
-#include "subsystems.hpp"
+  // Loaded from starter-projects.js
+  const LIBRARY_TEMPLATES = global.StarterProjects;
+  const DEFAULT_TEMPLATES = LIBRARY_TEMPLATES.lemlib;
 
-// -----------------------------------------------------------------
-// Routine 1: Red Mogo Rush & Preload
-// -----------------------------------------------------------------
-void red_rush_auton() {
-    // 1. Configure start pose at field tile corner (-60, -60, 0 deg)
-    chassis.setPose(-60, -60, 0);
-
-    // 2. Spin intake to score preload
-    intake.move(127);
-
-    // 3. Drive towards mobile goal
-    chassis.moveToPoint(-24, -24, 2000, {.forwards = true, .maxSpeed = 115, .earlyExitRange = 2});
-
-    // 4. Trigger clamp at 12 inches along path
-    chassis.waitUntil(12);
-    clamp.set_value(true);
-
-    // 5. Back up to scoring position
-    chassis.moveToPose(0, 48, 90, 2500, {.lead = 0.5, .forwards = false});
-
-    // 6. Turn towards corner ring stack
-    chassis.turnToHeading(180, 1500, {.maxSpeed = 100});
-}
-
-// -----------------------------------------------------------------
-// Routine 2: Blue Solo AWP
-// -----------------------------------------------------------------
-void blue_solo_awp() {
-    chassis.setPose(60, -60, 0);
-    intake.move(127);
-    chassis.moveToPoint(24, -24, 2200, {.forwards = true, .maxSpeed = 110});
-    chassis.waitUntilDone();
-    clamp.set_value(true);
-    chassis.turnToHeading(270, 1400);
-}
-
-// -----------------------------------------------------------------
-// Routine 3: Autonomous Skills Routine (60s)
-// -----------------------------------------------------------------
-void skills_auton() {
-    chassis.setPose(-60, 0, 90);
-    intake.move(127);
-    chassis.moveToPoint(-48, 0, 1800, {.forwards = true});
-    clamp.set_value(true);
-    chassis.turnToHeading(0, 1200);
-}
-`,
-
-    "include/robot-config.h": `// =================================================================
-// robot-config.h - Robot Hardware & LemLib Drivetrain Declarations
-// =================================================================
-#pragma once
-#include "main.h"
-#include "lemlib/api.hpp"
-
-// Smart Port Motor Declarations
-extern pros::Motor left_front;
-extern pros::Motor left_middle;
-extern pros::Motor left_back;
-extern pros::Motor right_front;
-extern pros::Motor right_middle;
-extern pros::Motor right_back;
-
-// Motor Groups
-extern pros::MotorGroup left_motors;
-extern pros::MotorGroup right_motors;
-
-// Subsystem Actuators
-extern pros::Motor intake;
-extern pros::Motor lift;
-extern pros::adi::DigitalOut clamp;
-extern pros::adi::DigitalOut doinker;
-extern pros::adi::DigitalOut intake_lift;
-
-// Sensors & IMU
-extern pros::Imu imu;
-extern pros::Rotation horiz_tracker;
-extern pros::Distance dist_sensor;
-
-// LemLib Controllers & Chassis Object
-extern lemlib::Drivetrain drivetrain;
-extern lemlib::ControllerSettings lateral_controller;
-extern lemlib::ControllerSettings angular_controller;
-extern lemlib::OdomSensors sensors;
-extern lemlib::Chassis chassis;
-`,
-
-    "src/robot-config.cpp": `// =================================================================
-// robot-config.cpp - Hardware Port Definitions & Controller Setup
-// =================================================================
-#include "main.h"
-#include "robot-config.h"
-
-// Drivetrain 6-Motor 600 RPM Cartridge Setup (Blue)
-pros::Motor left_front(1, pros::v5::MotorGears::blue, pros::v5::MotorUnits::degrees);
-pros::Motor left_middle(2, pros::v5::MotorGears::blue, pros::v5::MotorUnits::degrees);
-pros::Motor left_back(3, pros::v5::MotorGears::blue, pros::v5::MotorUnits::degrees);
-
-pros::Motor right_front(-11, pros::v5::MotorGears::blue, pros::v5::MotorUnits::degrees);
-pros::Motor right_middle(-12, pros::v5::MotorGears::blue, pros::v5::MotorUnits::degrees);
-pros::Motor right_back(-13, pros::v5::MotorGears::blue, pros::v5::MotorUnits::degrees);
-
-pros::MotorGroup left_motors({left_front, left_middle, left_back});
-pros::MotorGroup right_motors({right_front, right_middle, right_back});
-
-// Subsystems
-pros::Motor intake(7, pros::v5::MotorGears::blue);
-pros::Motor lift(8, pros::v5::MotorGears::green);
-pros::adi::DigitalOut clamp('A', false);
-pros::adi::DigitalOut doinker('B', false);
-pros::adi::DigitalOut intake_lift('C', false);
-
-// Sensors
-pros::Imu imu(10);
-pros::Rotation horiz_tracker(9);
-pros::Distance dist_sensor(15);
-
-// Tracking Wheel Setup
-lemlib::TrackingWheel horiz_wheel(&horiz_tracker, lemlib::Omniwheel::NEW_2, -2.5);
-
-// LemLib Drivetrain Configuration (12" Track Width, 3.25" Wheels, 600 RPM)
-lemlib::Drivetrain drivetrain(
-    &left_motors,
-    &right_motors,
-    12.0, // track width (inches)
-    lemlib::Omniwheel::NEW_325, // wheel diameter
-    600.0, // drivetrain RPM
-    2.0 // horizontal drift scaler
-);
-
-// Lateral PID Controller
-lemlib::ControllerSettings lateral_controller(
-    8.0, // kP
-    0.0, // kI
-    30.0, // kD
-    3.0, // anti-windup range
-    1.0, // small error range (in)
-    100, // small error timeout (ms)
-    3.0, // large error range (in)
-    500, // large error timeout (ms)
-    0 // slew rate
-);
-
-// Angular PID Controller
-lemlib::ControllerSettings angular_controller(
-    2.0, // kP
-    0.0, // kI
-    10.0, // kD
-    3.0, // anti-windup range
-    1.0, // small error range (deg)
-    100, // small error timeout (ms)
-    3.0, // large error range (deg)
-    500, // large error timeout (ms)
-    0 // slew rate
-);
-
-// Odometry Sensors
-lemlib::OdomSensors sensors(
-    nullptr, // vertical tracking wheel 1
-    nullptr, // vertical tracking wheel 2
-    &horiz_wheel, // horizontal tracking wheel
-    nullptr, // horizontal tracking wheel 2
-    &imu // inertial sensor
-);
-
-// LemLib Chassis Object
-lemlib::Chassis chassis(drivetrain, lateral_controller, angular_controller, sensors);
-`,
-
-    "include/subsystems.hpp": `// =================================================================
-// subsystems.hpp - Helper Functions for Subsystem Control
-// =================================================================
-#pragma once
-#include "main.h"
-
-// Subsystem Control Functions
-void setIntake(int speed);
-void setClamp(bool clamped);
-void setDoinker(bool deployed);
-void setLift(int position);
-`,
-
-    "src/subsystems.cpp": `// =================================================================
-// subsystems.cpp - Implementation of Subsystem Control Helpers
-// =================================================================
-#include "main.h"
-#include "robot-config.h"
-#include "subsystems.hpp"
-
-void setIntake(int speed) {
-    intake.move(speed);
-}
-
-void setClamp(bool clamped) {
-    clamp.set_value(clamped);
-}
-
-void setDoinker(bool deployed) {
-    doinker.set_value(deployed);
-}
-
-void setLift(int position) {
-    lift.move_absolute(position, 100);
-}
-`,
-
-    "src/main.cpp": `// =================================================================
-// main.cpp - PROS Competition Lifecycle Handlers
-// =================================================================
-#include "main.h"
-#include "robot-config.h"
-#include "subsystems.hpp"
-
-// Autonomous declaration in autons.cpp
-extern void red_rush_auton();
-extern void blue_solo_awp();
-extern void skills_auton();
-
-void initialize() {
-    pros::lcd::initialize();
-    chassis.calibrate();
-    pros::lcd::set_text(1, "LemLib Chassis Initialized");
-
-    // Standard PROS background task to stream robot battery & LemLib odometry over serial CDC
-    pros::Task telemetry_task([]{
-        while (true) {
-            printf("[BATT] %.2fV %d%%\\n", pros::battery::get_voltage() / 1000.0, (int)pros::battery::get_capacity());
-            lemlib::Pose pose = chassis.getPose();
-            printf("ODOM: X=%.2f Y=%.2f H=%.2f\\n", pose.x, pose.y, pose.theta);
-            pros::delay(2000);
-        }
-    });
-}
-
-void disabled() {}
-
-void competition_initialize() {}
-
-void autonomous() {
-    // Call selected autonomous routine
-    red_rush_auton();
-}
-
-void opcontrol() {
-    pros::Controller master(pros::E_CONTROLLER_MASTER);
-    while (true) {
-        // Arcade drive control
-        int leftY = master.get_analog(pros::E_CONTROLLER_ANALOG_LEFT_Y);
-        int rightX = master.get_analog(pros::E_CONTROLLER_ANALOG_RIGHT_X);
-        chassis.arcade(leftY, rightX);
-
-        // Subsystem buttons
-        if (master.get_digital(pros::E_CONTROLLER_DIGITAL_R1)) intake.move(127);
-        else if (master.get_digital(pros::E_CONTROLLER_DIGITAL_R2)) intake.move(-127);
-        else intake.move(0);
-
-        if (master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_L1)) {
-            static bool clampState = false;
-            clampState = !clampState;
-            clamp.set_value(clampState);
-        }
-
-        pros::delay(10);
-    }
-}
-`,
-
-    "include/main.h": `// =================================================================
-// main.h - PROS Standard Include Header
-// =================================================================
-#pragma once
-#include "api.h"
-#include "lemlib/api.hpp"
-`,
-
-    "Makefile": `# =================================================================
-# VEX V5 PROS Makefile with LemLib
-# =================================================================
-CC = arm-none-eabi-gcc
-CXX = arm-none-eabi-g++
-PROJECT = robot-code
-SRCDIR = src
-INCDIR = include
-BINDIR = bin
-
-WARNFLAGS = -Wall -Wextra -Wno-unused-parameter
-CXXFLAGS = -std=gnu++20 -O2 -mcpu=cortex-a9 -mfpu=neon -mfloat-abi=hard $(WARNFLAGS)
-`,
-
-    "project.pros": `{
-    "py/object": "pros.conductor.project.Project",
-    "py/state": {
-        "project_name": "VEX_LemLib_OverRide_2026",
-        "target": "v5",
-        "templates": {
-            "kernel": {"version": "4.1.0"},
-            "lemlib": {"version": "0.5.4"}
-        }
-    }
-}`
+  // Projects can keep these files somewhere other than the usual path (RW-Template uses custom/)
+  const FILE_ALIASES = {
+    "src/robot-config.cpp": ["src/robot-config.cpp", "robot-config.cpp", "custom/src/robot-config.cpp"],
+    "include/robot-config.h": ["include/robot-config.h", "robot-config.h", "custom/include/robot-config.h"],
+    "src/main.cpp": ["src/main.cpp", "main.cpp", "custom/src/user.cpp"],
   };
 
-  const LIBRARY_TEMPLATES = {
-    lemlib: DEFAULT_TEMPLATES,
-    ez_template: {
-      "src/autons.cpp": `// =================================================================
-// autons.cpp - Autonomous Routines for VEX V5 EZ-Template (v3+)
-// =================================================================
-#include "main.h"
-#include "robot-config.h"
-#include "subsystems.hpp"
+  // Fingerprints of the starter files older versions created. Those projects do not compile, so
+  // files that still match are replaced on load. "1.24:abc" means numbers 1 and 24 were written by the app.
+  const OLD_STARTER_FILES = {
+    "src/autons.cpp": "lc24k7 1yp6kph cl5u45 1sxz130",
+    "include/robot-config.h": "1p8l4z8 hi2l3a s4uutk o2eimb",
+    "src/robot-config.cpp": "b4vveh vlqer7 1mx86ra 1sw9h45 1.24.25.27.28.29.30.31.32.33.34.35.36.37.38.39.40.41.42.43.44.45.46.47.48.49.50.51.52.53:6il7mo 10.11.12.13.14.15.19.20.21:mqgrtk 25.26.27.28.29.30.31.32.33.34:2psqx2 37.38.39.46.47.49.50.51.59.60.61:ols09g",
+    "include/subsystems.hpp": "8b7701 24o57g",
+    "src/subsystems.cpp": "1853m3t 1vw53h8",
+    "src/main.cpp": "126dl6w e79ko5 c8s7oj sq96dq 16xi7k8 8bpsdz",
+    "include/main.h": "88pler ammkp0",
+    "Makefile": "1nvcdxl",
+    "project.pros": "x8bdx3 1yurota",
+    "include/vex.h": "1sr23pr 2ej2wg",
+  };
 
-const int DRIVE_SPEED = 110;
-const int TURN_SPEED = 90;
-const int SWING_SPEED = 110;
+  function fingerprint(text, ignoredNumbers = []) {
+    let n = 0;
+    const clean = String(text).replace(/-?\d+(?:\.\d+)?/g, (num) => (ignoredNumbers.includes(n++) ? "#" : num)).replace(/\s+/g, " ").trim();
+    let hash = 5381;
+    for (let i = 0; i < clean.length; i++) hash = ((hash * 33) ^ clean.charCodeAt(i)) >>> 0;
+    return hash.toString(36);
+  }
 
-// -----------------------------------------------------------------
-// Routine 1: Red Mogo Rush & Preload
-// -----------------------------------------------------------------
-void red_rush_auton() {
-    chassis.odom_xyt_set(-60_in, -60_in, 0_deg);
-    intake.move(127);
+  function isOldStarterFile(file, text) {
+    return (OLD_STARTER_FILES[file] || "").split(" ").filter(Boolean).some((entry) => {
+      const [numbers, hash] = entry.includes(":") ? entry.split(":") : ["", entry];
+      return fingerprint(text, numbers ? numbers.split(".").map(Number) : []) === hash;
+    });
+  }
 
-    chassis.pid_odom_set({{-24_in, -24_in}, ez::fwd, DRIVE_SPEED});
-    chassis.pid_wait_quick_chain();
-
-    chassis.pid_odom_set({{0_in, 48_in, 90_deg}, ez::rev, 95});
-    chassis.pid_wait_until(12_in);
-    clamp.set_value(true);
-    chassis.pid_wait();
-
-    chassis.pid_turn_set(180_deg, TURN_SPEED);
-    chassis.pid_wait();
-}
-
-// -----------------------------------------------------------------
-// Routine 2: Blue Solo AWP
-// -----------------------------------------------------------------
-void blue_solo_awp() {
-    chassis.odom_xyt_set(60_in, -60_in, 0_deg);
-    intake.move(127);
-    chassis.pid_odom_set({{24_in, -24_in}, ez::fwd, DRIVE_SPEED});
-    chassis.pid_wait();
-    clamp.set_value(true);
-    chassis.pid_turn_set(270_deg, TURN_SPEED);
-    chassis.pid_wait();
-}
-
-// -----------------------------------------------------------------
-// Routine 3: Autonomous Skills Routine (60s)
-// -----------------------------------------------------------------
-void skills_auton() {
-    chassis.odom_xyt_set(-60_in, 0_in, 90_deg);
-    intake.move(127);
-    chassis.pid_drive_set(24_in, DRIVE_SPEED);
-    chassis.pid_wait();
-    clamp.set_value(true);
-    chassis.pid_swing_set(ez::LEFT_SWING, 0_deg, SWING_SPEED);
-    chassis.pid_wait();
-}
-`,
-      "include/robot-config.h": `// =================================================================
-// robot-config.h - EZ-Template Hardware & Chassis Declarations
-// =================================================================
-#pragma once
-#include "main.h"
-#include "EZ-Template/api.hpp"
-
-extern pros::Motor intake;
-extern pros::Motor lift;
-extern pros::adi::DigitalOut clamp;
-extern pros::adi::DigitalOut doinker;
-
-extern ez::Drive chassis;
-`,
-      "src/robot-config.cpp": `// =================================================================
-// robot-config.cpp - EZ-Template Drive & PID Constants Setup
-// =================================================================
-#include "main.h"
-#include "robot-config.h"
-
-pros::Motor intake(7, pros::v5::MotorGears::blue);
-pros::Motor lift(8, pros::v5::MotorGears::green);
-pros::adi::DigitalOut clamp('A', false);
-pros::adi::DigitalOut doinker('B', false);
-
-// EZ-Template Chassis Constructor
-ez::Drive chassis(
-    {1, 2, 3},      // Left Motors
-    {-11, -12, -13}, // Right Motors
-    10,              // IMU Port
-    3.25,            // Wheel Diameter (in)
-    600              // Wheel RPM
-);
-
-void default_constants() {
-    chassis.pid_drive_constants_set(20.0, 0.0, 100.0);
-    chassis.pid_heading_constants_set(11.0, 0.0, 20.0);
-    chassis.pid_turn_constants_set(3.0, 0.05, 20.0, 15.0);
-    chassis.pid_swing_constants_set(6.0, 0.0, 65.0);
-
-    chassis.pid_drive_exit_condition_set(90_ms, 1_in, 250_ms, 3_in, 500_ms, 500_ms);
-    chassis.pid_turn_exit_condition_set(90_ms, 3_deg, 250_ms, 7_deg, 500_ms, 500_ms);
-    chassis.pid_swing_exit_condition_set(90_ms, 3_deg, 250_ms, 7_deg, 500_ms, 500_ms);
-}
-`,
-      "include/subsystems.hpp": `#pragma once
-#include "main.h"
-
-void setIntake(int speed);
-void setClamp(bool clamped);
-`,
-      "src/subsystems.cpp": `#include "main.h"
-#include "robot-config.h"
-#include "subsystems.hpp"
-
-void setIntake(int speed) {
-    intake.move(speed);
-}
-
-void setClamp(bool clamped) {
-    clamp.set_value(clamped);
-}
-`,
-      "src/main.cpp": `// =================================================================
-// main.cpp - PROS Competition Entry Point (EZ-Template)
-// =================================================================
-#include "main.h"
-#include "robot-config.h"
-#include "subsystems.hpp"
-
-extern void default_constants();
-extern void red_rush_auton();
-
-void initialize() {
-    pros::delay(500);
-    chassis.opcontrol_curve_buttons_toggle(true);
-    default_constants();
-    chassis.initialize();
-}
-
-void disabled() {}
-void competition_initialize() {}
-
-void autonomous() {
-    chassis.pid_targets_reset();
-    chassis.drive_imu_reset();
-    chassis.drive_sensor_reset();
-    chassis.drive_brake_set(MOTOR_BRAKE_HOLD);
-    red_rush_auton();
-}
-
-void opcontrol() {
-    pros::Controller master(pros::E_CONTROLLER_MASTER);
-    while (true) {
-        chassis.opcontrol_arcade_standard(ez::SPLIT);
-        if (master.get_digital(pros::E_CONTROLLER_DIGITAL_R1)) intake.move(127);
-        else if (master.get_digital(pros::E_CONTROLLER_DIGITAL_R2)) intake.move(-127);
-        else intake.move(0);
-        pros::delay(ez::util::DELAY_TIME);
-    }
-}
-`,
-      "include/main.h": `#pragma once
-#include "api.h"
-#include "EZ-Template/api.hpp"
-`,
-      "project.pros": `{
-    "py/object": "pros.conductor.project.Project",
-    "py/state": {
-        "project_name": "VEX_EZ_Template_OverRide",
-        "target": "v5",
-        "templates": {
-            "kernel": {"version": "4.1.0"},
-            "EZ-Template": {"version": "3.1.1"}
-        }
-    }
-}`
-    },
-    rw_template: {
-      "src/autons.cpp": `// =================================================================
-// autons.cpp - Autonomous Routines for VEXcode RW-Template
-// =================================================================
-#include "vex.h"
-#include "robot-config.h"
-
-// -----------------------------------------------------------------
-// Routine 1: Red Mogo Rush & Preload
-// -----------------------------------------------------------------
-void red_rush_auton() {
-    setOdom(-60, -60, 0);
-    intake.spin(fwd, 12, volt);
-
-    moveToPoint(-24, -24, 1, 2000);
-    moveToPoint(0, 48, -1, 2500);
-    clamp.set(true);
-    wait(200, msec);
-
-    turnToAngle(180, 1500);
-    driveTo(24, 1500);
-}
-
-// -----------------------------------------------------------------
-// Routine 2: Blue Solo AWP
-// -----------------------------------------------------------------
-void blue_solo_awp() {
-    setOdom(60, -60, 0);
-    intake.spin(fwd, 12, volt);
-    moveToPoint(24, -24, 1, 2200);
-    clamp.set(true);
-    turnToAngle(270, 1400);
-}
-
-// -----------------------------------------------------------------
-// Routine 3: Autonomous Skills Routine (60s)
-// -----------------------------------------------------------------
-void skills_auton() {
-    setOdom(-60, 0, 90);
-    intake.spin(fwd, 12, volt);
-    driveTo(24, 1600);
-    clamp.set(true);
-    swing(0, 1, 1400);
-}
-`,
-      "include/robot-config.h": `// =================================================================
-// robot-config.h - RW-Template VEXcode Hardware & Motion API
-// =================================================================
-#pragma once
-#include "vex.h"
-
-extern vex::brain Brain;
-extern vex::controller Controller1;
-extern vex::motor intake;
-extern vex::motor lift;
-extern vex::digital_out clamp;
-extern vex::inertial Inertial;
-
-void setOdom(double x, double y, double theta);
-void moveToPoint(double x, double y, int dir, int timeout, double exit = 0.5, double max_output = 12);
-void driveTo(double distance_in, int timeout, double exit = 0.5, double max_output = 12);
-void turnToAngle(double angle_deg, int timeout, double exit = 1.0, double max_output = 12);
-void turnToPoint(double x, double y, int dir, int timeout);
-void swing(double angle_deg, int dir, int timeout);
-`,
-      "src/robot-config.cpp": `// =================================================================
-// robot-config.cpp - RW-Template Motors, Sensors & PID Constants
-// =================================================================
-#include "vex.h"
-#include "robot-config.h"
-
-vex::brain Brain;
-vex::controller Controller1(vex::controllerType::primary);
-
-vex::motor left_front(vex::PORT1, vex::ratio6_1, false);
-vex::motor left_middle(vex::PORT2, vex::ratio6_1, false);
-vex::motor left_back(vex::PORT3, vex::ratio6_1, false);
-vex::motor right_front(vex::PORT11, vex::ratio6_1, true);
-vex::motor right_middle(vex::PORT12, vex::ratio6_1, true);
-vex::motor right_back(vex::PORT13, vex::ratio6_1, true);
-
-vex::motor_group left_motors(left_front, left_middle, left_back);
-vex::motor_group right_motors(right_front, right_middle, right_back);
-
-vex::motor intake(vex::PORT7, vex::ratio6_1, false);
-vex::motor lift(vex::PORT8, vex::ratio18_1, false);
-vex::digital_out clamp(Brain.ThreeWirePort.A);
-vex::inertial Inertial(vex::PORT10);
-
-// RW-Template Physical Geometry & PID Gains
-double wheel_diam = 3.25;
-double drive_rpm = 600.0;
-double track_width = 12.0;
-double lateral_kp = 8.0, lateral_ki = 0.0, lateral_kd = 30.0;
-double angular_kp = 2.0, angular_ki = 0.0, angular_kd = 10.0;
-`,
-      "include/vex.h": `#pragma once
-#include <math.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include "v5.h"
-#include "v5_vcs.h"
-
-using namespace vex;
-`,
-      "src/main.cpp": `// =================================================================
-// main.cpp - VEXcode V5 Competition Entry Point (RW-Template)
-// =================================================================
-#include "vex.h"
-#include "robot-config.h"
-
-extern void red_rush_auton();
-
-vex::competition Competition;
-
-void pre_auton(void) {
-    Inertial.calibrate();
-    while (Inertial.isCalibrating()) {
-        wait(20, msec);
-    }
-}
-
-void autonomous(void) {
-    red_rush_auton();
-}
-
-void usercontrol(void) {
-    while (true) {
-        int forward = Controller1.Axis3.position();
-        int turn = Controller1.Axis1.position();
-        left_motors.spin(fwd, (forward + turn) * 0.12, volt);
-        right_motors.spin(fwd, (forward - turn) * 0.12, volt);
-        wait(20, msec);
-    }
-}
-
-int main() {
-    Competition.autonomous(autonomous);
-    Competition.drivercontrol(usercontrol);
-    pre_auton();
-    while (true) {
-        wait(100, msec);
-    }
-}
-`
-    },
-    jar_template: {
-      "src/autons.cpp": `// =================================================================
-// autons.cpp - Autonomous Routines for VEXcode JAR-Template
-// =================================================================
-#include "vex.h"
-#include "robot-config.h"
-
-// -----------------------------------------------------------------
-// Routine 1: Red Mogo Rush & Preload
-// -----------------------------------------------------------------
-void red_rush_auton() {
-    chassis.set_coordinates(-60, -60, 0);
-    intake.spin(fwd, 12, volt);
-
-    chassis.drive_to_point(-24, -24);
-    chassis.drive_to_pose(0, 48, 90);
-    clamp.set(true);
-    wait(200, msec);
-
-    chassis.turn_to_angle(180);
-    chassis.drive_distance(24);
-}
-
-// -----------------------------------------------------------------
-// Routine 2: Blue Solo AWP
-// -----------------------------------------------------------------
-void blue_solo_awp() {
-    chassis.set_coordinates(60, -60, 0);
-    intake.spin(fwd, 12, volt);
-    chassis.drive_to_point(24, -24);
-    clamp.set(true);
-    chassis.turn_to_angle(270);
-}
-
-// -----------------------------------------------------------------
-// Routine 3: Autonomous Skills Routine (60s)
-// -----------------------------------------------------------------
-void skills_auton() {
-    chassis.set_coordinates(-60, 0, 90);
-    intake.spin(fwd, 12, volt);
-    chassis.drive_distance(24);
-    clamp.set(true);
-    chassis.left_swing_to_angle(0);
-}
-`,
-      "include/robot-config.h": `// =================================================================
-// robot-config.h - JAR-Template VEXcode Hardware & Drive Declarations
-// =================================================================
-#pragma once
-#include "vex.h"
-
-extern vex::brain Brain;
-extern vex::controller Controller1;
-extern vex::motor intake;
-extern vex::motor lift;
-extern vex::digital_out clamp;
-extern vex::inertial Inertial;
-extern Drive chassis;
-`,
-      "src/robot-config.cpp": `// =================================================================
-// robot-config.cpp - JAR-Template Drivetrain & PID Configuration
-// =================================================================
-#include "vex.h"
-#include "robot-config.h"
-
-vex::brain Brain;
-vex::controller Controller1(vex::controllerType::primary);
-
-vex::motor Left1(vex::PORT1, vex::ratio6_1, true);
-vex::motor Left2(vex::PORT2, vex::ratio6_1, true);
-vex::motor Left3(vex::PORT3, vex::ratio6_1, true);
-vex::motor Right1(vex::PORT11, vex::ratio6_1, false);
-vex::motor Right2(vex::PORT12, vex::ratio6_1, false);
-vex::motor Right3(vex::PORT13, vex::ratio6_1, false);
-
-vex::motor_group LeftDrive(Left1, Left2, Left3);
-vex::motor_group RightDrive(Right1, Right2, Right3);
-vex::motor intake(vex::PORT7, vex::ratio6_1, false);
-vex::motor lift(vex::PORT8, vex::ratio18_1, false);
-vex::digital_out clamp(Brain.ThreeWirePort.A);
-vex::inertial Inertial(vex::PORT10);
-
-Drive chassis(
-    ZERO_TRACKER_NO_ODOM,
-    LeftDrive,
-    RightDrive,
-    vex::PORT10,
-    3.25,     // wheel diameter (in)
-    1.0,      // external gear ratio
-    360,      // gyro scale
-    vex::PORT1,
-    vex::PORT2,
-    vex::PORT3,
-    vex::PORT11,
-    12.0,     // drive width (in)
-    -2.5      // tracker offset
-);
-
-void default_constants() {
-    chassis.set_drive_constants(10, 1.5, 0, 10, 0);
-    chassis.set_heading_constants(6, .4, 0, 1, 0);
-    chassis.set_turn_constants(12, .4, .03, 3, 15);
-    chassis.set_swing_constants(12, .3, .001, 2, 15);
-}
-`,
-      "include/vex.h": `#pragma once
-#include <math.h>
-#include <stdio.h>
-#include "v5.h"
-#include "v5_vcs.h"
-
-using namespace vex;
-`,
-      "src/main.cpp": `// =================================================================
-// main.cpp - VEXcode V5 Competition Entry Point (JAR-Template)
-// =================================================================
-#include "vex.h"
-#include "robot-config.h"
-
-extern void default_constants();
-extern void red_rush_auton();
-
-vex::competition Competition;
-
-void pre_auton(void) {
-    default_constants();
-    Inertial.calibrate();
-    while (Inertial.isCalibrating()) {
-        wait(20, msec);
-    }
-}
-
-void autonomous(void) {
-    red_rush_auton();
-}
-
-void usercontrol(void) {
-    while (true) {
-        chassis.control_arcade();
-        wait(20, msec);
-    }
-}
-
-int main() {
-    Competition.autonomous(autonomous);
-    Competition.drivercontrol(usercontrol);
-    pre_auton();
-    while (true) {
-        wait(100, msec);
-    }
-}
-`
-    }
+  const STARTER_NAMES = {
+    lemlib: "Override_LemLib_Bot",
+    ez_template: "Override_EZ_Bot",
+    rw_template: "Override_RW_Bot",
+    jar_template: "Override_JAR_Bot",
   };
 
   function normalizeLibId(raw) {
@@ -951,12 +211,108 @@ int main() {
       } catch (err) {
         console.warn("Async storage sync warning:", err);
       }
+      try { this.replaceOldStarterFiles(); } catch (err) { console.warn("Could not update the starter files:", err); }
       return this.project;
     }
 
     getTemplatesForLibrary(libId) {
       const id = normalizeLibId(libId);
       return LIBRARY_TEMPLATES[id] || DEFAULT_TEMPLATES;
+    }
+
+    // True when the file is a starter file nobody has edited (the app's own writes do not count as edits)
+    isStarterFile(file, text = this.project?.files?.[file]) {
+      if (typeof text !== "string") return false;
+      if (this.project?.starterFiles?.[file] === fingerprint(text)) return true;
+      if (Object.values(LIBRARY_TEMPLATES).some((tpl) => tpl[file] !== undefined && fingerprint(tpl[file]) === fingerprint(text))) return true;
+      return isOldStarterFile(file, text);
+    }
+
+    // Writes a file on the app's behalf, so an untouched starter file still counts as untouched
+    _setGeneratedFile(file, text) {
+      const untouched = this.isStarterFile(file);
+      this.setFile(file, text);
+      if (untouched) (this.project.starterFiles ||= {})[file] = fingerprint(text);
+    }
+
+    // True when only the routines differ from a starter, so the other files can be swapped safely
+    hasOnlyStarterFiles() {
+      if (!this.project || this.project.importedProject || this.project._idb) return false;
+      return Object.keys(this.project.files || {}).every((f) => f === "src/autons.cpp" || this.isStarterFile(f));
+    }
+
+    _routinesBelongToPlanner() {
+      return this.isStarterFile("src/autons.cpp") || (this.project?.lastAutonEditor === "blocks" && !this.project.rawCppPreserved);
+    }
+
+    _plannerPaths() {
+      try { return JSON.parse(localStorage.getItem("vex-lemlib-path-v1") || "{}").paths || []; } catch (_) { return []; }
+    }
+
+    // Routines typed by hand must not be overwritten by the planner. Other files never are, so they do not matter here.
+    markHandEdited(file) {
+      if (!this.project || (file !== "src/autons.cpp" && file !== this.project.autonSourceFile)) return;
+      this.project.lastAutonEditor = "ide";
+      this.project.rawCppPreserved = true;
+    }
+
+    // Changes library. Swaps the starter files too, unless the user has edited them.
+    // Returns { library, swapped }.
+    switchLibrary(libId) {
+      if (!this.project) this.initDefaultProject();
+      const norm = normalizeLibId(libId);
+      const isPristine = this.isDefaultProject();
+      const canSwap = isPristine || (this.hasOnlyStarterFiles() && this._routinesBelongToPlanner());
+      const fits = Object.keys(this.getTemplatesForLibrary(norm)).every((f) => this.project.files?.[f] !== undefined);
+      if (norm === this.getProjectLibrary() && fits) return { library: this.setProjectLibrary(norm), swapped: canSwap };
+      if (!canSwap) return { library: this.setProjectLibrary(norm), swapped: false };
+      this._applyStarter(norm, isPristine ? [] : this._plannerPaths());
+      return { library: norm, swapped: true };
+    }
+
+    // Swaps in a library's starter files, keeping ports and robot size. PID gains only carry over within a library.
+    _applyStarter(lib, paths) {
+      const sameLibrary = lib === this.getProjectLibrary();
+      const settings = this.readRobotConfigCpp();
+      const plannerGains = { lateralKp: 8, lateralKi: 0, lateralKd: 30, angularKp: 2, angularKi: 0, angularKd: 10 };
+      Object.keys(settings).forEach((k) => {
+        const isGain = /^(lateral|angular)K/.test(k);
+        if (isGain && (!sameLibrary || settings[k] === plannerGains[k])) delete settings[k];
+      });
+      this.setProjectLibrary(lib, { applyTemplate: true });
+      if (Object.keys(settings).length) this.updateRobotConfigCpp(settings);
+      if (paths.length) {
+        this.updateAutonCppFromPlanner(paths, "  ", { mode: "replace", force: true });
+        this.project.lastAutonEditor = "blocks";
+        this.project.rawCppPreserved = false;
+      }
+      this.saveLocal(true);
+    }
+
+    // Projects saved by older versions carry starter files that never compiled. Replace the ones nobody edited.
+    replaceOldStarterFiles() {
+      const files = this.project?.files;
+      if (!files || !Object.keys(files).some((f) => f !== "src/autons.cpp" && isOldStarterFile(f, files[f]))) return false;
+      if (!this.hasOnlyStarterFiles()) return false;
+      const isPristine = this.isDefaultProject();
+      const routines = files["src/autons.cpp"];
+      const keepRoutines = !this._routinesBelongToPlanner();
+      this._applyStarter(this.getProjectLibrary(), isPristine || keepRoutines ? [] : this._plannerPaths());
+      if (keepRoutines) {
+        this.setFile("src/autons.cpp", routines);
+        this.project.lastAutonEditor = "ide";
+      } else if (isPristine) {
+        this.project.isDefault = true;
+      }
+      this.indexVariables();
+      this.saveLocal(true);
+      this.notifyListeners("load");
+      return true;
+    }
+
+    // Old starter files that stayed because the project was edited: they will not compile
+    listOldStarterFiles() {
+      return Object.entries(this.project?.files || {}).filter(([f, text]) => f !== "src/autons.cpp" && isOldStarterFile(f, text)).map(([f]) => f);
     }
 
     getProjectLibrary() {
@@ -984,16 +340,7 @@ int main() {
         localStorage.setItem("vex_active_library", norm);
       } catch (_) {}
 
-      const defaultNames = ["Override_LemLib_Bot", "Override_EZ_Bot", "Override_RW_Bot", "Override_JAR_Bot"];
-      if (defaultNames.includes(this.project.name)) {
-        const nameMap = {
-          lemlib: "Override_LemLib_Bot",
-          ez_template: "Override_EZ_Bot",
-          rw_template: "Override_RW_Bot",
-          jar_template: "Override_JAR_Bot",
-        };
-        this.project.name = nameMap[norm] || "Override_VEX_Bot";
-      }
+      if (Object.values(STARTER_NAMES).includes(this.project.name)) this.project.name = STARTER_NAMES[norm];
 
       if (options.applyTemplate) {
         const tpl = this.getTemplatesForLibrary(norm);
@@ -1001,7 +348,8 @@ int main() {
         Object.keys(this.project.files || {}).forEach((existingFile) => {
           if (existingFile !== "src/autons.cpp" && tpl[existingFile] === undefined) {
             // Preserve user custom files unless they are old template config files being swapped
-            if (["include/main.h", "include/vex.h", "project.pros", "Makefile", "include/subsystems.hpp", "src/subsystems.cpp"].includes(existingFile)) {
+            if (["include/main.h", "include/vex.h", "include/autons.h", "project.pros", "Makefile", "README.md", "include/subsystems.hpp", "src/subsystems.cpp",
+              "src/main.cpp", "src/robot-config.cpp", "include/robot-config.h", "custom/src/user.cpp", "custom/src/robot-config.cpp", "custom/include/robot-config.h"].includes(existingFile)) {
               delete this.project.files[existingFile];
             }
           }
@@ -1041,7 +389,7 @@ int main() {
                 version: parsed.version || "1.0.0",
                 target: "v5",
                 kernel: "4.1.0",
-                lemlibVersion: "0.5.4",
+                lemlibVersion: "0.5.6",
                 createdAt: parsed.updatedAt || Date.now(),
                 updatedAt: parsed.updatedAt || Date.now(),
                 files: { ...this.getTemplatesForLibrary(lib) },
@@ -1080,19 +428,19 @@ int main() {
       return this.project;
     }
 
-    initDefaultProject(name = "Override_LemLib_Bot", library = null) {
+    initDefaultProject(name = null, library = null) {
       let activeLib = library;
       if (!activeLib) {
         try { activeLib = localStorage.getItem("vex_active_library") || "lemlib"; } catch (_) { activeLib = "lemlib"; }
       }
       activeLib = normalizeLibId(activeLib);
       this.project = {
-        name: name,
+        name: name || STARTER_NAMES[activeLib],
         library: activeLib,
         version: "1.0.0",
         target: "v5",
         kernel: "4.1.0",
-        lemlibVersion: "0.5.4",
+        lemlibVersion: "0.5.6",
         createdAt: 0,
         updatedAt: 0,
         files: { ...this.getTemplatesForLibrary(activeLib) },
@@ -1195,6 +543,18 @@ int main() {
       return delPromise;
     }
 
+    // The files to build from. An imported project whose routines live elsewhere also has a working
+    // copy at src/autons.cpp; exporting both would define every routine twice.
+    getExportFiles() {
+      const files = { ...(this.project?.files || {}) };
+      const source = this.project?.autonSourceFile;
+      if (source && source !== "src/autons.cpp" && files[source] !== undefined && files["src/autons.cpp"] !== undefined) {
+        files[source] = files["src/autons.cpp"];
+        delete files["src/autons.cpp"];
+      }
+      return files;
+    }
+
     async exportProjectZip() {
       if (!this.project) return;
       const projName = this.project.name || "Override_LemLib_Bot";
@@ -1203,7 +563,7 @@ int main() {
         try {
           const zip = new JSZip();
           const folder = zip.folder(projName);
-          const files = this.project.files || {};
+          const files = this.getExportFiles();
           for (const [filename, content] of Object.entries(files)) {
             folder.file(filename, content);
           }
@@ -1981,6 +1341,12 @@ int main() {
       return normalized;
     }
 
+    // Where this project keeps a well-known file, e.g. src/robot-config.cpp -> custom/src/robot-config.cpp
+    resolvePath(path) {
+      const files = this.project?.files || {};
+      return (FILE_ALIASES[path] || []).find((f) => typeof files[f] === "string") || path;
+    }
+
     getFile(filename) {
       if (!this.project || !this.project.files) return "";
       if (!filename || typeof filename !== "string") return "";
@@ -2027,7 +1393,7 @@ int main() {
 
       // 4. Robust alias resolution for main.cpp
       if (clean === "src/main.cpp" || clean === "main.cpp") {
-        const val = this.project.files["src/main.cpp"] ?? this.project.files["main.cpp"];
+        const val = this.project.files[this.resolvePath("src/main.cpp")];
         if (val !== undefined && typeof val === "string") {
           return val;
         }
@@ -2049,13 +1415,13 @@ int main() {
 
       // 6. Robust alias resolution for robot-config
       if (clean === "include/robot-config.h" || clean === "robot-config.h") {
-        const val = this.project.files["include/robot-config.h"] ?? this.project.files["robot-config.h"];
+        const val = this.project.files[this.resolvePath("include/robot-config.h")];
         if (val !== undefined && typeof val === "string") {
           return val;
         }
       }
       if (clean === "src/robot-config.cpp" || clean === "robot-config.cpp") {
-        const val = this.project.files["src/robot-config.cpp"] ?? this.project.files["robot-config.cpp"];
+        const val = this.project.files[this.resolvePath("src/robot-config.cpp")];
         if (val !== undefined && typeof val === "string") {
           return val;
         }
@@ -2216,12 +1582,7 @@ int main() {
       // Persist to IndexedDB asynchronously
       idbPut("file_versions_history", this.versions).catch(() => {});
 
-      if (source === "ide" || source === "manual") {
-        if (this.project) {
-          this.project.lastAutonEditor = "ide";
-          this.project.rawCppPreserved = true;
-        }
-      }
+      if (source === "ide") this.markHandEdited(fileName);
 
       this.notifyListeners("version_created", snapshot);
       this.updateVersionCountBadges();
@@ -2245,10 +1606,7 @@ int main() {
 
       // Overwrite file with target snapshot content
       this.setFile(fileName, target.content, false);
-      if (this.project) {
-        this.project.lastAutonEditor = "ide";
-        this.project.rawCppPreserved = true;
-      }
+      this.markHandEdited(fileName);
       this.markDirty(true);
       this.saveLocal().catch(() => {});
 
@@ -2955,261 +2313,164 @@ int main() {
     }
 
     // -------------------------------------------------------------
-    // Update src/robot-config.cpp with UI Bot Settings & Dimensions
+    // Robot settings <-> robot-config.cpp
     // -------------------------------------------------------------
+
+    // Splits a call's arguments, keeping each one's exact position so values can be replaced in place
+    _findCallArgs(code, headRegex) {
+      const m = headRegex.exec(code);
+      if (!m) return null;
+      const start = m.index + m[0].length;
+      const args = [];
+      let depth = 0, from = start;
+      const push = (end) => {
+        // Trim whitespace and comments from both ends
+        let s = from, e = end;
+        for (;;) {
+          const lead = /^(?:\s+|\/\/[^\n]*|\/\*[\s\S]*?\*\/)/.exec(code.slice(s, e));
+          if (!lead) break;
+          s += lead[0].length;
+        }
+        const text = code.slice(s, e).replace(/\/\/[^\n]*/g, (c) => " ".repeat(c.length)).replace(/\/\*[\s\S]*?\*\//g, (c) => " ".repeat(c.length)).replace(/\s+$/, "");
+        args.push({ start: s, end: s + text.length, text });
+      };
+      for (let i = start; i < code.length; i++) {
+        const c = code[i];
+        if (c === "/" && code[i + 1] === "/") { const nl = code.indexOf("\n", i); i = nl < 0 ? code.length : nl; continue; }
+        if (c === "/" && code[i + 1] === "*") { const close = code.indexOf("*/", i + 2); i = close < 0 ? code.length : close + 1; continue; }
+        if (c === "(" || c === "{" || c === "[") depth++;
+        else if (c === ")" && depth === 0) { push(i); return args; }
+        else if (c === ")" || c === "}" || c === "]") depth--;
+        else if (c === "," && depth === 0) { push(i); from = i + 1; }
+      }
+      return null;
+    }
+
+    // Where each library keeps the settings the planner knows about: call -> { argument index: setting }.
+    // RW-Template and JAR-Template gains are in volts; the planner uses LemLib's -127 to 127 scale.
+    _robotConfigMap(lib) {
+      const V = 12 / 127;
+      const gain = (key) => ({ key, scale: V });
+      if (lib === "ez_template") {
+        return { calls: [
+          [/\bez::Drive\s+\w+\s*\(/, { 2: "imuPort", 3: "wheelDiam", 4: "driveRpm" }],
+          [/\.\s*pid_drive_constants_set\s*\(/, { 0: "lateralKp", 1: "lateralKi", 2: "lateralKd" }],
+          [/\.\s*pid_turn_constants_set\s*\(/, { 0: "angularKp", 1: "angularKi", 2: "angularKd" }],
+        ], vars: {} };
+      }
+      if (lib === "jar_template") {
+        return { calls: [
+          [/^\s*Drive\s+chassis\s*\(/m, { 3: { key: "imuPort", port: true }, 4: "wheelDiam", 13: { key: "trackWidth", scale: 0.5 } }],
+          [/\.\s*set_drive_constants\s*\(/, { 1: gain("lateralKp"), 2: gain("lateralKi"), 3: gain("lateralKd") }],
+          [/\.\s*set_turn_constants\s*\(/, { 1: gain("angularKp"), 2: gain("angularKi"), 3: gain("angularKd") }],
+        ], vars: {} };
+      }
+      if (lib === "rw_template") {
+        return { calls: [[/\binertial\s+inertial_sensor\s*=\s*inertial\s*\(/, { 0: { key: "imuPort", port: true } }]], vars: {
+          distance_between_wheels: "trackWidth",
+          distance_kp: gain("lateralKp"), distance_ki: gain("lateralKi"), distance_kd: gain("lateralKd"),
+          turn_kp: gain("angularKp"), turn_ki: gain("angularKi"), turn_kd: gain("angularKd"),
+        } };
+      }
+      const controller = (p) => ({ 0: `${p}Kp`, 1: `${p}Ki`, 2: `${p}Kd`, 3: `${p}Windup`, 4: `${p}SmallErr`, 5: `${p}SmallTime`, 6: `${p}LargeErr`, 7: `${p}LargeTime`, 8: `${p}Slew` });
+      return { calls: [
+        [/\bDrivetrain\s+\w+\s*\(/, { 2: "trackWidth", 3: { key: "wheelDiam", omni: true }, 4: "driveRpm", 5: { key: "lateralDrift", scale: 2 } }],
+        [/\bControllerSettings\s+\w*lat\w*\s*\(/i, controller("lateral")],
+        [/\bControllerSettings\s+\w*ang\w*\s*\(/i, controller("angular")],
+        [/\bImu\s+\w+\s*\(/, { 0: "imuPort" }],
+        [/\bRotation\s+\w*(?:horiz|drift)\w*\s*\(/i, { 0: "horizTrackerPort" }],
+        [/\bTrackingWheel\s+\w*(?:horiz|drift)\w*\s*\(/i, { 1: { key: "horizTrackerWheelDiam", omni: true }, 2: "horizTrackerOffset" }],
+      ], vars: {} };
+    }
+
+    _varRegex(name) {
+      return new RegExp(`(\\b${name}\\s*=\\s*)(-?[\\d.]+)(?=\\s*[,;])`);
+    }
+
+    // Writes the planner's robot settings into the project's own config file. Only the values the
+    // planner knows change; motors, ports, comments and everything else stay as they are.
+    // Returns the names of the settings it wrote.
     updateRobotConfigCpp(bot) {
       if (!this.project) this.initDefaultProject();
-      const lib = normalizeLibId(bot?.library || this.getProjectLibrary());
-      const trackWidth = Number(bot.trackWidth || 12).toFixed(1);
-      const wheelDiam = Number(bot.wheelDiam || 3.25).toFixed(2);
-      const driveRpm = Math.round(bot.driveRpm || 600);
-      const imuPort = bot.imuPort || 10;
-      const horizPort = bot.horizTrackerPort || 9;
-      const horizOffset = Number(bot.horizTrackerOffset != null ? bot.horizTrackerOffset : -2.5).toFixed(1);
-      const latKp = Number(bot.lateralKp != null ? bot.lateralKp : 8.0).toFixed(2);
-      const latKi = Number(bot.lateralKi != null ? bot.lateralKi : 0.0).toFixed(3);
-      const latKd = Number(bot.lateralKd != null ? bot.lateralKd : 30.0).toFixed(2);
-      const angKp = Number(bot.angularKp != null ? bot.angularKp : 2.0).toFixed(2);
-      const angKi = Number(bot.angularKi != null ? bot.angularKi : 0.0).toFixed(3);
-      const angKd = Number(bot.angularKd != null ? bot.angularKd : 10.0).toFixed(2);
-
-      if (lib === "ez_template") {
-        const ezConfigCpp = `// =================================================================
-// robot-config.cpp - EZ-Template Drive & PID Constants Setup
-// Synchronized with Path Planner & PID Tuner
-// =================================================================
-#include "main.h"
-#include "robot-config.h"
-
-pros::Motor intake(7, pros::v5::MotorGears::blue);
-pros::Motor lift(8, pros::v5::MotorGears::green);
-pros::adi::DigitalOut clamp('A', false);
-pros::adi::DigitalOut doinker('B', false);
-
-ez::Drive chassis(
-    {1, 2, 3},      // Left Motors
-    {-11, -12, -13}, // Right Motors
-    ${imuPort},      // IMU Port
-    ${wheelDiam},    // Wheel Diameter (in)
-    ${driveRpm}      // Wheel RPM
-);
-
-void default_constants() {
-    chassis.pid_drive_constants_set(${latKp}, ${latKi}, ${latKd});
-    chassis.pid_heading_constants_set(11.0, 0.0, 20.0);
-    chassis.pid_turn_constants_set(${angKp}, ${angKi}, ${angKd}, 15.0);
-    chassis.pid_swing_constants_set(6.0, 0.0, 65.0);
-
-    chassis.pid_drive_exit_condition_set(90_ms, 1_in, 250_ms, 3_in, 500_ms, 500_ms);
-    chassis.pid_turn_exit_condition_set(90_ms, 3_deg, 250_ms, 7_deg, 500_ms, 500_ms);
-    chassis.pid_swing_exit_condition_set(90_ms, 3_deg, 250_ms, 7_deg, 500_ms, 500_ms);
-}
-`;
-        this.setFile("src/robot-config.cpp", ezConfigCpp);
-        return ezConfigCpp;
-      }
-
-      if (lib === "rw_template") {
-        const rwConfigCpp = `// =================================================================
-// robot-config.cpp - RW-Template Motors, Sensors & PID Constants
-// Synchronized with Path Planner & PID Tuner
-// =================================================================
-#include "vex.h"
-#include "robot-config.h"
-
-vex::brain Brain;
-vex::controller Controller1(vex::controllerType::primary);
-
-vex::motor left_front(vex::PORT1, vex::ratio6_1, false);
-vex::motor left_middle(vex::PORT2, vex::ratio6_1, false);
-vex::motor left_back(vex::PORT3, vex::ratio6_1, false);
-vex::motor right_front(vex::PORT11, vex::ratio6_1, true);
-vex::motor right_middle(vex::PORT12, vex::ratio6_1, true);
-vex::motor right_back(vex::PORT13, vex::ratio6_1, true);
-
-vex::motor_group left_motors(left_front, left_middle, left_back);
-vex::motor_group right_motors(right_front, right_middle, right_back);
-
-vex::motor intake(vex::PORT7, vex::ratio6_1, false);
-vex::motor lift(vex::PORT8, vex::ratio18_1, false);
-vex::digital_out clamp(Brain.ThreeWirePort.A);
-vex::inertial Inertial(vex::PORT${imuPort});
-
-double wheel_diam = ${wheelDiam};
-double drive_rpm = ${driveRpm}.0;
-double track_width = ${trackWidth};
-double lateral_kp = ${latKp}, lateral_ki = ${latKi}, lateral_kd = ${latKd};
-double angular_kp = ${angKp}, angular_ki = ${angKi}, angular_kd = ${angKd};
-`;
-        this.setFile("src/robot-config.cpp", rwConfigCpp);
-        return rwConfigCpp;
-      }
-
-      if (lib === "jar_template") {
-        const jarConfigCpp = `// =================================================================
-// robot-config.cpp - JAR-Template Drivetrain & PID Configuration
-// Synchronized with Path Planner & PID Tuner
-// =================================================================
-#include "vex.h"
-#include "robot-config.h"
-
-vex::brain Brain;
-vex::controller Controller1(vex::controllerType::primary);
-
-vex::motor Left1(vex::PORT1, vex::ratio6_1, true);
-vex::motor Left2(vex::PORT2, vex::ratio6_1, true);
-vex::motor Left3(vex::PORT3, vex::ratio6_1, true);
-vex::motor Right1(vex::PORT11, vex::ratio6_1, false);
-vex::motor Right2(vex::PORT12, vex::ratio6_1, false);
-vex::motor Right3(vex::PORT13, vex::ratio6_1, false);
-
-vex::motor_group LeftDrive(Left1, Left2, Left3);
-vex::motor_group RightDrive(Right1, Right2, Right3);
-vex::motor intake(vex::PORT7, vex::ratio6_1, false);
-vex::motor lift(vex::PORT8, vex::ratio18_1, false);
-vex::digital_out clamp(Brain.ThreeWirePort.A);
-vex::inertial Inertial(vex::PORT${imuPort});
-
-Drive chassis(
-    ZERO_TRACKER_NO_ODOM,
-    LeftDrive,
-    RightDrive,
-    vex::PORT${imuPort},
-    ${wheelDiam}, // wheel diameter (in)
-    1.0,          // external gear ratio
-    360,          // gyro scale
-    vex::PORT1,
-    vex::PORT2,
-    vex::PORT3,
-    vex::PORT11,
-    ${trackWidth}, // drive width (in)
-    ${horizOffset} // tracker offset (in)
-);
-
-void default_constants() {
-    chassis.set_drive_constants(10, ${latKp}, ${latKi}, ${latKd}, 0);
-    chassis.set_heading_constants(6, .4, 0, 1, 0);
-    chassis.set_turn_constants(12, ${angKp}, ${angKi}, ${angKd}, 15);
-    chassis.set_swing_constants(12, .3, .001, 2, 15);
-}
-`;
-        this.setFile("src/robot-config.cpp", jarConfigCpp);
-        return jarConfigCpp;
-      }
-
-      const wheelEnum = (diam) => {
-        if (Math.abs(diam - 2.0) < 0.1) return "lemlib::Omniwheel::NEW_2";
-        if (Math.abs(diam - 2.75) < 0.1) return "lemlib::Omniwheel::NEW_275";
-        if (Math.abs(diam - 3.25) < 0.1) return "lemlib::Omniwheel::NEW_325";
-        if (Math.abs(diam - 4.0) < 0.1) return "lemlib::Omniwheel::NEW_4";
-        return `${Number(diam).toFixed(2)}`;
+      const lib = this.getProjectLibrary();
+      const map = this._robotConfigMap(lib);
+      const OMNI = { 2: "lemlib::Omniwheel::NEW_2", 2.75: "lemlib::Omniwheel::NEW_275", 3.25: "lemlib::Omniwheel::NEW_325", 4: "lemlib::Omniwheel::NEW_4" };
+      const spec = (s) => (typeof s === "string" ? { key: s } : s);
+      const format = (sp, old) => {
+        const v = Number(bot[sp.key]);
+        if (bot[sp.key] == null || bot[sp.key] === "" || !isFinite(v)) return null;
+        if (sp.port) return `${/^vex::/.test(old) ? "vex::" : ""}PORT${Math.round(v)}`;
+        if (sp.omni) return OMNI[v] || String(v);
+        // Leave the text alone when it already means the same number
+        const out = Number((v * (sp.scale || 1)).toFixed(4));
+        if (/^-?[\d.]+f?$/.test(old) && Math.abs(parseFloat(old) - out) < 1e-4) return null;
+        return String(out);
       };
 
-      const wheelDiamEnum = wheelEnum(bot.wheelDiam || 3.25);
-      const driveRpmFloat = Number(bot.driveRpm || 600).toFixed(1);
-      const driftScaler = Number(bot.lateralDrift || 2.0).toFixed(1);
+      const written = new Set();
+      const first = this.resolvePath("src/robot-config.cpp");
+      const files = this.project.files;
+      const candidates = [first, ...Object.keys(files).filter((f) => f !== first && /\.(?:cpp|c|cc)$/i.test(f) && !/(?:^|\/)(?:lemlib|ez-template|jar-template|rw|pros|okapi)\//i.test(f))];
+      const done = new Set();
+      for (const file of candidates) {
+        let code = files[file];
+        if (typeof code !== "string") continue;
+        const before = code;
+        map.calls.forEach(([regex, fields], id) => {
+          if (done.has(id)) return;
+          const args = this._findCallArgs(code, new RegExp(regex.source, regex.flags));
+          if (!args) return;
+          done.add(id);
+          Object.keys(fields).map(Number).sort((x, y) => y - x).forEach((i) => {
+            const arg = args[i];
+            if (!arg || !arg.text) return;
+            const sp = spec(fields[i]);
+            written.add(sp.key);
+            const text = format(sp, arg.text);
+            if (text != null && text !== arg.text) code = code.slice(0, arg.start) + text + code.slice(arg.end);
+          });
+        });
+        Object.entries(map.vars).forEach(([name, s]) => {
+          if (done.has(name) || !this._varRegex(name).test(code)) return;
+          done.add(name);
+          const sp = spec(s);
+          written.add(sp.key);
+          code = code.replace(this._varRegex(name), (all, head, old) => { const text = format(sp, old); return text == null ? all : head + text; });
+        });
+        if (code !== before) {
+          this.createVersionSnapshot(file, "manual", "Before writing robot settings", before);
+          this._setGeneratedFile(file, code);
+        }
+      }
+      return [...written];
+    }
 
-      const latWindup = Number(bot.lateralWindup != null ? bot.lateralWindup : 3.0).toFixed(1);
-      const latSmallErr = Number(bot.lateralSmallErr != null ? bot.lateralSmallErr : 1.0).toFixed(1);
-      const latSmallTime = Math.round(bot.lateralSmallTime != null ? bot.lateralSmallTime : 100);
-      const latLargeErr = Number(bot.lateralLargeErr != null ? bot.lateralLargeErr : 3.0).toFixed(1);
-      const latLargeTime = Math.round(bot.lateralLargeTime != null ? bot.lateralLargeTime : 500);
-      const latSlew = Math.round(bot.lateralSlew != null ? bot.lateralSlew : 0);
-
-      const angWindup = Number(bot.angularWindup != null ? bot.angularWindup : 3.0).toFixed(1);
-      const angSmallErr = Number(bot.angularSmallErr != null ? bot.angularSmallErr : 1.0).toFixed(1);
-      const angSmallTime = Math.round(bot.angularSmallTime != null ? bot.angularSmallTime : 100);
-      const angLargeErr = Number(bot.angularLargeErr != null ? bot.angularLargeErr : 3.0).toFixed(1);
-      const angLargeTime = Math.round(bot.angularLargeTime != null ? bot.angularLargeTime : 500);
-      const angSlew = Math.round(bot.angularSlew != null ? bot.angularSlew : 0);
-
-      const horizWheelEnum = wheelEnum(bot.horizTrackerWheelDiam != null ? bot.horizTrackerWheelDiam : 2.0);
-
-      const newConfigCpp = `// =================================================================
-// robot-config.cpp - Hardware Port Definitions & Controller Setup
-// Synchronized with LemLib Autonomous Planner & PID Tuner
-// =================================================================
-#include "main.h"
-#include "robot-config.h"
-
-// Drivetrain 6-Motor Setup (${driveRpmFloat} RPM)
-pros::Motor left_front(1, pros::v5::MotorGears::blue, pros::v5::MotorUnits::degrees);
-pros::Motor left_middle(2, pros::v5::MotorGears::blue, pros::v5::MotorUnits::degrees);
-pros::Motor left_back(3, pros::v5::MotorGears::blue, pros::v5::MotorUnits::degrees);
-
-pros::Motor right_front(-11, pros::v5::MotorGears::blue, pros::v5::MotorUnits::degrees);
-pros::Motor right_middle(-12, pros::v5::MotorGears::blue, pros::v5::MotorUnits::degrees);
-pros::Motor right_back(-13, pros::v5::MotorGears::blue, pros::v5::MotorUnits::degrees);
-
-pros::MotorGroup left_motors({left_front, left_middle, left_back});
-pros::MotorGroup right_motors({right_front, right_middle, right_back});
-
-// Subsystems
-pros::Motor intake(7, pros::v5::MotorGears::blue);
-pros::Motor lift(8, pros::v5::MotorGears::green);
-pros::adi::DigitalOut clamp('A', false);
-pros::adi::DigitalOut doinker('B', false);
-pros::adi::DigitalOut intake_lift('C', false);
-
-// Sensors
-pros::Imu imu(${imuPort});
-pros::Rotation horiz_tracker(${horizPort});
-pros::Distance dist_sensor(15);
-
-// Tracking Wheel Setup
-lemlib::TrackingWheel horiz_wheel(&horiz_tracker, ${horizWheelEnum}, ${horizOffset});
-
-// LemLib Drivetrain Configuration (${trackWidth}" Track Width, ${bot.wheelDiam || 3.25}" Wheels, ${driveRpmFloat} RPM)
-lemlib::Drivetrain drivetrain(
-    &left_motors,
-    &right_motors,
-    ${trackWidth}, // track width (inches)
-    ${wheelDiamEnum}, // wheel diameter
-    ${driveRpmFloat}, // drivetrain RPM
-    ${driftScaler} // horizontal drift scaler
-);
-
-// Lateral PID Controller
-lemlib::ControllerSettings lateral_controller(
-    ${latKp}, // kP
-    ${latKi}, // kI
-    ${latKd}, // kD
-    ${latWindup}, // anti-windup range
-    ${latSmallErr}, // small error range (in)
-    ${latSmallTime}, // small error timeout (ms)
-    ${latLargeErr}, // large error range (in)
-    ${latLargeTime}, // large error timeout (ms)
-    ${latSlew} // slew rate
-);
-
-// Angular PID Controller
-lemlib::ControllerSettings angular_controller(
-    ${angKp}, // kP
-    ${angKi}, // kI
-    ${angKd}, // kD
-    ${angWindup}, // anti-windup range
-    ${angSmallErr}, // small error range (deg)
-    ${angSmallTime}, // small error timeout (ms)
-    ${angLargeErr}, // large error range (deg)
-    ${angLargeTime}, // large error timeout (ms)
-    ${angSlew} // slew rate
-);
-
-// Odometry Sensors
-lemlib::OdomSensors sensors(
-    nullptr, // vertical tracking wheel 1
-    nullptr, // vertical tracking wheel 2
-    &horiz_wheel, // horizontal tracking wheel
-    nullptr, // horizontal tracking wheel 2
-    &imu // inertial sensor
-);
-
-// LemLib Chassis Object
-lemlib::Chassis chassis(drivetrain, lateral_controller, angular_controller, sensors);
-`;
-
-      this.setFile("src/robot-config.cpp", newConfigCpp);
-      return newConfigCpp;
+    // Reads the same settings back. Returns only the ones found in the project.
+    readRobotConfigCpp() {
+      const found = {};
+      const files = this.project?.files || {};
+      const map = this._robotConfigMap(this.getProjectLibrary());
+      const first = this.resolvePath("src/robot-config.cpp");
+      const candidates = [first, ...Object.keys(files).filter((f) => f !== first && /\.(?:cpp|c|cc)$/i.test(f) && !/(?:^|\/)(?:lemlib|ez-template|jar-template|rw|pros|okapi)\//i.test(f))];
+      const read = (s, text) => {
+        const sp = typeof s === "string" ? { key: s } : s;
+        if (found[sp.key] !== undefined) return;
+        let v;
+        if (sp.port) v = parseInt((/PORT(\d+)/.exec(text) || [])[1], 10);
+        else if (sp.omni) v = /^-?[\d.]+f?$/.test(text) || /Omniwheel::/.test(text) ? this.resolveWheelDiameter(text) : NaN;
+        else v = /^-?\.?\d[\d.]*f?$/.test(text) ? parseFloat(text) / (sp.scale || 1) : NaN;
+        if (isFinite(v)) found[sp.key] = Number(v.toFixed(3));
+      };
+      for (const file of candidates) {
+        const code = files[file];
+        if (typeof code !== "string") continue;
+        map.calls.forEach(([regex, fields]) => {
+          const args = this._findCallArgs(code, new RegExp(regex.source, regex.flags));
+          if (args) Object.keys(fields).forEach((i) => args[i] && read(fields[i], args[i].text));
+        });
+        Object.entries(map.vars).forEach(([name, s]) => { const m = this._varRegex(name).exec(code); if (m) read(s, m[2]); });
+      }
+      return found;
     }
 
     // -------------------------------------------------------------
@@ -3346,253 +2607,93 @@ lemlib::Chassis chassis(drivetrain, lateral_controller, angular_controller, sens
       return routines;
     }
 
-    // Generate C++ code string from visual planner paths
-    fallbackEmitRoutineBody(pose0, acts, indent = "    ", library = null) {
-      const lib = normalizeLibId(library || this.getProjectLibrary());
-      const f = (v) => {
-        const n = Number(v || 0);
-        return Number.isInteger(n) ? `${n}.0` : Number(n.toFixed(1)).toString();
-      };
-      const speedToVolts = (spd) => {
-        const s = Math.max(0, Math.min(127, Number(spd != null ? spd : 127)));
-        return Number(((s / 127) * 12).toFixed(1));
-      };
-      let code = "";
-      if (pose0) {
-        if (lib === "ez_template") {
-          code += `${indent}chassis.odom_xyt_set(${f(pose0.x)}_in, ${f(pose0.y)}_in, ${f(pose0.theta)}_deg);\n`;
-        } else if (lib === "rw_template") {
-          code += `${indent}setOdom(${f(pose0.x)}, ${f(pose0.y)}, ${f(pose0.theta)});\n`;
-        } else if (lib === "jar_template") {
-          code += `${indent}chassis.set_coordinates(${f(pose0.x)}, ${f(pose0.y)}, ${f(pose0.theta)});\n`;
-        } else {
-          code += `${indent}chassis.setPose(${f(pose0.x)}, ${f(pose0.y)}, ${f(pose0.theta)});\n`;
-        }
-      }
-
-      const list = acts || [];
-      for (let i = 0; i < list.length; i++) {
-        const a = list[i];
-        const nextAct = i < list.length - 1 ? list[i + 1] : null;
-        const label = (a.label || "").trim();
-        const cleanComment = label ? label.replace(/^\/\/\s*/, "") : "";
-        if (a.type === "custom") {
-          if (cleanComment) code += `${indent}// ${cleanComment}\n`;
-          const lines = (a.customCode || "").split("\n");
-          for (const line of lines) {
-            if (line.trim().length === 0) code += "\n";
-            else code += `${indent}${line}\n`;
-          }
-          continue;
-        }
-        if (a.type === "wait") {
-          if (cleanComment) code += `${indent}// ${cleanComment}\n`;
-          if (lib === "ez_template") {
-            if (a.waitType === "distance" || a.waitType === "until") {
-              code += `${indent}chassis.pid_wait_until(${a.distance != null ? a.distance : (a.waitDist != null ? a.waitDist : 12)}_in);\n`;
-            } else if (a.waitType === "time") {
-              code += `${indent}pros::delay(${a.delayMs != null ? a.delayMs : (a.timeout != null ? a.timeout : 250)});\n`;
-            } else {
-              code += `${indent}chassis.pid_wait();\n`;
-            }
-          } else if (lib === "rw_template" || lib === "jar_template") {
-            if (a.waitType === "time") {
-              code += `${indent}wait(${a.delayMs != null ? a.delayMs : (a.timeout != null ? a.timeout : 250)}, msec);\n`;
-            } else if (a.waitType === "distance" || a.waitType === "until") {
-              code += `${indent}// Distance trigger @ ${a.distance != null ? a.distance : 12}"\n`;
-              code += `${indent}wait(150, msec);\n`;
-            }
-          } else {
-            if (a.waitType === "distance" || a.waitType === "until") {
-              code += `${indent}chassis.waitUntil(${a.distance != null ? a.distance : (a.waitDist != null ? a.waitDist : 12)});\n`;
-            } else if (a.waitType === "done") {
-              code += `${indent}chassis.waitUntilDone();\n`;
-            } else if (a.waitType === "time") {
-              code += `${indent}pros::delay(${a.delayMs != null ? a.delayMs : (a.timeout != null ? a.timeout : 250)});\n`;
-            } else {
-              code += `${indent}chassis.waitUntilDone();\n`;
-            }
-          }
-          if (a.customCode && a.customCode.trim()) {
-            const lines = a.customCode.trim().split("\n");
-            for (const line of lines) {
-              if (line.trim().length === 0) code += "\n";
-              else code += `${indent}${line}\n`;
-            }
-          }
-          continue;
-        }
-        const px = f((a.x || 0) + (a.offsetX || 0));
-        const py = f((a.y || 0) + (a.offsetY || 0));
-        const pt = f((a.theta || 0) + (a.offsetTheta || 0));
-        const inlineComment = cleanComment ? ` // ${cleanComment}` : "";
-        const spd = a.maxSpeed != null ? Math.round(a.maxSpeed) : 110;
-        const dirEnum = a.forwards === false ? "ez::rev" : "ez::fwd";
-        const dirInt = a.forwards === false ? -1 : 1;
-        const nextIsWait = nextAct && nextAct.type === "wait" && (nextAct.waitType === "distance" || nextAct.waitType === "until" || nextAct.waitType === "done");
-
-        if (lib === "ez_template") {
-          switch (a.type) {
-            case "moveToPoint":
-              code += `${indent}chassis.pid_odom_set({{${px}_in, ${py}_in}, ${dirEnum}, ${spd}});${inlineComment}\n`;
-              break;
-            case "moveToPose":
-            case "bezierCurve":
-              code += `${indent}chassis.pid_odom_set({{${px}_in, ${py}_in, ${pt}_deg}, ${dirEnum}, ${spd}});${inlineComment}\n`;
-              break;
-            case "turnToPoint":
-              code += `${indent}chassis.pid_turn_set({${px}_in, ${py}_in}, ${dirEnum}, ${a.maxSpeed != null ? spd : 90});${inlineComment}\n`;
-              break;
-            case "turnToHeading":
-              code += `${indent}chassis.pid_turn_set(${pt}_deg, ${a.maxSpeed != null ? spd : 90});${inlineComment}\n`;
-              break;
-            case "swingToPoint":
-            case "swingToHeading":
-              code += `${indent}chassis.pid_swing_set(ez::${a.lockedSide === "RIGHT" ? "RIGHT_SWING" : "LEFT_SWING"}, ${pt}_deg, ${spd});${inlineComment}\n`;
-              break;
-          }
-          if (!a.async && !nextIsWait) {
-            code += (a.earlyExitRange && a.earlyExitRange > 0)
-              ? `${indent}chassis.pid_wait_quick_chain();\n`
-              : `${indent}chassis.pid_wait();\n`;
-          }
-          continue;
-        }
-
-        if (lib === "rw_template") {
-          const maxV = a.maxSpeed != null && Number(a.maxSpeed) < 127 ? `, ${a.earlyExitRange || 0.5}, ${speedToVolts(a.maxSpeed)}` : "";
-          switch (a.type) {
-            case "moveToPoint":
-              code += `${indent}moveToPoint(${px}, ${py}, ${dirInt}, ${a.timeout || 2000}${maxV});${inlineComment}\n`;
-              break;
-            case "moveToPose":
-            case "bezierCurve":
-              code += `${indent}moveToPoint(${px}, ${py}, ${dirInt}, ${a.timeout || 2500}${maxV});${inlineComment}\n`;
-              code += `${indent}turnToAngle(${pt}, 1000);\n`;
-              break;
-            case "turnToPoint":
-              code += `${indent}turnToPoint(${px}, ${py}, ${dirInt}, ${a.timeout || 1500});${inlineComment}\n`;
-              break;
-            case "turnToHeading":
-              code += `${indent}turnToAngle(${pt}, ${a.timeout || 1500});${inlineComment}\n`;
-              break;
-            case "swingToPoint":
-            case "swingToHeading":
-              code += `${indent}swing(${pt}, ${a.lockedSide === "RIGHT" ? -1 : 1}, ${a.timeout || 1800});${inlineComment}\n`;
-              break;
-          }
-          continue;
-        }
-
-        if (lib === "jar_template") {
-          const vCap = speedToVolts(a.maxSpeed);
-          const hasVolts = a.maxSpeed != null && Number(a.maxSpeed) < 127;
-          switch (a.type) {
-            case "moveToPoint":
-              code += hasVolts
-                ? `${indent}chassis.drive_to_point(${px}, ${py}, 0, ${vCap}, 8);${inlineComment}\n`
-                : `${indent}chassis.drive_to_point(${px}, ${py});${inlineComment}\n`;
-              break;
-            case "moveToPose":
-            case "bezierCurve":
-              code += hasVolts
-                ? `${indent}chassis.drive_to_pose(${px}, ${py}, ${pt}, 0.5, 0, ${vCap}, 8);${inlineComment}\n`
-                : `${indent}chassis.drive_to_pose(${px}, ${py}, ${pt});${inlineComment}\n`;
-              break;
-            case "turnToPoint":
-              code += `${indent}chassis.turn_to_point(${px}, ${py});${inlineComment}\n`;
-              break;
-            case "turnToHeading":
-              code += hasVolts
-                ? `${indent}chassis.turn_to_angle(${pt}, ${vCap});${inlineComment}\n`
-                : `${indent}chassis.turn_to_angle(${pt});${inlineComment}\n`;
-              break;
-            case "swingToPoint":
-            case "swingToHeading":
-              code += `${indent}chassis.${a.lockedSide === "RIGHT" ? "right" : "left"}_swing_to_angle(${pt});${inlineComment}\n`;
-              break;
-          }
-          continue;
-        }
-
-        // LemLib default
-        const params = [];
-        if (a.forwards === false) params.push(".forwards = false");
-        if (a.type === "moveToPose" && a.lead != null && Number(a.lead) !== 0.6) {
-          params.push(`.lead = ${Number(a.lead)}`);
-        }
-        if (a.driftScaler != null && Number(a.driftScaler) !== 1.0) {
-          params.push(`.horizontalDrift = ${Number(a.driftScaler)}`);
-        }
-        if (a.maxSpeed != null && Number(a.maxSpeed) !== 127) {
-          params.push(`.maxSpeed = ${Number(a.maxSpeed)}`);
-        }
-        if (a.minSpeed != null && Number(a.minSpeed) !== 0) {
-          params.push(`.minSpeed = ${Number(a.minSpeed)}`);
-        }
-        if (a.earlyExitRange) params.push(`.earlyExitRange = ${a.earlyExitRange}`);
-        const paramStr = params.length ? `, {${params.join(", ")}}` : "";
-        const asyncArg = a.async ? ", true" : "";
-
-        switch (a.type) {
-          case "moveToPoint":
-            code += `${indent}chassis.moveToPoint(${px}, ${py}, ${a.timeout || 2000}${paramStr}${asyncArg});${inlineComment}\n`;
-            break;
-          case "moveToPose":
-          case "bezierCurve":
-            code += `${indent}chassis.moveToPose(${px}, ${py}, ${pt}, ${a.timeout || 2500}${paramStr}${asyncArg});${inlineComment}\n`;
-            break;
-          case "turnToPoint":
-            code += `${indent}chassis.turnToPoint(${px}, ${py}, ${a.timeout || 1500}${paramStr}${asyncArg});${inlineComment}\n`;
-            break;
-          case "turnToHeading":
-            code += `${indent}chassis.turnToHeading(${pt}, ${a.timeout || 1500}${paramStr}${asyncArg});${inlineComment}\n`;
-            break;
-          case "swingToPoint":
-            code += `${indent}chassis.swingToPoint(${px}, ${py}, DriveSide::${a.lockedSide || "LEFT"}, ${a.timeout || 1500}${paramStr}${asyncArg});${inlineComment}\n`;
-            break;
-          case "swingToHeading":
-            code += `${indent}chassis.swingToHeading(${pt}, DriveSide::${a.lockedSide || "LEFT"}, ${a.timeout || 1500}${paramStr}${asyncArg});${inlineComment}\n`;
-            break;
-        }
-      }
-      return code;
+    _emitBody(p, indent, lib) {
+      const code = window.PlannerApp?.emitRoutineBody
+        ? window.PlannerApp.emitRoutineBody(p.pose, p.actions, indent, lib)
+        : global.AutonCodegen.emitRoutineBody(p.pose, p.actions, { lib, indent });
+      // The stock piston is "clamp" in older projects and "clamp_piston" in newer ones: use this project's
+      const text = Object.values(this.project?.files || {}).join("\n");
+      const declares = (name) => new RegExp(`\\b(?:DigitalOut|Piston|digital_out|pneumatics)\\s*&?\\s+${name}\\b`).test(text);
+      const [from, to] = declares("clamp_piston") ? ["clamp", "clamp_piston"] : ["clamp_piston", "clamp"];
+      return !declares(from) && declares(to) ? code.replace(new RegExp(`\\b${from}(?=\\s*\\.)`, "g"), to) : code;
     }
 
+    _emitFlags(code) {
+      let conditions = window.PlannerApp?.getConditions?.();
+      if (!conditions) {
+        try { conditions = JSON.parse(localStorage.getItem("lemlib_conditions") || "[]"); } catch (_) { conditions = []; }
+      }
+      // Skip flags the project already declares in another file
+      const elsewhere = Object.entries(this.project?.files || {}).filter(([f]) => f !== "src/autons.cpp" && f !== this.project.autonSourceFile).map(([, c]) => c).join("\n");
+      conditions = (Array.isArray(conditions) ? conditions : []).filter((c) => !new RegExp(`\\bbool\\s+${String(c.name).replace(/\W/g, "")}\\b`).test(elsewhere));
+      const flags = global.AutonCodegen.emitConditionFlags(conditions, code);
+      return flags ? `// Flags used by if and loop blocks: set these from your sensors\n${flags}\n` : "";
+    }
+
+    routineFunctionNames(plannerPaths) {
+      return global.AutonCodegen.routineNames(plannerPaths, { lower: true });
+    }
+
+    // Generate C++ code string from visual planner paths
     generateAutonCppCode(plannerPaths, indent = "    ", library = null) {
       if (!plannerPaths || plannerPaths.length === 0) return "";
       const lib = normalizeLibId(library || this.getProjectLibrary());
-      const libLabels = {
-        lemlib: "VEX V5 LemLib",
-        ez_template: "VEX V5 EZ-Template",
-        rw_template: "VEXcode V5 RW-Template",
-        jar_template: "VEXcode V5 JAR-Template",
+      const labels = { lemlib: "LemLib", ez_template: "EZ-Template", rw_template: "RW-Template", jar_template: "JAR-Template" };
+      const includes = {
+        lemlib: `#include "main.h"\n#include "robot-config.h"\n#include "subsystems.hpp"\n`,
+        ez_template: `#include "main.h"\n#include "robot-config.h"\n#include "subsystems.hpp"\n`,
+        rw_template: `#include "vex.h"\n#include "motor-control.h"\n`,
+        jar_template: `#include "vex.h"\n\nusing namespace vex;\n`,
       };
-      const isVexcode = lib === "rw_template" || lib === "jar_template";
-      let header = `// =================================================================\n` +
-                   `// autons.cpp - Autonomous Routines for ${libLabels[lib] || "VEX V5"}\n` +
-                   `// Generated & Synchronized with Visual Flowchart\n` +
-                   `// =================================================================\n` +
-                   (isVexcode
-                     ? `#include "vex.h"\n#include "robot-config.h"\n\n`
-                     : `#include "main.h"\n#include "robot-config.h"\n#include "subsystems.hpp"\n\n`);
+      const names = this.routineFunctionNames(plannerPaths);
+      const bodies = plannerPaths.map((p, i) =>
+        `${p.name && p.name !== names[i] ? `// ${String(p.name).replace(/\s+/g, " ").replace(/\\+$/, "")}\n` : ""}void ${names[i]}() {\n${this._emitBody(p, indent, lib)}}\n`).join("\n");
+      return `// autons.cpp - Autonomous routines (${labels[lib]}), generated by the path planner\n${includes[lib]}\n${this._emitFlags(bodies)}${bodies}`;
+    }
 
-      let bodies = "";
-      plannerPaths.forEach((p, idx) => {
-        const fnName = p.name ? p.name.toLowerCase().replace(/[^a-z0-9_]/g, "_") : `auton_${idx + 1}`;
-        bodies += `// -----------------------------------------------------------------\n`;
-        bodies += `// Routine ${idx + 1}: ${p.name || fnName}\n`;
-        bodies += `// -----------------------------------------------------------------\n`;
-        bodies += `void ${fnName}() {\n`;
-        if (typeof window !== "undefined" && window.PlannerApp && typeof window.PlannerApp.emitRoutineBody === "function") {
-          bodies += window.PlannerApp.emitRoutineBody(p.pose, p.actions, indent, lib);
-        } else {
-          bodies += this.fallbackEmitRoutineBody(p.pose, p.actions, indent, lib);
-        }
-        bodies += `}\n\n`;
+    // After routines are renamed or removed, point the competition file at the ones that exist.
+    syncRoutineReferences(names, selected = names[0]) {
+      const files = this.project?.files;
+      const main = this.resolvePath("src/main.cpp");
+      if (!files || typeof files[main] !== "string") return;
+      const code = this.updateRoutineReferences(files, main, names, selected);
+      if (code !== files[main]) {
+        this.createVersionSnapshot(main, "before_blocks_sync", "Before updating the routine list");
+        this._setGeneratedFile(main, code);
+      }
+    }
+
+    // Returns the competition file's code with its extern lines, selector entries and call updated
+    updateRoutineReferences(files, main, names, selected = names[0]) {
+      let code = files[main];
+      if (!names.length) return code;
+      const all = Object.entries(files).filter(([f]) => /\.(?:cpp|c|cc)$/i.test(f)).map(([, c]) => c).join("\n");
+      const defined = (fn) => new RegExp(`\\bvoid\\s+${fn}\\s*\\(\\s*(?:void)?\\s*\\)\\s*\\{`).test(all);
+      const externRe = /^[ \t]*extern\s+void\s+(\w+)\s*\(\s*(?:void)?\s*\)\s*;[^\n]*\n/gm;
+      const declared = [...code.matchAll(externRe)].map((m) => m[1]);
+      if (!declared.length) return code;
+      const missing = declared.filter((fn) => !defined(fn));
+      const fresh = names.filter((fn) => !declared.includes(fn));
+      if (!missing.length && !fresh.length) return code;
+
+      let placed = false;
+      code = code.replace(externRe, (line, fn) => {
+        const keep = missing.includes(fn) ? "" : line;
+        if (placed) return keep;
+        placed = true;
+        return fresh.map((f) => `extern void ${f}();\n`).join("") + keep;
       });
-
-      return header + bodies;
+      // RW-Template lists every routine in its selector
+      const addRe = /^([ \t]*)addAuton\s*\(\s*"[^"]*"\s*,\s*(\w+)\s*\)\s*;[^\n]*\n/gm;
+      let listed = false;
+      code = code.replace(addRe, (line, ind, fn) => {
+        const keep = missing.includes(fn) ? "" : line;
+        if (listed) return keep;
+        listed = true;
+        return fresh.map((f) => `${ind}addAuton("${f}", ${f});\n`).join("") + keep;
+      });
+      missing.forEach((fn) => { code = code.replace(new RegExp(`^([ \\t]*)${fn}\\s*\\(\\s*\\)\\s*;`, "gm"), `$1${names.includes(selected) ? selected : names[0]}();`); });
+      return code;
     }
 
     // Check if the visual blocks code differs from existing src/autons.cpp
@@ -3629,7 +2730,7 @@ lemlib::Chassis chassis(drivetrain, lateral_controller, angular_controller, sens
             finalCode = finalCode.replace(/(#include\s+[<"][^>"]+[>"]\s*\n+)/, `$1${missingIncludes.join("\n")}\n`);
           }
           // Preserve any selector helper function (`displayAutonSelector`, `runAuton`, `autonSelector`) that isn't a planner routine
-          const routineNamesLower = new Set(plannerPaths.map((p, idx) => (p.name ? p.name.toLowerCase().replace(/[^a-z0-9_]/g, "_") : `auton_${idx + 1}`)));
+          const routineNamesLower = new Set(this.routineFunctionNames(plannerPaths));
           const helperRegex = /void\s+([a-zA-Z0-9_]+)\s*\([^)]*\)\s*\{/g;
           let hm;
           const preservedHelpers = [];
@@ -3652,6 +2753,8 @@ lemlib::Chassis chassis(drivetrain, lateral_controller, angular_controller, sens
           }
         }
         this.setFile("src/autons.cpp", finalCode);
+        const names = this.routineFunctionNames(plannerPaths);
+        this.syncRoutineReferences(names, names[Math.max(0, plannerPaths.findIndex((p) => p.id && p.id === window.PlannerApp?.getActivePathId?.()))]);
         if (this.project) {
           this.project.lastAutonEditor = "blocks";
           this.project.rawCppPreserved = false;
@@ -3663,25 +2766,18 @@ lemlib::Chassis chassis(drivetrain, lateral_controller, angular_controller, sens
         const existingRoutines = this.getAutonRoutines();
         const existingNames = new Set(existingRoutines.map(r => r.name.toLowerCase()));
 
+        const names = this.routineFunctionNames(plannerPaths);
         let appendBodies = "";
         plannerPaths.forEach((p, idx) => {
-          const fnName = p.name ? p.name.toLowerCase().replace(/[^a-z0-9_]/g, "_") : `auton_${idx + 1}`;
-          if (!existingNames.has(fnName)) {
-            appendBodies += `\n// -----------------------------------------------------------------\n`;
-            appendBodies += `// Appended Routine: ${p.name || fnName}\n`;
-            appendBodies += `// -----------------------------------------------------------------\n`;
-            appendBodies += `void ${fnName}() {\n`;
-            if (typeof window !== "undefined" && window.PlannerApp && typeof window.PlannerApp.emitRoutineBody === "function") {
-              appendBodies += window.PlannerApp.emitRoutineBody(p.pose, p.actions, indent, lib);
-            } else {
-              appendBodies += this.fallbackEmitRoutineBody(p.pose, p.actions, indent, lib);
-            }
-            appendBodies += `}\n`;
-          }
+          if (existingNames.has(names[idx].toLowerCase())) return;
+          appendBodies += `\n// ${p.name || names[idx]}\nvoid ${names[idx]}() {\n${this._emitBody(p, indent, lib)}}\n`;
         });
+        const flags = this._emitFlags(appendBodies).replace(/^static bool (\w+)[^\n]*\n/gm, (l, n) => (new RegExp(`\\bbool\\s+${n}\\b`).test(existing) ? "" : l));
+        if (/^static bool/m.test(flags)) appendBodies = "\n" + flags.trimEnd() + "\n" + appendBodies;
 
         const merged = existing + (appendBodies ? "\n" + appendBodies : "");
         this.setFile("src/autons.cpp", merged);
+        this.syncRoutineReferences(this.getAutonRoutines().map((r) => r.name));
         if (this.project) {
           this.project.lastAutonEditor = "blocks";
           this.project.rawCppPreserved = false;
@@ -3737,7 +2833,7 @@ lemlib::Chassis chassis(drivetrain, lateral_controller, angular_controller, sens
         ...(this.symbols?.functions || []).map(f => f.name),
         "chassis", "pros", "lemlib", "ez", "vex", "delay", "wait", "printf",
         "Brain", "Controller", "Controller1", "Master", "Inertial",
-        "intake", "clamp", "piston", "doinker", "lift",
+        "intake", "clamp", "clamp_piston", "limit_switch", "piston", "doinker", "lift",
         "left_motors", "right_motors", "LeftDrive", "RightDrive",
         "DRIVE_SPEED", "TURN_SPEED", "SWING_SPEED", "Competition"
       ]);
@@ -4174,7 +3270,7 @@ lemlib::Chassis chassis(drivetrain, lateral_controller, angular_controller, sens
       const lib = this.getProjectLibrary();
       const isVexcode = lib === "rw_template" || lib === "jar_template";
       const toolchainBanner = {
-        lemlib: "PROS 4 + LemLib v0.5.4",
+        lemlib: "PROS 4 + LemLib 0.5.6",
         ez_template: "PROS 4 + EZ-Template v3+",
         rw_template: "VEXcode V5 Pro + RW-Template",
         jar_template: "VEXcode V5 Pro + JAR-Template",
@@ -4186,6 +3282,11 @@ lemlib::Chassis chassis(drivetrain, lateral_controller, angular_controller, sens
 
       logs.push(`Checking ${this.project?.name || "project"} (${toolchainBanner})`);
       logs.push("");
+
+      const oldStarter = this.listOldStarterFiles();
+      if (oldStarter.length) {
+        warnings.push({ file: oldStarter[0], line: 1, message: `Old starter files that do not compile: ${oldStarter.join(", ")}. Choose Apply Starter to replace them (your current files are kept in version history).` });
+      }
 
       // Verify essential headers and source files
       const hasHeaders = files["include/main.h"] || files["include/vex.h"] || Object.keys(files).some(f => f.endsWith(".h") || f.endsWith(".hpp"));
@@ -4215,7 +3316,7 @@ lemlib::Chassis chassis(drivetrain, lateral_controller, angular_controller, sens
         ...(this.symbols?.functions || []).map(f => f.name),
         "chassis", "pros", "lemlib", "ez", "vex", "delay", "wait", "millis", "printf", "lcd", "battery", "master",
         "Brain", "Controller", "Controller1", "Inertial", "Competition",
-        "intake", "clamp", "doinker", "lift", "imu", "horiz_wheel", "vertical_wheel", "sensors",
+        "intake", "clamp", "clamp_piston", "limit_switch", "doinker", "lift", "imu", "horiz_wheel", "vertical_wheel", "sensors",
         "left_motors", "right_motors", "LeftDrive", "RightDrive",
         "drivetrain", "lateral_controller", "angular_controller", "Pose", "AngularDirection", "DriveSide",
         "Motor", "MotorGroup", "Imu", "Rotation", "Distance", "Optical", "Gps", "Vision",
@@ -4478,7 +3579,7 @@ lemlib::Chassis chassis(drivetrain, lateral_controller, angular_controller, sens
             version: this.project.version || "1.0.0",
             target: this.project.target || "v5",
             kernel: this.project.kernel || "4.1.0",
-            lemlibVersion: this.project.lemlibVersion || "0.5.4",
+            lemlibVersion: this.project.lemlibVersion || "0.5.6",
             activeAuton: this.project.activeAuton || "red_rush_auton",
             updatedAt: now,
             authorEmail: user.email || email,
@@ -4740,7 +3841,7 @@ lemlib::Chassis chassis(drivetrain, lateral_controller, angular_controller, sens
         version: candidateData.version || "1.0.0",
         target: candidateData.target || "v5",
         kernel: candidateData.kernel || "4.1.0",
-        lemlibVersion: candidateData.lemlibVersion || "0.5.4",
+        lemlibVersion: candidateData.lemlibVersion || "0.5.6",
         files: filesMap,
         activeAuton: candidateData.activeAuton || "red_rush_auton",
         updatedAt: cloudTime || Date.now(),
@@ -4795,19 +3896,19 @@ lemlib::Chassis chassis(drivetrain, lateral_controller, angular_controller, sens
       URL.revokeObjectURL(url);
     }
 
-    downloadCompiledBinary() {
-      if (!this.project) return;
-      const projName = this.project.name || "robot-code";
-      const binaryContent = `PROS V5 Monolithic Binary Package\nProject: ${projName}\nTarget: V5 Cortex-A9\nKernel: 4.1.0 (LemLib 0.5.4)\nTimestamp: ${Date.now()}\n[BINARY PAYLOAD -- READY FOR V5 BRAIN SLOT UPLOAD]\n`;
-      const blob = new Blob([binaryContent], { type: "application/octet-stream" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${projName}.hot.package.bin`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+    // Reads a project .zip (one exported here, or any PROS/VEXcode project folder) as { name, files }
+    async readProjectZip(file) {
+      if (typeof JSZip === "undefined") throw new Error("the zip reader did not load, check your connection");
+      const zip = await JSZip.loadAsync(file);
+      const files = {};
+      for (const entry of Object.values(zip.files)) {
+        if (!entry.dir && /(?:\.(?:cpp|c|cc|h|hh|hpp|pros|mk|md|txt|json|v5code)|makefile)$/i.test(entry.name)) files[entry.name] = await entry.async("string");
+      }
+      const clean = this.normalizeFiles(this.cleanFilesForFirestore(files));
+      if (!Object.keys(clean).some((f) => /\.(?:cpp|c|cc)$/i.test(f))) throw new Error("it has no C++ files");
+      const roots = new Set(Object.keys(files).map((f) => f.split("/")[0]));
+      const root = [...roots][0];
+      return { name: roots.size === 1 && !/^(?:src|include|custom)$/i.test(root) ? root : file.name.replace(/\.zip$/i, ""), files: clean };
     }
 
     exportProjectJson() {

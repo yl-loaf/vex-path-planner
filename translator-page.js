@@ -402,7 +402,7 @@
           const poseCall = res.library === "ez_template"
             ? `chassis.odom_xyt_set(${res.startPose.x}_in, ${res.startPose.y}_in, ${res.startPose.theta}_deg)`
             : res.library === "rw_template"
-              ? `setOdom(${res.startPose.x}, ${res.startPose.y}, ${res.startPose.theta})`
+              ? `setPose(${res.startPose.x}, ${res.startPose.y}, ${res.startPose.theta})`
               : res.library === "jar_template"
                 ? `chassis.set_coordinates(${res.startPose.x}, ${res.startPose.y}, ${res.startPose.theta})`
                 : `chassis.setPose(${res.startPose.x}, ${res.startPose.y}, ${res.startPose.theta}°)`;
@@ -463,8 +463,8 @@
           } else if (a.type === "loop") {
             const mode = a.loopMode || "until";
             if (mode === "until") {
-              titleText = `while (!(${a.condition || '!limit_switch.get_value()'})) { ... }`;
-              detailsText = `Loops until condition ${a.condition || '!limit_switch.get_value()'} becomes true (C++ loop until)`;
+              titleText = `while (!(${a.condition || 'limit_switch.get_value()'})) { ... }`;
+              detailsText = `Loops until condition ${a.condition || 'limit_switch.get_value()'} becomes true (C++ loop until)`;
             } else if (mode === "for") {
               titleText = `for (int i = 0; i < ${a.times || 5}; i++) { ... }`;
               detailsText = `Loops for ${a.times || 5} iterations consecutively (C++ for loop)`;

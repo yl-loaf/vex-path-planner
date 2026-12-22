@@ -3,7 +3,7 @@
   "use strict";
 
   let activeFile = "src/autons.cpp";
-  let openTabs = ["src/autons.cpp", "include/robot-config.h", "src/main.cpp"];
+  let openTabs = ["src/autons.cpp", ...["include/robot-config.h", "src/main.cpp"].map((f) => window.ProjectManager?.resolvePath?.(f) || f)];
   let pendingNavigationUrl = null;
   let isImportingProject = false;
   window.isImportingProject = false;
@@ -389,7 +389,7 @@
           version: "1.0.0",
           target: "v5",
           kernel: detectedLib === "rw_template" || detectedLib === "jar_template" ? "vexcode" : "4.1.0",
-          lemlibVersion: "0.5.4",
+          lemlibVersion: "0.5.6",
           library: detectedLib,
           subprojectFolder: selectedFolder || "",
           autonSourceFile: selectedAutonFile || "",
@@ -1896,10 +1896,9 @@
         return;
       }
 
-      window.ProjectManager.setFile(activeFile, content, false);
-      if (window.ProjectManager.project) {
-        window.ProjectManager.project.lastAutonEditor = "ide";
-        window.ProjectManager.project.rawCppPreserved = true;
+      if (content !== window.ProjectManager.getFile(activeFile)) {
+        window.ProjectManager.setFile(activeFile, content, false);
+        window.ProjectManager.markHandEdited(activeFile);
       }
       if (window.ProjectManager.debounceSaveTimer) {
         clearTimeout(window.ProjectManager.debounceSaveTimer);
@@ -2182,7 +2181,7 @@
       kind: "method",
       label: "swingToHeading(theta, side, timeout, params, async)",
       insertSnippet: "swingToHeading(${theta}, lemlib::DriveSide::LEFT, ${timeout});",
-      detail: "void chassis.swingToHeading(float theta, lemlib::DriveSide side, int timeout, SwingToHeadingParams params = {}, bool async = true)",
+      detail: "void chassis.swingToHeading(float theta, lemlib::DriveSide lockedSide, int timeout, SwingToHeadingParams params = {}, bool async = true)",
       doc: "Swings chassis to target heading while locking one side of the drivetrain.",
       scope: "chassis"
     },
@@ -2191,7 +2190,7 @@
       kind: "method",
       label: "swingToPoint(x, y, side, timeout, params, async)",
       insertSnippet: "swingToPoint(${x}, ${y}, lemlib::DriveSide::LEFT, ${timeout});",
-      detail: "void chassis.swingToPoint(float x, float y, lemlib::DriveSide side, int timeout)",
+      detail: "void chassis.swingToPoint(float x, float y, lemlib::DriveSide lockedSide, int timeout, SwingToPointParams params = {}, bool async = true)",
       doc: "Swings chassis to face coordinate (x, y) while locking one side of drivetrain.",
       scope: "chassis"
     },
@@ -2210,7 +2209,7 @@
       label: "waitUntil(dist)",
       insertSnippet: "waitUntil(${dist});",
       detail: "void chassis.waitUntil(float dist)",
-      doc: "Blocks task execution until chassis is within dist inches of movement destination.",
+      doc: "Waits until the robot has travelled dist inches (or degrees, for a turn) since the motion started.",
       scope: "chassis"
     },
     {
@@ -2311,15 +2310,16 @@
       { name: "pid_odom_set", kind: "method", label: "pid_odom_set({{x_in, y_in}, dir, speed})", insertSnippet: "pid_odom_set({{${x}_in, ${y}_in}, ez::fwd, ${110}});", detail: "void ez::Drive::pid_odom_set(ez::odom_movements odom, bool slew = false)", doc: "Moves chassis to target field coordinates (and optional theta_deg) using EZ-Template Boomerang/Pure-Pursuit odometry PID.", scope: "chassis" },
       { name: "pid_drive_set", kind: "method", label: "pid_drive_set(dist_in, speed)", insertSnippet: "pid_drive_set(${24}_in, ${110});", detail: "void ez::Drive::pid_drive_set(okapi::QLength target, int speed, bool slew = false)", doc: "Drives straight relative to current heading by target inches (+ forward, - reverse).", scope: "chassis" },
       { name: "pid_turn_set", kind: "method", label: "pid_turn_set(theta_deg, speed)", insertSnippet: "pid_turn_set(${90}_deg, ${90});", detail: "void ez::Drive::pid_turn_set(okapi::QAngle target, int speed)", doc: "Turns chassis to face an absolute heading (or {x_in, y_in} point) at specified speed (0-127).", scope: "chassis" },
-      { name: "pid_swing_set", kind: "method", label: "pid_swing_set(type, theta_deg, speed)", insertSnippet: "pid_swing_set(ez::LEFT_SWING, ${90}_deg, ${110});", detail: "void ez::Drive::pid_swing_set(ez::e_swing type, okapi::QAngle target, int speed, int opp_speed = 0)", doc: "Swings around locked side (ez::LEFT_SWING or ez::RIGHT_SWING) to target heading.", scope: "chassis" },
+      { name: "pid_swing_set", kind: "method", label: "pid_swing_set(type, theta_deg, speed)", insertSnippet: "pid_swing_set(ez::LEFT_SWING, ${90}_deg, ${110});", detail: "void ez::Drive::pid_swing_set(ez::e_swing type, okapi::QAngle target, int speed, int opp_speed = 0)", doc: "Turns by driving one side only. LEFT_SWING drives the left side and holds the right.", scope: "chassis" },
       { name: "pid_wait", kind: "method", label: "pid_wait()", insertSnippet: "pid_wait();", detail: "void ez::Drive::pid_wait()", doc: "Blocks until the active EZ-Template PID motion settles within exit conditions.", scope: "chassis" },
       { name: "pid_wait_quick", kind: "method", label: "pid_wait_quick()", insertSnippet: "pid_wait_quick();", detail: "void ez::Drive::pid_wait_quick()", doc: "Blocks until the robot crosses the target plane without waiting for small-error settle.", scope: "chassis" },
       { name: "pid_wait_quick_chain", kind: "method", label: "pid_wait_quick_chain()", insertSnippet: "pid_wait_quick_chain();", detail: "void ez::Drive::pid_wait_quick_chain()", doc: "Chains smoothly into the next motion without stopping between segments.", scope: "chassis" },
       { name: "pid_wait_until", kind: "method", label: "pid_wait_until(target)", insertSnippet: "pid_wait_until(${12}_in);", detail: "void ez::Drive::pid_wait_until(okapi::QLength target)", doc: "Blocks until robot reaches distance or heading threshold during an active motion.", scope: "chassis" },
-      { name: "ez::fwd", kind: "property", label: "ez::fwd", insertSnippet: "ez::fwd", detail: "ez::e_angle_behavior ez::fwd", doc: "Drive forwards toward odometry or point target." },
-      { name: "ez::rev", kind: "property", label: "ez::rev", insertSnippet: "ez::rev", detail: "ez::e_angle_behavior ez::rev", doc: "Drive backwards toward odometry or point target." },
-      { name: "ez::LEFT_SWING", kind: "property", label: "ez::LEFT_SWING", insertSnippet: "ez::LEFT_SWING", detail: "ez::e_swing ez::LEFT_SWING", doc: "Swing drivetrain using left side active." },
-      { name: "ez::RIGHT_SWING", kind: "property", label: "ez::RIGHT_SWING", insertSnippet: "ez::RIGHT_SWING", detail: "ez::e_swing ez::RIGHT_SWING", doc: "Swing drivetrain using right side active." },
+      { name: "ez::fwd", kind: "property", label: "ez::fwd", insertSnippet: "ez::fwd", detail: "ez::drive_directions ez::fwd", doc: "Drive forwards toward odometry or point target." },
+      { name: "ez::rev", kind: "property", label: "ez::rev", insertSnippet: "ez::rev", detail: "ez::drive_directions ez::rev", doc: "Drive backwards toward odometry or point target." },
+      { name: "ez::LEFT_SWING", kind: "property", label: "ez::LEFT_SWING", insertSnippet: "ez::LEFT_SWING", detail: "ez::e_swing ez::LEFT_SWING", doc: "The left side drives and the right side holds still." },
+      { name: "ez::RIGHT_SWING", kind: "property", label: "ez::RIGHT_SWING", insertSnippet: "ez::RIGHT_SWING", detail: "ez::e_swing ez::RIGHT_SWING", doc: "The right side drives and the left side holds still." },
+      { name: "set_value", kind: "method", label: "piston.set_value(state)", insertSnippet: "set_value(${true});", detail: "std::int32_t pros::adi::DigitalOut::set_value(int32_t value)", doc: "Extends (true) or retracts (false) a pneumatic piston." },
       { name: "set", kind: "method", label: "piston.set(state)", insertSnippet: "set(${true});", detail: "void ez::Piston::set(bool input)", doc: "Extends (true) or retracts (false) an ez::Piston solenoid." },
       { name: "move", kind: "method", label: "motor.move(voltage)", insertSnippet: "move(${127});", detail: "void pros::Motor::move(int32_t voltage)", doc: "Powers PROS motor (-127 to 127)." },
       { name: "delay", kind: "method", label: "pros::delay(ms)", insertSnippet: "pros::delay(${250});", detail: "void pros::delay(uint32_t ms)", doc: "Pauses current task thread in milliseconds." },
@@ -2328,29 +2328,33 @@
       { name: "auton", kind: "snippet", label: "EZ-Template autonomous routine", insertSnippet: "void auton_ez_routine() {\n    chassis.odom_xyt_set(-60_in, -60_in, 0_deg);\n    chassis.pid_odom_set({{-24_in, -24_in}, ez::fwd, 110});\n    chassis.pid_wait();\n}", detail: "EZ-Template Autonomous Function", doc: "Creates an EZ-Template autonomous routine." }
     ],
     rw_template: [
-      { name: "setOdom", kind: "method", label: "setOdom(x, y, heading)", insertSnippet: "setOdom(${-60}, ${-60}, ${0});", detail: "void setOdom(double x, double y, double heading)", doc: "Initializes RW-Template odometry position (x, y in inches) and heading (degrees)." },
-      { name: "moveToPoint", kind: "method", label: "moveToPoint(x, y, dir, timeout, ...)", insertSnippet: "moveToPoint(${x}, ${y}, ${1}, ${2000});", detail: "void moveToPoint(double x, double y, int dir, double timeout, double exit = 0.5, double maxVolt = 12.0)", doc: "Drives chassis to field coordinate (x, y). dir: 1 forward, -1 reverse; blocking up to timeout ms." },
-      { name: "driveTo", kind: "method", label: "driveTo(distance_in, timeout)", insertSnippet: "driveTo(${24}, ${2000});", detail: "void driveTo(double distance_in, double timeout, bool exit = false, double maxVolt = 12.0)", doc: "Drives straight relative distance in inches (+ forward, - reverse)." },
-      { name: "turnToAngle", kind: "method", label: "turnToAngle(angle_deg, timeout)", insertSnippet: "turnToAngle(${90}, ${1500});", detail: "void turnToAngle(double angle, double timeout, bool exit = false, double maxVolt = 12.0)", doc: "Turns robot to absolute IMU heading in degrees." },
-      { name: "turnToPoint", kind: "method", label: "turnToPoint(x, y, dir, timeout)", insertSnippet: "turnToPoint(${x}, ${y}, ${1}, ${1500});", detail: "void turnToPoint(double x, double y, int dir, double timeout)", doc: "Turns robot to face (1) or back toward (-1) field coordinate (x, y)." },
-      { name: "swing", kind: "method", label: "swing(angle_deg, side, timeout)", insertSnippet: "swing(${90}, ${1}, ${1800});", detail: "void swing(double angle, int dir, double timeout)", doc: "Pivots on one side (1 = left swing, -1 = right swing) to target heading." },
+      { name: "setPose", kind: "method", label: "setPose(x, y, heading_deg)", insertSnippet: "setPose(${-60}, ${-60}, ${0});", detail: "void setPose(double x, double y, double heading_deg)", doc: "Sets the starting position (inches) and heading (degrees). RW-Template 4.1 or newer." },
+      { name: "moveToPoint", kind: "method", label: "moveToPoint(x, y, dir, time)", insertSnippet: "moveToPoint(${x}, ${y}, ${1}, ${2000});", detail: "void moveToPoint(double x, double y, int dir, double time_limit_msec, bool exit = true, double max_output = 12, bool overturn = false)", doc: "Drives to a point. dir is 1 for forwards or -1 for backwards. exit = false keeps moving into the next motion." },
+      { name: "boomerang", kind: "method", label: "boomerang(x, y, dir, angle, lead, time)", insertSnippet: "boomerang(${x}, ${y}, ${1}, ${90}, ${0.6}, ${2500});", detail: "void boomerang(double x, double y, int dir, double a, double dlead, double time_limit_msec, bool exit = true, double max_output = 12, bool overturn = false)", doc: "Curves to a point and arrives at a heading." },
+      { name: "driveTo", kind: "method", label: "driveTo(distance_in, time)", insertSnippet: "driveTo(${24}, ${2000});", detail: "void driveTo(double distance_in, double time_limit_msec, bool exit = true, double max_output = 12)", doc: "Drives straight. A negative distance drives backwards." },
+      { name: "turnToAngle", kind: "method", label: "turnToAngle(angle, time)", insertSnippet: "turnToAngle(${90}, ${1500});", detail: "void turnToAngle(double turn_angle, double time_limit_msec, bool exit = true, double max_output = 12)", doc: "Turns to a field heading in degrees." },
+      { name: "turnToPoint", kind: "method", label: "turnToPoint(x, y, dir, time)", insertSnippet: "turnToPoint(${x}, ${y}, ${1}, ${1500});", detail: "void turnToPoint(double x, double y, int dir, double time_limit_msec)", doc: "Turns the front (1) or back (-1) of the robot to a point." },
+      { name: "swing", kind: "method", label: "swing(angle, dir, time)", insertSnippet: "swing(${90}, ${1}, ${1800});", detail: "void swing(double swing_angle, double drive_direction, double time_limit_msec, bool exit = true, double max_output = 12)", doc: "Turns by driving one side only: forwards (1) or backwards (-1). The turn direction decides which side drives." },
+      { name: "runAsync", kind: "method", label: "runAsync(motion)", insertSnippet: "runAsync([]{ moveToPoint(${x}, ${y}, 1, 2000); });", detail: "void runAsync(void (*motion)())", doc: "Runs a motion in the background. The next motion waits for it." },
+      { name: "waitUntilTraveled", kind: "method", label: "waitUntilTraveled(distance_in)", insertSnippet: "waitUntilTraveled(${12});", detail: "void waitUntilTraveled(double distance_in)", doc: "Waits until the background motion has covered this distance." },
+      { name: "waitForMotion", kind: "method", label: "waitForMotion()", insertSnippet: "waitForMotion();", detail: "void waitForMotion()", doc: "Waits for the background motion to finish." },
       { name: "spin", kind: "method", label: "motor.spin(dir, amount, units)", insertSnippet: "spin(vex::fwd, ${12}, vex::volt);", detail: "void vex::motor::spin(vex::directionType dir, double voltage, vex::voltageUnits units)", doc: "Spins VEXcode motor at voltage (volt) or percent (pct)." },
       { name: "stop", kind: "method", label: "motor.stop()", insertSnippet: "stop();", detail: "void vex::motor::stop()", doc: "Stops VEXcode motor using configured brakeType." },
       { name: "set", kind: "method", label: "piston.set(state)", insertSnippet: "set(${true});", detail: "void vex::digital_out::set(bool value)", doc: "Sets VEXcode pneumatic solenoid output (true/false)." },
       { name: "wait", kind: "method", label: "wait(time, msec)", insertSnippet: "wait(${250}, msec);", detail: "void vex::wait(double time, vex::timeUnits units)", doc: "Pauses current thread for specified milliseconds (msec)." },
       { name: "vex", kind: "type", label: "vex", insertSnippet: "vex::", detail: "namespace vex", doc: "VEXcode V5 API namespace." },
-      { name: "auton", kind: "snippet", label: "RW-Template autonomous routine", insertSnippet: "void auton_rw_routine() {\n    setOdom(-60, -60, 0);\n    moveToPoint(-24, -24, 1, 2000);\n    turnToAngle(90, 1500);\n}", detail: "RW-Template Autonomous Function", doc: "Creates an RW-Template VEXcode autonomous routine." }
+      { name: "auton", kind: "snippet", label: "RW-Template autonomous routine", insertSnippet: "void auton_rw_routine() {\n    setPose(-60, -60, 0);\n    moveToPoint(-24, -24, 1, 2000);\n    turnToAngle(90, 1500);\n}", detail: "RW-Template Autonomous Function", doc: "Creates an RW-Template VEXcode autonomous routine." }
     ],
     jar_template: [
       { name: "set_coordinates", kind: "method", label: "set_coordinates(X, Y, angle)", insertSnippet: "set_coordinates(${-60}, ${-60}, ${0});", detail: "void Drive::set_coordinates(float X_position, float Y_position, float orientation_deg)", doc: "Initializes JAR-Template odometry position and heading.", scope: "chassis" },
       { name: "set_heading", kind: "method", label: "set_heading(angle)", insertSnippet: "set_heading(${0});", detail: "void Drive::set_heading(float orientation_deg)", doc: "Sets current inertial heading in degrees.", scope: "chassis" },
-      { name: "drive_to_point", kind: "method", label: "drive_to_point(X, Y)", insertSnippet: "drive_to_point(${x}, ${y});", detail: "void Drive::drive_to_point(float X_position, float Y_position, float drive_min_voltage = 0, float drive_max_voltage = 10, float heading_max_voltage = 8)", doc: "Drives to field coordinate (X, Y) in inches using JAR odometry.", scope: "chassis" },
-      { name: "drive_to_pose", kind: "method", label: "drive_to_pose(X, Y, angle)", insertSnippet: "drive_to_pose(${x}, ${y}, ${theta});", detail: "void Drive::drive_to_pose(float X_position, float Y_position, float angle, float lead = 0.5, float drive_min_voltage = 0, float drive_max_voltage = 10, float heading_max_voltage = 8)", doc: "Drives to coordinate (X, Y) and settles at target angle using JAR Boomerang.", scope: "chassis" },
-      { name: "drive_distance", kind: "method", label: "drive_distance(distance)", insertSnippet: "drive_distance(${24});", detail: "void Drive::drive_distance(float distance, float heading = current, float drive_max_voltage = 10, float heading_max_voltage = 8)", doc: "Drives relative distance in inches (+ forward, - reverse).", scope: "chassis" },
-      { name: "turn_to_angle", kind: "method", label: "turn_to_angle(angle)", insertSnippet: "turn_to_angle(${90});", detail: "void Drive::turn_to_angle(float angle, float turn_max_voltage = 12)", doc: "Turns chassis to absolute field heading in degrees.", scope: "chassis" },
-      { name: "turn_to_point", kind: "method", label: "turn_to_point(X, Y)", insertSnippet: "turn_to_point(${x}, ${y});", detail: "void Drive::turn_to_point(float X_position, float Y_position, float extra_angle_deg = 0)", doc: "Turns chassis to face field coordinate (X, Y).", scope: "chassis" },
-      { name: "left_swing_to_angle", kind: "method", label: "left_swing_to_angle(angle)", insertSnippet: "left_swing_to_angle(${90});", detail: "void Drive::left_swing_to_angle(float angle)", doc: "Swings left side of drivetrain to target angle.", scope: "chassis" },
-      { name: "right_swing_to_angle", kind: "method", label: "right_swing_to_angle(angle)", insertSnippet: "right_swing_to_angle(${90});", detail: "void Drive::right_swing_to_angle(float angle)", doc: "Swings right side of drivetrain to target angle.", scope: "chassis" },
+      { name: "drive_to_point", kind: "method", label: "drive_to_point(X, Y)", insertSnippet: "drive_to_point(${x}, ${y});", detail: "void Drive::drive_to_point(float X_position, float Y_position); optional: float drive_min_voltage, float drive_max_voltage, float heading_max_voltage", doc: "Drives to a point, backwards if the point is behind the robot.", scope: "chassis" },
+      { name: "drive_to_pose", kind: "method", label: "drive_to_pose(X, Y, angle)", insertSnippet: "drive_to_pose(${x}, ${y}, ${theta});", detail: "void Drive::drive_to_pose(float X_position, float Y_position, float angle); optional: float lead, float setback, float drive_min_voltage, float drive_max_voltage, float heading_max_voltage", doc: "Curves to a point and arrives at a heading. Always drives in forwards.", scope: "chassis" },
+      { name: "drive_distance", kind: "method", label: "drive_distance(distance)", insertSnippet: "drive_distance(${24});", detail: "void Drive::drive_distance(float distance); optional: float heading, float drive_max_voltage, float heading_max_voltage", doc: "Drives relative distance in inches (+ forward, - reverse).", scope: "chassis" },
+      { name: "turn_to_angle", kind: "method", label: "turn_to_angle(angle)", insertSnippet: "turn_to_angle(${90});", detail: "void Drive::turn_to_angle(float angle); optional: float turn_max_voltage", doc: "Turns chassis to absolute field heading in degrees.", scope: "chassis" },
+      { name: "turn_to_point", kind: "method", label: "turn_to_point(X, Y)", insertSnippet: "turn_to_point(${x}, ${y});", detail: "void Drive::turn_to_point(float X_position, float Y_position); optional: float extra_angle_deg", doc: "Turns chassis to face field coordinate (X, Y).", scope: "chassis" },
+      { name: "left_swing_to_angle", kind: "method", label: "left_swing_to_angle(angle)", insertSnippet: "left_swing_to_angle(${90});", detail: "void Drive::left_swing_to_angle(float angle)", doc: "The left side drives and the right side holds still.", scope: "chassis" },
+      { name: "right_swing_to_angle", kind: "method", label: "right_swing_to_angle(angle)", insertSnippet: "right_swing_to_angle(${90});", detail: "void Drive::right_swing_to_angle(float angle)", doc: "The right side drives and the left side holds still.", scope: "chassis" },
       { name: "spin", kind: "method", label: "motor.spin(dir, amount, units)", insertSnippet: "spin(vex::fwd, ${12}, vex::volt);", detail: "void vex::motor::spin(vex::directionType dir, double voltage, vex::voltageUnits units)", doc: "Spins VEXcode motor at voltage or percent." },
       { name: "stop", kind: "method", label: "motor.stop()", insertSnippet: "stop();", detail: "void vex::motor::stop()", doc: "Stops VEXcode motor." },
       { name: "set", kind: "method", label: "piston.set(state)", insertSnippet: "set(${true});", detail: "void vex::digital_out::set(bool value)", doc: "Sets pneumatic solenoid state (true/false)." },
@@ -2722,10 +2726,10 @@
     if (isImportingProject || window.isImportingProject) return;
     const val = (isMonacoReady && monacoEditor) ? monacoEditor.getValue() : (elCodeEditor ? elCodeEditor.value : "");
     if (elCodeEditor && isMonacoReady) elCodeEditor.value = val;
-    ProjectManager.setFile(activeFile, val, false);
-    if (ProjectManager.project) {
-      ProjectManager.project.lastAutonEditor = "ide";
-      ProjectManager.project.rawCppPreserved = true;
+    // Loading a file into the editor also fires this, so only count real changes
+    if (val !== ProjectManager.getFile(activeFile)) {
+      ProjectManager.setFile(activeFile, val, false);
+      ProjectManager.markHandEdited(activeFile);
     }
     if (elDirtyBadge) elDirtyBadge.hidden = false;
     if (!isMonacoReady) {
@@ -3453,21 +3457,14 @@
       });
     }
 
-    const btnDownloadCode = document.getElementById("btnDownloadCode");
-    if (btnDownloadCode) {
-      btnDownloadCode.addEventListener("click", () => {
-        saveCurrentEditorState();
-        const choices = prompt(
-          `Select download format:\n1 = Active File (${activeFile})\n2 = Complete Multi-File Project Folder (.zip Archive)`,
-          "2"
-        );
-        if (choices === "1") {
-          window.ProjectManager.downloadFile(activeFile);
-        } else if (choices === "2") {
-          window.ProjectManager.exportProjectZip();
-        }
-      });
-    }
+    document.getElementById("btnDownloadCode")?.addEventListener("click", () => {
+      saveCurrentEditorState();
+      window.ProjectManager.exportProjectZip();
+    });
+    document.getElementById("btnDownloadFile")?.addEventListener("click", () => {
+      saveCurrentEditorState();
+      window.ProjectManager.downloadFile(activeFile);
+    });
 
     const btnVersionsIDE = document.getElementById("btnVersionHistoryIDE");
     if (btnVersionsIDE) {
@@ -3545,16 +3542,15 @@
     function applyLibrarySwitchInIde(libId, forceStarterTemplate = false) {
       if (!window.ProjectManager || typeof window.ProjectManager.setProjectLibrary !== "function") return;
       saveCurrentEditorState();
-      const isDefault = typeof window.ProjectManager.isDefaultProject === "function" && window.ProjectManager.isDefaultProject();
-      const applyTemplate = forceStarterTemplate || isDefault;
-
-      if (applyTemplate) {
+      if (forceStarterTemplate) {
         Object.keys(window.ProjectManager.project?.files || {}).forEach((fname) => {
           window.ProjectManager.createVersionSnapshot(fname, "library_switch", `Backup before switching to ${libId} starter`);
         });
       }
 
-      const lib = window.ProjectManager.setProjectLibrary(libId, { applyTemplate });
+      let lib, applyTemplate = true;
+      if (forceStarterTemplate) lib = window.ProjectManager.setProjectLibrary(libId, { applyTemplate: true });
+      else ({ library: lib, swapped: applyTemplate } = window.ProjectManager.switchLibrary(libId));
       try {
         localStorage.setItem("vex_active_library", lib);
       } catch (_) {}
@@ -3571,7 +3567,7 @@
         if (!availableFiles.includes(activeFile)) {
           activeFile = availableFiles.includes("src/autons.cpp") ? "src/autons.cpp" : (availableFiles[0] || "src/autons.cpp");
         }
-        openTabs = ["src/autons.cpp", "include/robot-config.h", "src/main.cpp"].filter((f) => availableFiles.includes(f));
+        openTabs = ["src/autons.cpp", "include/robot-config.h", "src/main.cpp"].map((f) => window.ProjectManager.resolvePath(f)).filter((f) => availableFiles.includes(f));
         if (openTabs.length === 0 && availableFiles.length > 0) openTabs = [availableFiles[0]];
         renderFileTree();
         renderTabs();
@@ -3584,8 +3580,8 @@
       updateDiagnosticsUI();
       if (typeof showToast === "function") {
         showToast(applyTemplate
-          ? `Switched to ${lib} and applied multi-file starter template`
-          : `Switched IDE library & IntelliSense to ${lib}`);
+          ? `Library set to ${ideLibSelect?.selectedOptions[0]?.text || lib}`
+          : `Library set to ${ideLibSelect?.selectedOptions[0]?.text || lib}. Your edited files were left alone; use Apply Starter to replace them.`);
       }
     }
 
@@ -4464,14 +4460,10 @@
       if (window.ProjectManager) {
         window.ProjectManager.createVersionSnapshot(
           activeFile || "src/autons.cpp",
-          "ide",
+          "manual",
           `Preserved Raw C++ before visiting Planner (${activeFile || "src/autons.cpp"})`
         );
-        if (window.ProjectManager.project) {
-          window.ProjectManager.project.lastAutonEditor = "ide";
-          window.ProjectManager.project.rawCppPreserved = true;
-          window.ProjectManager.project.updatedAt = Date.now();
-        }
+        if (window.ProjectManager.project) window.ProjectManager.project.updatedAt = Date.now();
         await window.ProjectManager.saveLocal();
         window.ProjectManager.markDirty(false);
       }

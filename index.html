@@ -46,7 +46,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261222.k1" />
+  <link rel="stylesheet" href="style.css?v=20261222.k2" />
   <script>
     (function () {
       try {
@@ -399,7 +399,7 @@
               <button type="button" class="palette-block-btn btn-control" draggable="true" data-act-type="wait" data-category="control" data-keywords="wait delay pause timer" title="Drag into action flow or click to add">wait / delay</button>
               <button type="button" class="palette-block-btn btn-control" draggable="true" data-act-type="ifElse" data-category="control" data-keywords="ifelse if else scratch condition branch" title="Drag into action flow or click to add">if / else</button>
               <button type="button" class="palette-block-btn btn-control" draggable="true" data-act-type="loop" data-category="control" data-keywords="loop for until forever repeat" title="Drag into action flow or click to add">loop (for / while)</button>
-              <button type="button" class="palette-block-btn btn-subsystem" draggable="true" data-category="subsystem" data-keywords="clamp goal pneumatic pneumatics set_value" data-snip-add="clamp.set_value(true);" title="Drag into action flow or click to add">clamp.set_value</button>
+              <button type="button" class="palette-block-btn btn-subsystem" draggable="true" data-category="subsystem" data-keywords="clamp goal pneumatic pneumatics set_value" data-snip-add="clamp_piston.set_value(true);" title="Drag into action flow or click to add">clamp_piston.set_value</button>
               <button type="button" class="palette-block-btn btn-subsystem" draggable="true" data-category="subsystem" data-keywords="intake move motor rollers" data-snip-add="intake.move(127);" title="Drag into action flow or click to add">intake.move</button>
               <button type="button" class="palette-block-btn btn-custom" draggable="true" data-category="custom" data-keywords="custom cpp code snippet" data-act-type="custom" title="Drag into action flow or click to add">Custom C++</button>
             </div>
@@ -1424,8 +1424,8 @@ void autonomous() {
     chassis.setPose(-60, -60, 0);
     intake.move(127); // spin intake
     chassis.moveToPoint(-24, -24, 2000, {.forwards = true, .maxSpeed = 110});
-    chassis.moveToPose(0, 48, 90, 2500, {.lead = 0.5, .forwards = false});
-    clamp.set_value(true); // grab goal
+    chassis.moveToPose(0, 48, 90, 2500, {.forwards = false, .lead = 0.5});
+    clamp_piston.set_value(true); // grab goal
     chassis.turnToHeading(180, 1500);
 }"></textarea>
         </div>
@@ -2158,7 +2158,7 @@ void autonomous() {
                 <span class="badge custom">Custom Code</span>
                 <code>// C++ code snippet</code>
               </div>
-              <p>Injects subsystem commands directly into the autonomous sequence, such as <code>intake.move(127);</code>, <code>clamp.set_value(true);</code>, or <code>pros::delay(250);</code>.</p>
+              <p>Injects subsystem commands directly into the autonomous sequence, such as <code>intake.move(127);</code>, <code>clamp_piston.set_value(true);</code>, or <code>pros::delay(250);</code>.</p>
             </div>
           </div>
         </div>
@@ -2471,41 +2471,33 @@ void autonomous() {
 
           <!-- Option 3: Import JSON Bundle -->
           <div class="project-option-card">
-            <h4>Import Project JSON / Files</h4>
-            <p>Upload a saved <code>project.json</code> or PROS project bundle with all source files.</p>
-            <input type="file" id="projectFileInput" accept=".json,.vpath" hidden />
-            <button type="button" id="btnBrowseProjectFile" class="btn-subtle" style="width:100%;margin-top:8px;">Upload Project JSON</button>
+            <h4>Open a project file</h4>
+            <p>A <code>.zip</code> of a PROS or VEXcode project, or a <code>.json</code> backup.</p>
+            <input type="file" id="projectFileInput" accept=".zip,.json" hidden />
+            <button type="button" id="btnBrowseProjectFile" class="btn-subtle" style="width:100%;margin-top:8px;">Choose file</button>
           </div>
 
           <!-- Option 4: Export Current Project -->
           <div class="project-option-card">
-            <h4>Export Entire Project Bundle</h4>
-            <p>Download the complete multi-file project JSON bundle for backup or migration.</p>
-            <button type="button" id="btnExportProjectBundle" class="btn-subtle" style="width:100%;margin-top:8px;">Export Project .json</button>
+            <h4>Download project</h4>
+            <p>The <code>.zip</code> has the source files to build. The <code>.json</code> is a backup for this app.</p>
+            <div style="display:flex;gap:8px;margin-top:8px;">
+              <button type="button" id="btnExportProjectZip" class="btn-subtle" style="flex:1;">.zip</button>
+              <button type="button" id="btnExportProjectBundle" class="btn-subtle" style="flex:1;">.json</button>
+            </div>
           </div>
         </div>
 
         <div class="project-files-preview-box">
-          <h4>Active Project Structure Preview:</h4>
-          <div class="proj-tree-view" id="modalProjectTree">
-            <div><strong>src/</strong></div>
-            <div class="proj-tree-sub"><strong>autons.cpp</strong> <span class="proj-tree-tag active">Active Visual Flow</span></div>
-            <div class="proj-tree-sub">main.cpp</div>
-            <div class="proj-tree-sub">robot-config.cpp</div>
-            <div class="proj-tree-sub">subsystems.cpp</div>
-            <div><strong>include/</strong></div>
-            <div class="proj-tree-sub">main.h</div>
-            <div class="proj-tree-sub">robot-config.h <span class="proj-tree-tag">Variable Indexer</span></div>
-            <div class="proj-tree-sub">subsystems.hpp</div>
-            <div>Makefile &amp; project.pros</div>
-          </div>
+          <h4>Files in this project</h4>
+          <div class="proj-tree-view" id="modalProjectTree"></div>
         </div>
       </div>
 
       <div class="modal-footer" style="display:flex;justify-content:space-between;align-items:center;">
-        <span style="font-size:0.8rem;color:var(--muted);">Want full multi-file C++ editing? Use the C++ IDE.</span>
+        <span style="font-size:0.8rem;color:var(--muted);">To edit these files, open the IDE.</span>
         <div style="display:flex;gap:8px;">
-          <a href="ide.html" class="btn-xs-ide" style="text-decoration:none;padding:8px 14px;font-size:0.85rem;">Open Full C++ IDE ↗</a>
+          <a href="ide.html" class="btn-xs-ide" style="text-decoration:none;padding:8px 14px;font-size:0.85rem;">Open IDE</a>
           <button type="button" id="btnLoadProjectDone" class="primary">Done</button>
         </div>
       </div>
@@ -3284,24 +3276,26 @@ void autonomous() {
     </div>
   </div>
 
-  <script src="version.js?v=20261222.k1"></script>
+  <script src="version.js?v=20261222.k2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script src="firebase-config.js?v=20261222.k1"></script>
+  <script src="firebase-config.js?v=20261222.k2"></script>
   <script src="analytics-tracker.js"></script>
-  <script src="google-drive-sync.js?v=20261222.k1"></script>
-  <script src="session-guard.js?v=20261222.k1"></script>
-  <script src="theme.js?v=20261222.k1"></script>
-  <script src="v5-brain-serial.js?v=20261222.k1"></script>
-  <script src="project-manager.js?v=20261222.k1"></script>
-  <script src="cpp-parser.js?v=20261222.k1"></script>
-  <script src="scoring-engine.js?v=20261222.k1"></script>
-  <script src="match-analysis-engine.js?v=20261222.k1"></script>
-  <script src="app.js?v=20261222.k1"></script>
-  <script src="tutorial.js?v=20261222.k1"></script>
+  <script src="google-drive-sync.js?v=20261222.k2"></script>
+  <script src="session-guard.js?v=20261222.k2"></script>
+  <script src="theme.js?v=20261222.k2"></script>
+  <script src="v5-brain-serial.js?v=20261222.k2"></script>
+  <script src="codegen.js?v=20261222.k2"></script>
+  <script src="starter-projects.js?v=20261222.k2"></script>
+  <script src="project-manager.js?v=20261222.k2"></script>
+  <script src="cpp-parser.js?v=20261222.k2"></script>
+  <script src="scoring-engine.js?v=20261222.k2"></script>
+  <script src="match-analysis-engine.js?v=20261222.k2"></script>
+  <script src="app.js?v=20261222.k2"></script>
+  <script src="tutorial.js?v=20261222.k2"></script>
   <script>
     (function () {
       if (window.history && window.history.replaceState && window.location.search.includes("reload=")) {

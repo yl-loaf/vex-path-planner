@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261222.k1" />
+  <link rel="stylesheet" href="style.css?v=20261222.k2" />
   <script>
     (function () {
       try {
@@ -103,9 +103,10 @@
 void autonomous() {
     chassis.setPose(-60, -60, 0);
     intake.move(127); // spin intake
-    chassis.moveToPoint(-24, -24, 2000, {.forwards = true, .maxSpeed = 110, .earlyExitRange = 2});
-    chassis.moveToPose(0, 48, 90, 2500, {.lead = 0.5, .forwards = false}); // clamp mogo
-    clamp.set_value(true);
+    chassis.moveToPoint(-24, -24, 2000, {.maxSpeed = 110, .earlyExitRange = 2});
+    chassis.moveToPose(0, 48, 90, 2500, {.forwards = false, .lead = 0.5}); // back into the goal
+    chassis.waitUntilDone();
+    clamp_piston.set_value(true);
     chassis.turnToHeading(180, 1500);
 }"></textarea>
         </div>
@@ -116,9 +117,9 @@ void autonomous() {
           <ul class="translator-features-list" style="font-size:0.8rem;line-height:1.5;">
             <li><strong>LemLib (PROS):</strong> <code>setPose</code>, <code>moveToPoint</code>, <code>moveToPose</code>, <code>turnToHeading</code>, <code>turnToPoint</code>, <code>swingToHeading</code>, struct params</li>
             <li><strong>EZ-Template (PROS):</strong> <code>odom_xyt_set</code>, <code>pid_odom_set</code> (single &amp; vector lists), <code>pid_drive_set</code>, <code>pid_turn_set</code>, <code>pid_swing_set</code>, <code>pid_wait*</code></li>
-            <li><strong>RW-Template (VEXcode):</strong> <code>setOdom</code>, <code>moveToPoint</code>, <code>driveTo</code>, <code>turnToAngle</code>, <code>turnToPoint</code>, <code>swing</code>, <code>wait(ms, msec)</code></li>
+            <li><strong>RW-Template (VEXcode):</strong> <code>setPose</code>, <code>moveToPoint</code>, <code>boomerang</code>, <code>driveTo</code>, <code>turnToAngle</code>, <code>turnToPoint</code>, <code>swing</code>, <code>runAsync</code>, <code>wait(ms, msec)</code></li>
             <li><strong>JAR-Template (VEXcode):</strong> <code>set_coordinates</code>, <code>drive_to_point</code>, <code>drive_to_pose</code>, <code>drive_distance</code>, <code>turn_to_angle</code>, <code>left/right_swing_to_angle</code></li>
-            <li><strong>Subsystems:</strong> Other commands (<code>intake</code>, <code>lift</code>, <code>clamp</code>) become custom blocks</li>
+            <li><strong>Subsystems:</strong> Other commands (<code>intake</code>, <code>lift</code>, <code>clamp_piston</code>) become custom blocks</li>
           </ul>
         </div>
       </section>
@@ -237,17 +238,17 @@ void autonomous() {
   <div id="toastNotification" class="toast-notify" style="border-radius: var(--radius);font-family:var(--font-mono);"></div>
 
   <!-- Scripts -->
-  <script src="version.js?v=20261222.k1"></script>
+  <script src="version.js?v=20261222.k2"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script src="firebase-config.js?v=20261222.k1"></script>
+  <script src="firebase-config.js?v=20261222.k2"></script>
   <script src="analytics-tracker.js"></script>
-  <script src="session-guard.js?v=20261222.k1"></script>
-  <script src="theme.js?v=20261222.k1"></script>
-  <script src="cpp-parser.js?v=20261222.k1"></script>
-  <script src="translator-page.js?v=20261222.k1"></script>
-  <script src="tutorial.js?v=20261222.k1"></script>
+  <script src="session-guard.js?v=20261222.k2"></script>
+  <script src="theme.js?v=20261222.k2"></script>
+  <script src="cpp-parser.js?v=20261222.k2"></script>
+  <script src="translator-page.js?v=20261222.k2"></script>
+  <script src="tutorial.js?v=20261222.k2"></script>
   <script>
     (async function() {
       const SHEET_URL = 'https://script.google.com/macros/s/AKfycby3PFK7T7E29mYRW5in0iHebY9UrfLJU8ZTq83boI4pxCsbKIG3vrg6Hz6HxBKaKtQoGw/exec';

@@ -141,9 +141,9 @@
     bot.library = lib;
     syncLibrarySelectorsUI();
 
-    if (options.syncProject !== false && window.ProjectManager && typeof window.ProjectManager.setProjectLibrary === "function") {
-      const applyTemplate = typeof window.ProjectManager.isDefaultProject === "function" && window.ProjectManager.isDefaultProject();
-      window.ProjectManager.setProjectLibrary(lib, { applyTemplate, bot });
+    let swapped = true;
+    if (options.syncProject !== false && window.ProjectManager && typeof window.ProjectManager.switchLibrary === "function") {
+      swapped = window.ProjectManager.switchLibrary(lib).swapped;
     }
 
     renderFlow();
@@ -153,7 +153,9 @@
       saveLocal(options.interactive === true);
     }
     if (options.notify && typeof showToast === "function") {
-      showToast(`Switched active library to ${LIB_LABELS[lib] || lib}`);
+      showToast(swapped
+        ? `Library set to ${LIB_LABELS[lib] || lib}`
+        : `Library set to ${LIB_LABELS[lib] || lib}. Your edited project files were left alone; use Apply Starter in the IDE to replace them.`);
     }
     return lib;
   }
@@ -921,7 +923,7 @@
         id: uid(),
         type: "loop",
         loopMode: "until", // "until", "for", "forever"
-        condition: "!limit_switch.get_value()",
+        condition: "limit_switch.get_value()",
         times: 5,
         loopLabel: "Move forward",
         children: [
@@ -5173,7 +5175,7 @@
               ${mode === "until" ? `
               <div class="scratch-condition-slot" title="C++ boolean expression condition to stop the loop when true">
                 <span class="scratch-hex-point">&#8249;</span>
-                <input type="text" data-f="condition" class="scratch-condition-input" value="${escapeHtml(a.condition || '!limit_switch.get_value()')}" placeholder="!limit_switch.get_value()" />
+                <input type="text" data-f="condition" class="scratch-condition-input" value="${escapeHtml(a.condition || 'limit_switch.get_value()')}" placeholder="limit_switch.get_value()" />
                 <span class="scratch-hex-point">&#8250;</span>
               </div>
               ` : ""}
@@ -5193,7 +5195,7 @@
             ${mode === "until" ? `
             <div class="scratch-cond-presets">
               <span class="scratch-preset-lbl">Presets:</span>
-              <button type="button" class="cond-chip ${a.condition === '!limit_switch.get_value()' ? 'active' : ''}" data-act="set-loop-cond" data-cond="!limit_switch.get_value()">!limit_switch.get_value()</button>
+              <button type="button" class="cond-chip ${a.condition === 'limit_switch.get_value()' ? 'active' : ''}" data-act="set-loop-cond" data-cond="limit_switch.get_value()">limit_switch.get_value()</button>
               <button type="button" class="cond-chip ${a.condition === 'sonar.distance(inches) < 10' ? 'active' : ''}" data-act="set-loop-cond" data-cond="sonar.distance(inches) < 10">sonar &lt; 10"</button>
               <button type="button" class="cond-chip ${a.condition === 'optical.get_hue() > 200' ? 'active' : ''}" data-act="set-loop-cond" data-cond="optical.get_hue() > 200">hue &gt; 200</button>
             </div>
@@ -5394,29 +5396,29 @@
               if (lib === "ez_template") {
                 return `<button type="button" class="snippet-chip" data-snip="intake.move(127);">Intake On</button>
                         <button type="button" class="snippet-chip" data-snip="intake.move(0);">Intake Off</button>
-                        <button type="button" class="snippet-chip" data-snip="clamp.set(true);">Clamp</button>
-                        <button type="button" class="snippet-chip" data-snip="if (isRed) {\n  chassis.pid_odom_set({{24_in, 24_in}, ez::fwd, 110});\n  chassis.pid_wait();\n} else {\n  chassis.pid_odom_set({{-24_in, -24_in}, ez::rev, 110});\n  chassis.pid_wait();\n}">If-Else</button>
+                        <button type="button" class="snippet-chip" data-snip="clamp_piston.set_value(true);">Clamp</button>
+                        <button type="button" class="snippet-chip" data-snip="if (isRedAlliance) {\n  chassis.pid_odom_set({{24_in, 24_in}, ez::fwd, 110});\n  chassis.pid_wait();\n} else {\n  chassis.pid_odom_set({{-24_in, -24_in}, ez::rev, 110});\n  chassis.pid_wait();\n}">If-Else</button>
                         <button type="button" class="snippet-chip" data-snip="chassis.pid_wait_until(12_in);">Wait 12"</button>
                         <button type="button" class="snippet-chip" data-snip="chassis.pid_wait();">PID Wait</button>`;
               }
               if (lib === "rw_template") {
                 return `<button type="button" class="snippet-chip" data-snip="intake.spin(fwd, 12, volt);">Intake On</button>
                         <button type="button" class="snippet-chip" data-snip="intake.stop();">Intake Off</button>
-                        <button type="button" class="snippet-chip" data-snip="clamp.set(true);">Clamp</button>
-                        <button type="button" class="snippet-chip" data-snip="if (isRed) {\n  moveToPoint(24, 24, 1, 2000);\n} else {\n  moveToPoint(-24, -24, -1, 2000);\n}">If-Else</button>
+                        <button type="button" class="snippet-chip" data-snip="clamp_piston.set(true);">Clamp</button>
+                        <button type="button" class="snippet-chip" data-snip="if (isRedAlliance) {\n  moveToPoint(24, 24, 1, 2000);\n} else {\n  moveToPoint(-24, -24, -1, 2000);\n}">If-Else</button>
                         <button type="button" class="snippet-chip" data-snip="wait(250, msec);">Wait 250ms</button>`;
               }
               if (lib === "jar_template") {
                 return `<button type="button" class="snippet-chip" data-snip="intake.spin(fwd, 12, volt);">Intake On</button>
                         <button type="button" class="snippet-chip" data-snip="intake.stop();">Intake Off</button>
-                        <button type="button" class="snippet-chip" data-snip="clamp.set(true);">Clamp</button>
-                        <button type="button" class="snippet-chip" data-snip="if (isRed) {\n  chassis.drive_to_point(24, 24);\n} else {\n  chassis.drive_to_point(-24, -24);\n}">If-Else</button>
+                        <button type="button" class="snippet-chip" data-snip="clamp_piston.set(true);">Clamp</button>
+                        <button type="button" class="snippet-chip" data-snip="if (isRedAlliance) {\n  chassis.drive_to_point(24, 24);\n} else {\n  chassis.drive_to_point(-24, -24);\n}">If-Else</button>
                         <button type="button" class="snippet-chip" data-snip="wait(250, msec);">Wait 250ms</button>`;
               }
               return `<button type="button" class="snippet-chip" data-snip="intake.move(127);">Intake On</button>
                       <button type="button" class="snippet-chip" data-snip="intake.move(0);">Intake Off</button>
-                      <button type="button" class="snippet-chip" data-snip="clamp.set_value(true);">Clamp</button>
-                      <button type="button" class="snippet-chip" data-snip="if (isRed) {\n  chassis.moveToPoint(24, 24, 2000);\n} else {\n  chassis.moveToPoint(-24, -24, 2000, {.forwards = false});\n}">If-Else Loop</button>
+                      <button type="button" class="snippet-chip" data-snip="clamp_piston.set_value(true);">Clamp</button>
+                      <button type="button" class="snippet-chip" data-snip="if (isRedAlliance) {\n  chassis.moveToPoint(24, 24, 2000);\n} else {\n  chassis.moveToPoint(-24, -24, 2000, {.forwards = false});\n}">If-Else</button>
                       <button type="button" class="snippet-chip" data-snip="chassis.waitUntil(12);">Wait 12"</button>
                       <button type="button" class="snippet-chip" data-snip="chassis.waitUntilDone();">Wait Done</button>`;
             })()}
@@ -5510,7 +5512,7 @@
              </label>`
           : "";
         const driftField = isMove(a.type)
-          ? `<label title="LemLib drift scaler for drift/turn compensation">Drift Scaler
+          ? `<label title="Cornering speed in moveToPose. 1 = LemLib horizontalDrift of 2; higher corners faster">Drift Scaler
                <input type="number" data-f="driftScaler" min="0" max="5" step="0.05" value="${a.driftScaler != null ? a.driftScaler : 1.0}"/>
              </label>`
           : "";
@@ -6231,8 +6233,8 @@
               a.thenAction = { type: "turnToHeading", theta: 90, timeout: 1500 };
             } else if (p === "clampOn") {
               a.thenLabel = "Clamp Goal";
-              a.thenCode = "clamp.set_value(true);\npros::delay(100);";
-              a.thenAction = { type: "custom", customCode: "clamp.set_value(true);\npros::delay(100);", customDuration: 0.1 };
+              a.thenCode = "clamp_piston.set_value(true);\npros::delay(100);";
+              a.thenAction = { type: "custom", customCode: "clamp_piston.set_value(true);\npros::delay(100);", customDuration: 0.1 };
             } else if (p === "intakeOn") {
               a.thenLabel = "Intake On";
               a.thenCode = "intake.move(127);";
@@ -6257,8 +6259,8 @@
               a.elseAction = { type: "turnToHeading", theta: 270, timeout: 1500 };
             } else if (p === "clampOff") {
               a.elseLabel = "Release Clamp";
-              a.elseCode = "clamp.set_value(false);\npros::delay(100);";
-              a.elseAction = { type: "custom", customCode: "clamp.set_value(false);\npros::delay(100);", customDuration: 0.1 };
+              a.elseCode = "clamp_piston.set_value(false);\npros::delay(100);";
+              a.elseAction = { type: "custom", customCode: "clamp_piston.set_value(false);\npros::delay(100);", customDuration: 0.1 };
             } else if (p === "intakeOff") {
               a.elseLabel = "Intake Off";
               a.elseCode = "intake.move(0);";
@@ -6292,8 +6294,8 @@
               a.loopAction = { type: "turnToHeading", theta: 90, timeout: 1500 };
             } else if (p === "clampOn") {
               a.loopLabel = "Clamp Goal";
-              a.loopCode = "clamp.set_value(true);\npros::delay(100);";
-              a.loopAction = { type: "custom", customCode: "clamp.set_value(true);\npros::delay(100);", customDuration: 0.1 };
+              a.loopCode = "clamp_piston.set_value(true);\npros::delay(100);";
+              a.loopAction = { type: "custom", customCode: "clamp_piston.set_value(true);\npros::delay(100);", customDuration: 0.1 };
             } else if (p === "intakeOn") {
               a.loopLabel = "Intake On";
               a.loopCode = "intake.move(127);";
@@ -6930,342 +6932,24 @@
     return sel ? sel.value : (localStorage.getItem("lemlib_code_comment_style") || "inline");
   }
 
-  function emitSingleAction(a, ind, commentStyle, libraryOverride, nextAct) {
-    const lib = normalizeLibraryId(libraryOverride || getActiveLibrary());
-    const isVexcodeLib = lib === "rw_template" || lib === "jar_template";
-    let code = "";
-    const cleanComment = cleanCommentText(a.label);
-    if (a.type === "custom") {
-      if (cleanComment) {
-        code += `${ind}// ${cleanComment}\n`;
-      }
-      const lines = (a.customCode || "").split("\n");
-      for (const line of lines) {
-        if (line.trim().length === 0) code += "\n";
-        else code += `${ind}${line}\n`;
-      }
-      return code;
-    }
-    if (a.type === "wait") {
-      if (cleanComment && commentStyle === "above") {
-        code += `${ind}// ${cleanComment}\n`;
-      }
-      const commentSuffix = cleanComment && commentStyle !== "above" ? ` // ${cleanComment}` : "";
-      const dist = a.distance != null ? a.distance : 12;
-      const delayMs = a.delayMs != null ? a.delayMs : 250;
-      if (lib === "ez_template") {
-        if (a.waitType === "distance" || a.waitType === "until") {
-          code += `${ind}chassis.pid_wait_until(${dist}_in);${commentSuffix}\n`;
-        } else if (a.waitType === "time") {
-          code += `${ind}pros::delay(${delayMs});${commentSuffix}\n`;
-        } else {
-          code += `${ind}chassis.pid_wait();${commentSuffix}\n`;
-        }
-      } else if (isVexcodeLib) {
-        if (a.waitType === "time") {
-          code += `${ind}wait(${delayMs}, msec);${commentSuffix}\n`;
-        } else if (a.waitType === "distance" || a.waitType === "until") {
-          code += `${ind}// Distance trigger @ ${dist}"${commentSuffix}\n`;
-          code += `${ind}wait(150, msec);\n`;
-        } else {
-          code += `${ind}// Motion settled${commentSuffix}\n`;
-        }
-      } else {
-        if (a.waitType === "distance" || a.waitType === "until") {
-          code += `${ind}chassis.waitUntil(${dist});${commentSuffix}\n`;
-        } else if (a.waitType === "done") {
-          code += `${ind}chassis.waitUntilDone();${commentSuffix}\n`;
-        } else if (a.waitType === "time") {
-          code += `${ind}pros::delay(${delayMs});${commentSuffix}\n`;
-        }
-      }
-      if (a.customCode && a.customCode.trim()) {
-        const lines = a.customCode.trim().split("\n");
-        for (const line of lines) {
-          if (line.trim().length === 0) code += "\n";
-          else code += `${ind}${line}\n`;
-        }
-      }
-      return code;
-    }
-    if (a.type === "loop") {
-      const mode = a.loopMode || "until";
-      const cond = (a.condition || "!limit_switch.get_value()").trim();
-      if (cleanComment && commentStyle === "above") {
-        code += `${ind}// ${cleanComment}\n`;
-      }
-      const commentSuffix = cleanComment && commentStyle !== "above" ? ` // ${cleanComment}` : "";
-      if (mode === "until") {
-        code += `${ind}while (!(${cond})) {${commentSuffix}\n`;
-      } else if (mode === "for") {
-        const tCount = a.times != null ? a.times : 5;
-        code += `${ind}for (int i = 0; i < ${tCount}; i++) {${commentSuffix}\n`;
-      } else {
-        code += `${ind}while (true) {${commentSuffix}\n`;
-      }
-      if (Array.isArray(a.children) && a.children.length > 0) {
-        for (let ci = 0; ci < a.children.length; ci++) {
-          code += emitSingleAction(a.children[ci], ind + "  ", commentStyle, lib, a.children[ci + 1]);
-        }
-      } else {
-        const defaultLoopStmt = lib === "ez_template"
-          ? "chassis.pid_odom_set({{24_in, 24_in}, ez::fwd, 110});\nchassis.pid_wait();"
-          : lib === "rw_template"
-            ? "moveToPoint(24, 24, 1, 2000);"
-            : lib === "jar_template"
-              ? "chassis.drive_to_point(24, 24);"
-              : "chassis.moveToPoint(24, 24, 2000);";
-        const loopCode = (a.loopCode != null && a.loopCode !== "") ? a.loopCode : defaultLoopStmt;
-        const lines = loopCode.split("\n");
-        for (const line of lines) {
-          if (line.trim().length === 0) code += "\n";
-          else code += `${ind}  ${line}\n`;
-        }
-      }
-      code += `${ind}}\n`;
-      return code;
-    }
-
-    const px = a.x + (a.offsetX || 0);
-    const py = a.y + (a.offsetY || 0);
-    const pt = a.theta + (a.offsetTheta || 0);
-    let inlineComment = "";
-    if (cleanComment) {
-      if (commentStyle === "above") {
-        code += `${ind}// ${cleanComment}\n`;
-      } else {
-        inlineComment = ` // ${cleanComment}`;
-      }
-    }
-
-    const speedToVolts = (spd) => {
-      const s = spd != null ? Number(spd) : 127;
-      return Math.max(1.0, Math.min(12.0, (s / 127) * 12)).toFixed(1);
-    };
-    const nextIsWait = nextAct && nextAct.type === "wait" && (nextAct.waitType === "distance" || nextAct.waitType === "until" || nextAct.waitType === "done");
-
-    if (lib === "ez_template") {
-      const dirEnum = a.forwards === false ? "ez::rev" : "ez::fwd";
-      const spd = Math.round(a.maxSpeed != null ? a.maxSpeed : (bot.defaultMaxSpeed != null ? bot.defaultMaxSpeed : 110));
-      switch (a.type) {
-        case "moveToPoint":
-          code += `${ind}chassis.pid_odom_set({{${num(px)}_in, ${num(py)}_in}, ${dirEnum}, ${spd}});${inlineComment}\n`;
-          break;
-        case "moveToPose":
-          code += `${ind}chassis.pid_odom_set({{${num(px)}_in, ${num(py)}_in, ${num(pt)}_deg}, ${dirEnum}, ${spd}});${inlineComment}\n`;
-          break;
-        case "bezierCurve":
-          code += `${ind}// Smooth Spline Curve to (${num(px)}, ${num(py)}, ${num(pt)}°)\n`;
-          code += `${ind}chassis.pid_odom_set({{${num(px)}_in, ${num(py)}_in, ${num(pt)}_deg}, ${dirEnum}, ${spd}});${inlineComment}\n`;
-          break;
-        case "turnToPoint":
-          code += `${ind}chassis.pid_turn_set({${num(px)}_in, ${num(py)}_in}, ${dirEnum}, ${a.maxSpeed != null ? spd : 90});${inlineComment}\n`;
-          break;
-        case "turnToHeading":
-          code += `${ind}chassis.pid_turn_set(${num(pt)}_deg, ${a.maxSpeed != null ? spd : 90});${inlineComment}\n`;
-          break;
-        case "swingToPoint":
-        case "swingToHeading":
-          code += `${ind}chassis.pid_swing_set(ez::${a.lockedSide === "RIGHT" ? "RIGHT_SWING" : "LEFT_SWING"}, ${num(pt)}_deg, ${spd});${inlineComment}\n`;
-          break;
-        default:
-          code += `${ind}// unknown action ${a.type}${inlineComment}\n`;
-          return code;
-      }
-      if (!a.async && !nextIsWait) {
-        code += (a.earlyExitRange && a.earlyExitRange > 0)
-          ? `${ind}chassis.pid_wait_quick_chain();\n`
-          : `${ind}chassis.pid_wait();\n`;
-      }
-      return code;
-    }
-
-    if (lib === "rw_template") {
-      const dirInt = a.forwards === false ? -1 : 1;
-      const hasCustomCap = a.maxSpeed != null && Number(a.maxSpeed) < 127;
-      const optArgs = (hasCustomCap || a.earlyExitRange) ? `, ${a.earlyExitRange || 0.5}, ${speedToVolts(a.maxSpeed)}` : "";
-      switch (a.type) {
-        case "moveToPoint":
-          code += `${ind}moveToPoint(${num(px)}, ${num(py)}, ${dirInt}, ${a.timeout || 2000}${optArgs});${inlineComment}\n`;
-          break;
-        case "moveToPose":
-          code += `${ind}moveToPoint(${num(px)}, ${num(py)}, ${dirInt}, ${a.timeout || 2500}${optArgs});${inlineComment}\n`;
-          code += `${ind}turnToAngle(${num(pt)}, 1000);\n`;
-          break;
-        case "bezierCurve":
-          code += `${ind}// Curve target (${num(px)}, ${num(py)}, ${num(pt)}°)\n`;
-          code += `${ind}moveToPoint(${num(px)}, ${num(py)}, ${dirInt}, ${a.timeout || 2500}${optArgs});${inlineComment}\n`;
-          code += `${ind}turnToAngle(${num(pt)}, 1000);\n`;
-          break;
-        case "turnToPoint":
-          code += `${ind}turnToPoint(${num(px)}, ${num(py)}, ${dirInt}, ${a.timeout || 1500});${inlineComment}\n`;
-          break;
-        case "turnToHeading":
-          code += `${ind}turnToAngle(${num(pt)}, ${a.timeout || 1500});${inlineComment}\n`;
-          break;
-        case "swingToPoint":
-        case "swingToHeading":
-          code += `${ind}swing(${num(pt)}, ${a.lockedSide === "RIGHT" ? -1 : 1}, ${a.timeout || 1800});${inlineComment}\n`;
-          break;
-        default:
-          code += `${ind}// unknown action ${a.type}${inlineComment}\n`;
-      }
-      return code;
-    }
-
-    if (lib === "jar_template") {
-      const hasVolts = a.maxSpeed != null && Number(a.maxSpeed) < 127;
-      const vCap = speedToVolts(a.maxSpeed);
-      switch (a.type) {
-        case "moveToPoint":
-          code += hasVolts
-            ? `${ind}chassis.drive_to_point(${num(px)}, ${num(py)}, 0, ${vCap}, 8);${inlineComment}\n`
-            : `${ind}chassis.drive_to_point(${num(px)}, ${num(py)});${inlineComment}\n`;
-          break;
-        case "moveToPose":
-        case "bezierCurve":
-          code += hasVolts
-            ? `${ind}chassis.drive_to_pose(${num(px)}, ${num(py)}, ${num(pt)}, ${a.lead != null ? Number(a.lead) : 0.5}, 0, ${vCap}, 8);${inlineComment}\n`
-            : `${ind}chassis.drive_to_pose(${num(px)}, ${num(py)}, ${num(pt)});${inlineComment}\n`;
-          break;
-        case "turnToPoint":
-          code += `${ind}chassis.turn_to_point(${num(px)}, ${num(py)});${inlineComment}\n`;
-          break;
-        case "turnToHeading":
-          code += hasVolts
-            ? `${ind}chassis.turn_to_angle(${num(pt)}, ${vCap});${inlineComment}\n`
-            : `${ind}chassis.turn_to_angle(${num(pt)});${inlineComment}\n`;
-          break;
-        case "swingToPoint":
-        case "swingToHeading":
-          code += `${ind}chassis.${a.lockedSide === "RIGHT" ? "right" : "left"}_swing_to_angle(${num(pt)});${inlineComment}\n`;
-          break;
-        default:
-          code += `${ind}// unknown action ${a.type}${inlineComment}\n`;
-      }
-      return code;
-    }
-
-    // LemLib (default)
-    const params = [];
-    if (!a.forwards) params.push(".forwards = false");
-    if (a.type === "moveToPose" && a.lead != null && Number(a.lead) !== 0.6) {
-      params.push(`.lead = ${Number(a.lead)}`);
-    }
-    if (a.driftScaler != null && Number(a.driftScaler) !== 1.0) {
-      params.push(`.horizontalDrift = ${Number(a.driftScaler)}`);
-    }
-    const defMax = bot.defaultMaxSpeed != null ? bot.defaultMaxSpeed : 127;
-    const defMin = bot.defaultMinSpeed != null ? bot.defaultMinSpeed : 0;
-    if (a.maxSpeed != null && Number(a.maxSpeed) !== Number(defMax)) {
-      params.push(`.maxSpeed = ${Number(a.maxSpeed)}`);
-    }
-    if (a.minSpeed != null && Number(a.minSpeed) !== Number(defMin)) {
-      params.push(`.minSpeed = ${Number(a.minSpeed)}`);
-    }
-    if (a.earlyExitRange) params.push(`.earlyExitRange = ${a.earlyExitRange}`);
-    const paramStr = params.length ? `, {${params.join(", ")}}` : "";
-    const asyncArg = a.async ? ", true" : "";
-
-    switch (a.type) {
-      case "moveToPoint":
-        code += `${ind}chassis.moveToPoint(${num(px)}, ${num(py)}, ${a.timeout}${paramStr}${asyncArg});${inlineComment}\n`;
-        break;
-      case "moveToPose":
-        code += `${ind}chassis.moveToPose(${num(px)}, ${num(py)}, ${num(pt)}, ${a.timeout}${paramStr}${asyncArg});${inlineComment}\n`;
-        break;
-      case "bezierCurve":
-        code += `${ind}// Smooth Bezier Spline Arc to (${num(px)}, ${num(py)}, ${num(pt)}°)\n`;
-        code += `${ind}chassis.moveToPose(${num(px)}, ${num(py)}, ${num(pt)}, ${a.timeout}${paramStr}${asyncArg});${inlineComment}\n`;
-        break;
-      case "turnToPoint":
-        code += `${ind}chassis.turnToPoint(${num(px)}, ${num(py)}, ${a.timeout}${paramStr}${asyncArg});${inlineComment}\n`;
-        break;
-      case "turnToHeading":
-        code += `${ind}chassis.turnToHeading(${num(pt)}, ${a.timeout}${paramStr}${asyncArg});${inlineComment}\n`;
-        break;
-      case "swingToPoint":
-        code += `${ind}chassis.swingToPoint(${num(px)}, ${num(py)}, DriveSide::${a.lockedSide}, ${a.timeout}${paramStr}${asyncArg});${inlineComment}\n`;
-        break;
-      case "swingToHeading":
-        code += `${ind}chassis.swingToHeading(${num(pt)}, DriveSide::${a.lockedSide}, ${a.timeout}${paramStr}${asyncArg});${inlineComment}\n`;
-        break;
-      default:
-        code += `${ind}// unknown action ${a.type}${inlineComment}\n`;
-    }
-    return code;
+  // C++ output lives in codegen.js, shared with the IDE and team pages
+  function emitRoutineBody(pose0, acts, indent, libraryOverride) {
+    return window.AutonCodegen.emitRoutineBody(pose0, (acts || []).map(withCleanLabels), {
+      lib: normalizeLibraryId(libraryOverride || getActiveLibrary()),
+      indent: indent != null ? indent : "  ",
+      commentStyle: getCommentStyle(),
+      round: num,
+      bot,
+    });
   }
 
-  function emitRoutineBody(pose0, acts, indent, libraryOverride) {
-    const ind = indent != null ? indent : "  ";
-    const commentStyle = getCommentStyle();
-    const lib = normalizeLibraryId(libraryOverride || getActiveLibrary());
-    let code = "";
-    if (lib === "ez_template") {
-      code += `${ind}chassis.odom_xyt_set(${num(pose0.x)}_in, ${num(pose0.y)}_in, ${num(pose0.theta)}_deg);\n`;
-    } else if (lib === "rw_template") {
-      code += `${ind}setOdom(${num(pose0.x)}, ${num(pose0.y)}, ${num(pose0.theta)});\n`;
-    } else if (lib === "jar_template") {
-      code += `${ind}chassis.set_coordinates(${num(pose0.x)}, ${num(pose0.y)}, ${num(pose0.theta)});\n`;
-    } else {
-      code += `${ind}chassis.setPose(${num(pose0.x)}, ${num(pose0.y)}, ${num(pose0.theta)});\n`;
-    }
-    for (let i = 0; i < acts.length; i++) {
-      const a = acts[i];
-      const nextAct = acts[i + 1];
-      if (a.type === "ifElse") {
-        const cleanComment = cleanCommentText(a.label);
-        const cond = (a.condition || "true").trim();
-        if (cleanComment && commentStyle === "above") {
-          code += `${ind}// ${cleanComment}\n`;
-        }
-        const commentSuffix = cleanComment && commentStyle !== "above" ? ` // ${cleanComment}` : "";
-        code += `${ind}if (${cond}) {${commentSuffix}\n`;
-        if (Array.isArray(a.thenChildren) && a.thenChildren.length > 0) {
-          for (let ti = 0; ti < a.thenChildren.length; ti++) {
-            code += emitSingleAction(a.thenChildren[ti], ind + ind, commentStyle, lib, a.thenChildren[ti + 1]);
-          }
-        } else {
-          const defThen = lib === "ez_template"
-            ? "chassis.pid_odom_set({{24_in, 24_in}, ez::fwd, 110});\nchassis.pid_wait();"
-            : lib === "rw_template"
-              ? "moveToPoint(24, 24, 1, 2000);"
-              : lib === "jar_template"
-                ? "chassis.drive_to_point(24, 24);"
-                : "chassis.moveToPoint(24, 24, 2000);";
-          const thenCode = (a.thenCode != null && a.thenCode !== "") ? a.thenCode : defThen;
-          const thenLines = thenCode.split("\n");
-          for (const line of thenLines) {
-            if (line.trim().length === 0) code += "\n";
-            else code += `${ind}${ind}${line}\n`;
-          }
-        }
-        code += `${ind}} else {\n`;
-        if (Array.isArray(a.elseChildren) && a.elseChildren.length > 0) {
-          for (let ei = 0; ei < a.elseChildren.length; ei++) {
-            code += emitSingleAction(a.elseChildren[ei], ind + ind, commentStyle, lib, a.elseChildren[ei + 1]);
-          }
-        } else {
-          const defElse = lib === "ez_template"
-            ? "chassis.pid_odom_set({{-24_in, -24_in}, ez::rev, 110});\nchassis.pid_wait();"
-            : lib === "rw_template"
-              ? "moveToPoint(-24, -24, -1, 2000);"
-              : lib === "jar_template"
-                ? "chassis.drive_to_point(-24, -24);"
-                : "chassis.moveToPoint(-24, -24, 2000, {.forwards = false});";
-          const elseCode = (a.elseCode != null && a.elseCode !== "") ? a.elseCode : defElse;
-          const elseLines = elseCode.split("\n");
-          for (const line of elseLines) {
-            if (line.trim().length === 0) code += "\n";
-            else code += `${ind}${ind}${line}\n`;
-          }
-        }
-        code += `${ind}}\n`;
-        continue;
-      }
-      code += emitSingleAction(a, ind, commentStyle, lib, nextAct);
-    }
-    return code;
+  function withCleanLabels(a) {
+    if (!a) return a;
+    const copy = { ...a, label: cleanCommentText(a.label) };
+    ["children", "thenChildren", "elseChildren"].forEach((k) => {
+      if (Array.isArray(a[k])) copy[k] = a[k].map(withCleanLabels);
+    });
+    return copy;
   }
 
   function generateCode() {
@@ -7278,42 +6962,31 @@
     const indent = getIndentString();
     const lib = getActiveLibrary();
 
-    let code = `// Auto-generated by VEX Path Planner [${LIB_LABELS[lib] || "LemLib"}]\n`;
-
-    // Autonomous Sensor & Strategy Condition Flags
-    if (conditions && conditions.length > 0) {
-      code += `// Autonomous Sensor & Strategy Condition Flags\n`;
-      conditions.forEach((c) => {
-        const comment = c.description ? ` // ${c.description}` : "";
-        code += `bool ${c.name} = ${c.value ? "true" : "false"};${comment}\n`;
-      });
-      code += `\n`;
-    }
+    const header = `// Auto-generated by VEX Path Planner [${LIB_LABELS[lib] || "LemLib"}]\n`;
+    let code = "";
 
     if (mode === "all") {
-      code += `// Autonomous selector — call runAuton(slot) from autonomous()\n\n`;
-
+      const names = window.AutonCodegen.routineNames(paths, { prefix: "auton_" });
       paths.forEach((p, i) => {
-        const fn = "auton_" + sanitizeIdent(p.name);
-        code += `void ${fn}() {\n`;
-        code += emitRoutineBody(p.pose, p.actions, indent, lib);
-        code += `}\n\n`;
+        code += `void ${names[i]}() {\n${emitRoutineBody(p.pose, p.actions, indent, lib)}}\n\n`;
       });
-
+      code += `// Call runAuton(slot) from autonomous()\n`;
       code += `void runAuton(int slot) {\n`;
       code += `${indent}switch (slot) {\n`;
       paths.forEach((p, i) => {
-        const fn = "auton_" + sanitizeIdent(p.name);
-        code += `${indent}${indent}case ${i}: ${fn}(); break; // ${p.name}\n`;
+        code += `${indent}${indent}case ${i}: ${names[i]}(); break; // ${String(p.name).replace(/\s+/g, " ").replace(/\\+$/, "")}\n`;
       });
-      code += `${indent}${indent}default: auton_${sanitizeIdent(paths[0].name)}(); break;\n`;
+      code += `${indent}${indent}default: ${names[0]}(); break;\n`;
       code += `${indent}}\n`;
       code += `}\n`;
     } else {
-      const p = activePath();
-      code += `// Routine: ${p.name}\n\n`;
+      code += `// Routine: ${String(activePath().name).replace(/\s+/g, " ").replace(/\\+$/, "")}\n\n`;
       code += emitRoutineBody(pose, actions, indent, lib);
     }
+
+    // Declare only the flags this code uses
+    const flags = window.AutonCodegen.emitConditionFlags(conditions, code);
+    code = header + (flags ? `// Flags used by if and loop blocks: set these from your sensors\n${flags}\n` : "") + code;
 
     codeOut.value = code;
   }
@@ -8856,7 +8529,7 @@
     hoverPointer.y = y;
     hoverPointer.active = isOverCanvas || !!drag;
 
-    updateCoordsDisplay(x, y, activeStep);
+    if (hoverPointer.active) updateCoordsDisplay(x, y, activeStep);
 
     if (!drag) {
       const hoverHit = hitTest(cx, cy);
@@ -10730,32 +10403,27 @@
     const btnSyncFromCpp = document.getElementById("btnSyncBotFromCpp");
     if (btnSyncFromCpp) {
       btnSyncFromCpp.addEventListener("click", () => {
-        if (window.ProjectManager && typeof window.ProjectManager.extractLemLibConfig === "function") {
-          const cfg = window.ProjectManager.extractLemLibConfig();
-          if (cfg) {
-            Object.assign(bot, cfg);
-            syncBotInputs();
-            markDirty();
-            renderFlow();
-            draw();
-            updateTimeDisplay();
-            showToast("Successfully synchronized bot specs & PID from src/robot-config.cpp!");
-            return;
-          }
-        }
-        showToast("robot-config.cpp already matches current robot setup!");
+        const cfg = window.ProjectManager?.readRobotConfigCpp?.() || {};
+        const changed = Object.keys(cfg).filter((k) => Number(bot[k]) !== cfg[k]);
+        if (!Object.keys(cfg).length) return showToast("No robot settings found in the project's robot-config.cpp.");
+        if (!changed.length) return showToast("Robot settings already match robot-config.cpp.");
+        Object.assign(bot, cfg);
+        syncBotInputs();
+        markDirty();
+        renderFlow();
+        draw();
+        updateTimeDisplay();
+        showToast(`Read ${changed.length} setting${changed.length === 1 ? "" : "s"} from robot-config.cpp.`);
       });
     }
 
     const btnSaveToCpp = document.getElementById("btnSaveBotToCpp");
     if (btnSaveToCpp) {
       btnSaveToCpp.addEventListener("click", () => {
-        if (window.ProjectManager && typeof window.ProjectManager.updateRobotConfigCpp === "function") {
-          window.ProjectManager.updateRobotConfigCpp(bot);
-          showToast(`Updated src/robot-config.cpp with current ${LIB_SHORT_LABELS[getActiveLibrary()] || "LemLib"} bot specs & PID constants!`);
-        } else {
-          showToast("Bot settings stored and applied to simulation!");
-        }
+        const written = window.ProjectManager?.updateRobotConfigCpp?.(bot) || [];
+        showToast(written.length
+          ? `Wrote dimensions and gains to ${window.ProjectManager.resolvePath("src/robot-config.cpp")}.`
+          : "Couldn't find a drivetrain setup in the project's robot-config.cpp, so nothing was changed.");
       });
     }
 
@@ -11847,7 +11515,7 @@
         bot.library = normalizeLibraryId(lastParsed.library);
         syncLibrarySelectorsUI();
         if (window.ProjectManager && typeof window.ProjectManager.setProjectLibrary === "function") {
-          window.ProjectManager.setProjectLibrary(bot.library, { applyTemplate: false });
+          window.ProjectManager.switchLibrary(bot.library);
         }
       }
 
@@ -15150,7 +14818,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
       { id: "act_ifElse", cat: "Logic & Control", title: "Add If / Else Block (Scratch Logic)", desc: "Conditional branch block evaluating boolean variable", keywords: "if else condition logic branch scratch", action: () => addActionToFlow("ifElse") },
       { id: "act_loop", cat: "Logic & Control", title: "Add Loop Block (for/until/forever)", desc: "Repeat nested actions multiple times or until condition", keywords: "loop repeat for until forever repeat", action: () => addActionToFlow("loop") },
       { id: "act_custom", cat: "Code & Custom", title: "Add Custom C++ Block", desc: "Execute custom subsystem C++ code or inline function", keywords: "custom code cpp pros lemlib inline", action: () => addActionToFlow("custom") },
-      { id: "snip_clamp", cat: "Subsystem Snippets", title: "Add 'clamp goal' Command", desc: "Insert clamp.set_value(true); custom snippet", keywords: "clamp goal mogo pneumatic", action: () => addSnippetToFlow("clamp.set_value(true);") },
+      { id: "snip_clamp", cat: "Subsystem Snippets", title: "Add 'clamp goal' Command", desc: "Insert clamp_piston.set_value(true); custom snippet", keywords: "clamp goal mogo pneumatic", action: () => addSnippetToFlow("clamp_piston.set_value(true);") },
       { id: "snip_intake", cat: "Subsystem Snippets", title: "Add 'intake on' Command", desc: "Insert intake.move(127); custom snippet", keywords: "intake move spin motor roller", action: () => addSnippetToFlow("intake.move(127);") },
 
       // Category 2: Navigation & Tabs
@@ -16585,7 +16253,38 @@ lemlib::ControllerSettings ${currentMode}_controller(
 
     if (!modal) return;
 
+    function renderFiles() {
+      const tree = document.getElementById("modalProjectTree");
+      if (!tree) return;
+      tree.replaceChildren();
+      const byFolder = {};
+      Object.keys(window.ProjectManager?.getExportFiles?.() || {}).sort().forEach((f) => {
+        const cut = f.lastIndexOf("/") + 1;
+        (byFolder[f.slice(0, cut)] ||= []).push(f);
+      });
+      const row = (text, cls) => {
+        const el = document.createElement("div");
+        if (cls) el.className = cls;
+        el.textContent = text;
+        tree.appendChild(el);
+        return el;
+      };
+      const routines = window.ProjectManager?.project?.autonSourceFile || "src/autons.cpp";
+      Object.keys(byFolder).sort((x, y) => (y ? 1 : 0) - (x ? 1 : 0) || x.localeCompare(y)).forEach((folder) => {
+        if (folder) row(folder).style.fontWeight = "600";
+        byFolder[folder].forEach((f) => {
+          const el = row(f.slice(folder.length), folder ? "proj-tree-sub" : "");
+          if (f !== routines) return;
+          const tag = document.createElement("span");
+          tag.className = "proj-tree-tag active";
+          tag.textContent = "Your routines";
+          el.append(" ", tag);
+        });
+      });
+    }
+
     function openModal() {
+      renderFiles();
       modal.hidden = false;
       modal.classList.add("open");
     }
@@ -16593,6 +16292,12 @@ lemlib::ControllerSettings ${currentMode}_controller(
       modal.hidden = true;
       modal.classList.remove("open");
     }
+
+    const btnExportZip = document.getElementById("btnExportProjectZip");
+    if (btnExportZip) btnExportZip.onclick = () => {
+      syncPlannerIntoProjectManager();
+      window.ProjectManager.exportProjectZip();
+    };
 
     if (btnOpen) btnOpen.onclick = openModal;
     if (btnClose) btnClose.onclick = closeModal;
@@ -16607,11 +16312,11 @@ lemlib::ControllerSettings ${currentMode}_controller(
         if (!window.ProjectManager) return;
         window.promptWipeChallenge("Starter project", () => {
           window.ProjectManager.wipeProject();
-          window.ProjectManager.initDefaultProject("Override_LemLib_Bot");
+          window.ProjectManager.initDefaultProject();
           loadProjectAutonsIntoPlanner(false, true);
           updateProjectBanner();
           closeModal();
-          showToast("Current workspace wiped clean! Standard template loaded.");
+          showToast("Starter project loaded.");
         });
       };
     }
@@ -16628,7 +16333,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
               loadProjectAutonsIntoPlanner(false, true);
               updateProjectBanner();
               closeModal();
-              showToast("Previous workspace wiped! Synced cloud project loaded.");
+              showToast("Opened the project from your account.");
             } else {
               showToast("No project found in cloud. Sync your current project first!");
             }
@@ -16646,11 +16351,12 @@ lemlib::ControllerSettings ${currentMode}_controller(
       btnBrowse.onclick = () => fileInput.click();
       fileInput.onchange = (e) => {
         const file = e.target.files?.[0];
+        e.target.value = ""; // so choosing the same file again still counts as a change
         if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (evt) => {
-          try {
-            const data = JSON.parse(evt.target.result);
+        const read = /\.zip$/i.test(file.name)
+          ? window.ProjectManager.readProjectZip(file)
+          : file.text().then((text) => JSON.parse(text));
+        read.then((data) => {
             if (data.files) {
               const targetName = file.name || (data.name ? `${data.name}.json` : "Imported Project");
               window.promptWipeChallenge(targetName, async () => {
@@ -16668,7 +16374,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
                     pct: 35,
                     currentBytes: Math.round(totalBytes * 0.35),
                     totalBytes: totalBytes,
-                    message: "Parsing symbols & LemLib configurations..."
+                    message: "Reading the code..."
                   });
                 }
                 await window.ProjectManager.wipeProject();
@@ -16743,16 +16449,14 @@ lemlib::ControllerSettings ${currentMode}_controller(
                     message: `✓ Successfully synced ${fileCount} files (${window.ProjectManager.formatBytes ? window.ProjectManager.formatBytes(totalBytes) : totalBytes + ' B'})`
                   });
                 }
-                showToast(`Current workspace wiped! Imported "${targetName}" and synced to server!`);
+                showToast(currentUser ? `Opened ${targetName} and saved it to your account.` : `Opened ${targetName}.`);
               });
             } else {
-              showToast("Invalid project file: missing files map.");
+              showToast(data.paths ? "That is a saved path. Open it with Menu > Import .vpath." : `${file.name} has no project files in it.`, "error");
             }
-          } catch (err) {
-            showToast("Failed to parse project JSON file.");
-          }
-        };
-        reader.readAsText(file);
+        }).catch((err) => {
+          showToast(`Could not open ${file.name}: ${err instanceof SyntaxError ? "it is not a project file" : err.message}`, "error");
+        });
       };
     }
 
@@ -16768,7 +16472,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
         a.download = `${window.ProjectManager.project.name || "Override_LemLib_Project"}.json`;
         a.click();
         URL.revokeObjectURL(url);
-        showToast("Exported full multi-file project bundle!");
+        showToast("Project backup downloaded.");
       };
     }
   }
@@ -17962,10 +17666,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
       if (justSavedByTranslator) {
         localStorage.removeItem("lemlib_translator_just_saved");
         console.log("Detected fresh translation from Translator. Synchronizing to project...");
-        if (typeof window.ProjectManager.setProjectLibrary === "function") {
-          const applyTpl = typeof window.ProjectManager.isDefaultProject === "function" && window.ProjectManager.isDefaultProject();
-          window.ProjectManager.setProjectLibrary(getActiveLibrary(), { applyTemplate: applyTpl, bot });
-        }
+        window.ProjectManager.switchLibrary(getActiveLibrary());
         proj.lastAutonEditor = "blocks";
         proj.rawCppPreserved = false;
         syncPlannerIntoProjectManager({ ask: false, force: true });
@@ -19160,6 +18861,9 @@ lemlib::ControllerSettings ${currentMode}_controller(
     emitRoutineBody,
     syncPlannerIntoProjectManager,
     getPaths: () => paths,
+    getActivePathId: () => activePathId,
+    getBot: () => bot,
+    getConditions: () => conditions,
     getIndentString,
     getActiveLibrary,
     setActiveLibrary,

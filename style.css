@@ -13907,6 +13907,11 @@ input[type="range"] { min-width: 0; max-width: 100%; }
 .field-footer { align-self: stretch; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; margin-top: 8px; padding: 6px 10px; border-top: 1px solid var(--border); background: var(--panel); }
 .field-footer #coords, .field-footer #legend { padding: 0; border: none; background: none; }
 
+/* Small number boxes have no room for the browser's arrows */
+.block-card input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
+.block-card input[type="number"]::-webkit-inner-spin-button,
+.block-card input[type="number"]::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.block-card .form-input { min-width: 0; }
 .block-added { outline: 2px solid var(--accent); outline-offset: 1px; }
 .modal-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .modal-card { max-height: calc(100vh - 24px); overflow-y: auto; }
