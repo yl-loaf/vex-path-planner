@@ -19,7 +19,11 @@ const PAGES = [
   "documentation.html", "feedback.html", "stats.html", "about.html", "privacy.html",
 ];
 // Files that pages load from script rather than from their HTML
-const EXTRA_FILES = ["field.jpg", "favicon.svg", "favicon.ico", "favicon.png", "apple-touch-icon.png"];
+const EXTRA_FILES = [
+  "field.jpg", "favicon.svg", "favicon.ico", "favicon.png", "apple-touch-icon.png",
+  // The planner loads jsPDF only when someone makes a collision report
+  "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js",
+];
 
 // Other sites the pages load code, styles or fonts from. Nothing else from other sites is saved:
 // sign-in, Firestore and analytics requests always go to the network.

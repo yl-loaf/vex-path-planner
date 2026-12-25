@@ -12829,7 +12829,30 @@ lemlib::ControllerSettings ${currentMode}_controller(
     }
   }
 
+  // jsPDF is only needed for this report, so it loads the first time someone asks for one
+  const JSPDF_URL = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
+  let jspdfLoading = null;
+  function loadJsPdf() {
+    if (window.jspdf && window.jspdf.jsPDF) return Promise.resolve();
+    if (!jspdfLoading) {
+      jspdfLoading = new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = JSPDF_URL;
+        s.onload = resolve;
+        s.onerror = () => { jspdfLoading = null; reject(new Error("jsPDF did not load")); };
+        document.head.appendChild(s);
+      });
+    }
+    return jspdfLoading;
+  }
+
+  // Without jsPDF (offline and never loaded) the report opens as a printable page instead
   function generateCollisionPdfReport() {
+    if (window.jspdf && window.jspdf.jsPDF) return buildCollisionPdfReport();
+    loadJsPdf().catch(() => {}).then(buildCollisionPdfReport);
+  }
+
+  function buildCollisionPdfReport() {
     const report = evaluateRoutineCollisions();
     const curPath = activePath();
     const routineName = curPath?.name || "Autonomous Routine";

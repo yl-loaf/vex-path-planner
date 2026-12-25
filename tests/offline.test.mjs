@@ -67,10 +67,10 @@ const page = (body) => `<!doctype html><link rel="stylesheet" href="style.css?v=
   `<script src="https://www.googletagmanager.com/gtag/js"></script><a href="ide.html">IDE</a>${body}`;
 
 test("installing saves the pages and the files they use, but not other sites' trackers", async () => {
-  const w = worker({ site: { [SCOPE + "index.html"]: page("planner"), [SCOPE]: page("planner"), [SCOPE + "ide.html"]: page("ide"), [SCOPE + "app.js"]: "js", [SCOPE + "style.css"]: "css", [SCOPE + "field.jpg"]: "img", "https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js": "fb" } });
+  const w = worker({ site: { [SCOPE + "index.html"]: page("planner"), [SCOPE]: page("planner"), [SCOPE + "ide.html"]: page("ide"), [SCOPE + "app.js"]: "js", [SCOPE + "style.css"]: "css", [SCOPE + "field.jpg"]: "img", "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js": "pdf", "https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js": "fb" } });
   await w.install();
   const saved = [...w.cache.store.keys()];
-  for (const want of [SCOPE + "index.html", SCOPE + "ide.html", SCOPE + "app.js?v=7", SCOPE + "style.css?v=7", SCOPE + "field.jpg", "https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"]) {
+  for (const want of [SCOPE + "index.html", SCOPE + "ide.html", SCOPE + "app.js?v=7", SCOPE + "style.css?v=7", SCOPE + "field.jpg", "https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js", "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"]) {
     assert.ok(saved.includes(want), `${want} not saved`);
   }
   assert.ok(!w.requests.some((u) => u.includes("googletagmanager")), "fetched a tracker");
