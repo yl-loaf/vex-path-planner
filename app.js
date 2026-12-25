@@ -2220,8 +2220,22 @@
     ctx.restore();
   }
 
+  // The readouts above the field (position, time, collisions) are refreshed by updateTimeDisplay, which
+  // some ways of loading a routine never call. Refreshing them after each redraw keeps them in step with
+  // the field, so a loaded start that hits something no longer shows "Clear".
+  let hudRefreshQueued = false;
+  function queueHudRefresh() {
+    if (hudRefreshQueued || simRunning) return;
+    hudRefreshQueued = true;
+    requestAnimationFrame(() => {
+      hudRefreshQueued = false;
+      if (!simRunning) { try { updateTimeDisplay(); } catch (_) {} }
+    });
+  }
+
   function draw() {
     if (!ctx || !canvas) return;
+    queueHudRefresh();
     try {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
