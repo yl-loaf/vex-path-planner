@@ -87,6 +87,9 @@
     }
   });
 
+  // A page built ahead of a click (see link-preload.js) may have read the theme before it was changed
+  document.addEventListener("prerenderingchange", () => applyTheme(getPreferredTheme(), false));
+
   // Attach event handlers once DOM is ready
   function init() {
     const currentTheme = getPreferredTheme();
