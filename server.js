@@ -2239,7 +2239,7 @@ function getDefaultTmState() {
       fieldId: 'field_1',
       matchId: null,
       mode: 'match', // 'match' | 'driver_skills' | 'prog_skills'
-      phase: 'IDLE', // 'IDLE' | 'AUTON' | 'AUTON_PAUSE' | 'DRIVER' | 'ENDED'
+      phase: 'IDLE', // see PHASE in tm-match.js
       remainingSec: 15,
       running: false,
       autonWinner: 'none',
@@ -2269,6 +2269,7 @@ function writeTmState(nextState) {
     }
     const payload = {
       ...nextState,
+      serverNow: undefined,
       updatedAt: Date.now()
     };
     fs.writeFileSync(tmStateFile, JSON.stringify(payload, null, 2), 'utf8');
@@ -2288,7 +2289,8 @@ function writeTmState(nextState) {
 }
 
 app.get(['/api/tm/state', '/vex-path-planner/api/tm/state'], (req, res) => {
-  res.json(readTmState());
+  // serverNow lets a display on another computer work out how old the clock in this answer is
+  res.json({ ...readTmState(), serverNow: Date.now() });
 });
 
 app.post(['/api/tm/state', '/vex-path-planner/api/tm/state'], (req, res) => {
@@ -2310,7 +2312,7 @@ app.get(['/api/tm/stream', '/vex-path-planner/api/tm/stream'], (req, res) => {
   res.flushHeaders?.();
 
   tmSseClients.add(res);
-  const initial = readTmState();
+  const initial = { ...readTmState(), serverNow: Date.now() };
   res.write(`event: tm_update\ndata: ${JSON.stringify(initial)}\n\n`);
 
   const keepAlive = setInterval(() => {

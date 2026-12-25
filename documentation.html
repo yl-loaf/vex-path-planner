@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261225.k7" />
+  <link rel="stylesheet" href="style.css?v=20261225.k8" />
   <script>
     (function () {
       try {
@@ -579,6 +579,7 @@
         font-size: 1.7rem;
       }
     }
+    .doc-section p a { color: var(--accent); }
     .doc-section ul, .doc-section ol { font-size: 0.92rem; line-height: 1.7; margin: 0 0 18px; padding-left: 20px; }
     .docs-hero { background: none; border: none; padding: 8px 0 0; }
   </style>
@@ -651,6 +652,7 @@
         <div class="docs-sidebar-group">
           <div class="docs-sidebar-title">4. Hardware &amp; V5 Brain</div>
           <a href="#section-hardware-serial" class="docs-sidebar-link">Web Serial CDC Link</a>
+          <a href="#section-field-control" class="docs-sidebar-link">Field Control Timer</a>
         </div>
 
         <div class="docs-sidebar-group">
@@ -1420,6 +1422,44 @@ mogoClamp.<span class="code-fn">set_value</span>(<span class="code-kw">true</spa
         </div>
       </section>
 
+      <section class="doc-section" id="section-field-control">
+        <div class="doc-section-header">
+          <h2>Field Control Timer</h2>
+        </div>
+        <p class="doc-p">
+          The <a href="tm.html">Competition page</a> runs the match clock and can enable and disable up to four robots through their V5 controllers.
+          <strong>For practice and scrimmages. Not official VEX field control. Keep a person ready to stop each robot.</strong>
+        </p>
+        <h3>Set up</h3>
+        <ol>
+          <li>Use Chrome or Edge on a computer. Close VEXcode and PROS, because only one program can use a controller at a time.</li>
+          <li>Plug each V5 controller into the computer with a USB cable that carries data. Some cables only charge.</li>
+          <li>Under V5 controllers, press <strong>Connect controller</strong> once for each one and pick it from the list.</li>
+          <li>Check that each controller is in the right position. If you aren't sure which is which, unplug one and see which card changes.</li>
+          <li>Wait until every card says <strong>Disabled: confirmed</strong>, then start the match.</li>
+        </ol>
+        <p class="doc-p">
+          <strong>Sent</strong> means the controller hasn't answered yet. <strong>Confirmed</strong> means it has. <strong>Failed</strong> means it didn't, so treat that robot as if it could still move.
+          To run only the clock, choose <strong>Timer only</strong>.
+        </p>
+        <h3>First test with a real robot</h3>
+        <p class="doc-p">Do these in order, with one robot, and stop if a step fails. Its program must use the VEX competition template, with something you can see in both autonomous and driver control.</p>
+        <ol>
+          <li>Put the robot on blocks so its wheels are off the ground. Have someone ready to turn it off.</li>
+          <li>Connect the controller. The card should say Disabled: confirmed, and the sticks should do nothing.</li>
+          <li>Press <strong>Identify</strong> and look at the controller screen. If no time appears, use the unplugging method above.</li>
+          <li>Hold <strong>Hold: Driver</strong>. The sticks should work only while you hold it. Do the same with <strong>Hold: Autonomous</strong>.</li>
+          <li>Run a short match. Autonomous should start and stop by itself, and driver control should begin only when you start it.</li>
+          <li>Pause and resume, then press <strong>Emergency stop</strong> while the wheels turn. Repeat with the E key.</li>
+          <li>Pull out the USB cable during driver control. <strong>Write down whether the robot stops.</strong> This hasn't been confirmed, so until you know, always stop that robot by hand.</li>
+          <li>Plug it back in. The robot should stay disabled until you press <strong>Rejoin</strong>.</li>
+          <li>Refresh the page during a match. Check that the robot stops and that nothing starts by itself.</li>
+          <li>Turn the robot off and on during a match, and see what the card and the robot do.</li>
+          <li>Repeat with every controller you plan to use, then on the ground with plenty of space.</li>
+        </ol>
+        <p class="doc-p">If something goes wrong, open <strong>Timer Settings</strong> and export the debug log. It lists every packet and reply with its time.</p>
+      </section>
+
       <!-- 5. MOTION PROFILING & PID -->
       <section class="doc-section" id="section-pid-tuning">
         <div class="doc-section-header">
@@ -1661,14 +1701,14 @@ mogoClamp.<span class="code-fn">set_value</span>(<span class="code-kw">true</spa
   </footer>
 
   <!-- Scripts -->
-  <script src="version.js?v=20261225.k7"></script>
+  <script src="version.js?v=20261225.k8"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script src="firebase-config.js?v=20261225.k7"></script>
-  <script src="analytics-tracker.js?v=20261225.k7"></script>
-  <script src="feedback-replies.js?v=20261225.k7"></script>
-  <script src="theme.js?v=20261225.k7"></script>
+  <script src="firebase-config.js?v=20261225.k8"></script>
+  <script src="analytics-tracker.js?v=20261225.k8"></script>
+  <script src="feedback-replies.js?v=20261225.k8"></script>
+  <script src="theme.js?v=20261225.k8"></script>
   <script>
     document.addEventListener("DOMContentLoaded", () => {
       // 1. Display Current App Build Version

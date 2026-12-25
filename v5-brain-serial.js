@@ -159,6 +159,458 @@
     return new Uint8Array(body);
   }
 
+  /* ------------------------------------------------------------------------
+     Field control: packets and replies
+
+     Checked byte for byte against the open-source crate vex-cdc 0.1.1 by
+     tests/field-packets.test.mjs. The mode is sent once per change and the controller answers
+     each packet. Neither vex-cdc's own field control tool (cargo-v5) nor @v5x/serial repeats it,
+     so it doesn't need to be sent again to keep a robot running.
+     ------------------------------------------------------------------------ */
+  // vex-v5-serial 0.5.2, src/serial.rs
+  const VEX_USB = { vendor: 0x2888, brain: 0x0501, expBrain: 0x0600, controller: 0x0503 };
+  const COMP_MODES = {
+    driver: COMP_MODE_DRIVER,
+    autonomous: COMP_MODE_AUTONOMOUS,
+    disabled: COMP_MODE_DISABLED
+  };
+  const CMD_SYSTEM_VERSION = 0xa4;
+  const PRODUCT_NAMES = { 0x10: "V5 Brain", 0x11: "V5 Controller", 0x60: "EXP Brain" };
+  const REPLY_CODES = {
+    0x76: "OK",
+    0xff: "refused",
+    0xce: "bad checksum",
+    0xd0: "wrong length"
+  };
+
+  // seconds is the match time the controller can show. It doesn't end the mode.
+  function competitionPacket(mode, seconds = 0) {
+    if (!Object.prototype.hasOwnProperty.call(COMP_MODES, mode)) throw new Error(`Unknown mode: ${mode}`);
+    const time = Math.min(0xffffffff, Math.max(0, Math.floor(Number(seconds) || 0)));
+    return frameCdc2Packet(CMD_CON_CDC, ECMD_CON_COMP_CTRL, [COMP_MODES[mode], ...u32le(time)]);
+  }
+  const systemVersionPacket = () => new Uint8Array([...V5_CMD_HEADER, CMD_SYSTEM_VERSION]);
+  const controllerStatusPacket = () => frameCdc2Packet(CMD_CON_CDC, ECMD_CON_COMP_GET_SMARTFIELD, []);
+
+  const toHex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join(" ");
+  const usbKind = (info = {}) => {
+    if (info.usbVendorId !== VEX_USB.vendor) return "other";
+    if (info.usbProductId === VEX_USB.controller) return "controller";
+    if (info.usbProductId === VEX_USB.brain || info.usbProductId === VEX_USB.expBrain) return "brain";
+    return "unknown";
+  };
+
+  // Turns a stream of bytes into whole replies. USB can deliver one reply in several pieces, or
+  // several replies at once, so nothing is read until a packet is complete and its checksum fits.
+  class V5ReplyReader {
+    constructor() { this.buffer = []; }
+
+    push(bytes) {
+      for (const b of bytes) this.buffer.push(b);
+      return this._take();
+    }
+
+    // Gives up on a packet that never finished, for example after a damaged length byte
+    skip() {
+      if (!this.buffer.length) return [];
+      this.buffer.shift();
+      return this._take();
+    }
+
+    _take() {
+      const out = [];
+      const buf = this.buffer;
+      for (;;) {
+        let start = 0;
+        while (start < buf.length && !(buf[start] === 0xaa && (start + 1 === buf.length || buf[start + 1] === 0x55))) start++;
+        buf.splice(0, start);
+        if (buf.length < 4) return out;
+        const cmd = buf[2];
+        const wide = (buf[3] & 0x80) !== 0;
+        if (wide && buf.length < 5) return out;
+        const size = wide ? ((buf[3] & 0x7f) << 8) | buf[4] : buf[3];
+        const body = wide ? 5 : 4;
+        const extended = cmd === CMD_USER_CDC || cmd === CMD_CON_CDC;
+        if (size > 4096 || (extended && size < 4)) { buf.splice(0, 2); continue; }
+        if (buf.length < body + size) return out;
+        const raw = Uint8Array.from(buf.slice(0, body + size));
+        if (extended) {
+          const crc = (raw[raw.length - 2] << 8) | raw[raw.length - 1];
+          if (calcCrc16(raw.subarray(0, raw.length - 2)) !== crc) {
+            out.push({ ok: false, raw });
+            buf.splice(0, 2);
+            continue;
+          }
+          out.push({ ok: true, cmd, ecmd: raw[body], ack: raw[body + 1], data: raw.slice(body + 2, raw.length - 2), raw });
+        } else {
+          out.push({ ok: true, cmd, ecmd: null, ack: CDC2_ACK, data: raw.slice(body), raw });
+        }
+        buf.splice(0, body + size);
+      }
+    }
+  }
+
+  // vex-cdc 0.1.1, src/cdc/mod.rs: version (4 bytes), product (2), flags (1)
+  function parseSystemVersion(data) {
+    if (!data || data.length < 7) return null;
+    return {
+      version: `${data[0]}.${data[1]}.${data[2]}` + (data[3] ? ` b${data[3]}` : ""),
+      product: data[5],
+      isController: data[5] === 0x11,
+      robotLink: data[6] & 1 ? "cable" : data[6] & 2 ? "radio" : "none"
+    };
+  }
+
+  // Not part of vex-cdc. The layout is the one in @v5x/serial 0.5.9 (src/packets/match.ts), and
+  // it is only ever used to show batteries, never to decide whether a robot is disabled.
+  function parseControllerStatus(data) {
+    if (!data || data.length < 14) return null;
+    const percent = (n) => (n >= 1 && n <= 100 ? n : null);
+    return { robotBattery: percent(data[7]), controllerBattery: percent(data[8]) };
+  }
+
+  // Plain words for the errors browsers give. `step` is "choose" or "open".
+  function explainSerialError(err, step) {
+    const name = err && err.name;
+    if (step === "choose") {
+      if (name === "NotFoundError") {
+        return "No controller was chosen. If the list was empty, try another USB cable, because some only charge. Then check that the controller is turned on.";
+      }
+      return "The browser blocked USB access. Click the icon next to the address, allow serial ports for this site, and try again.";
+    }
+    if (name === "InvalidStateError") return "This controller is already open on this page.";
+    if (name === "NetworkError" || name === "NotReadableError") {
+      return "This controller is in use by another program. Close VEXcode, PROS and other tabs of this site, then try again.";
+    }
+    return `The controller couldn't be opened (${(err && err.message) || "unknown error"}).`;
+  }
+
+  /* ------------------------------------------------------------------------
+     One V5 Controller on one USB port, used by field control
+     ------------------------------------------------------------------------ */
+  class V5ControllerLink {
+    constructor(port, options = {}) {
+      this.port = port;
+      this.log = options.log || (() => {});
+      this.onUpdate = options.onUpdate || (() => {});
+      this.onLost = options.onLost || (() => {});
+      this.timing = { replyMs: 250, writeMs: 400, tries: 4, disableTries: 12, statusMs: 3000, replyMaxAgeMs: 2000, ...options.timing };
+      this.state = "closed";      // closed, opening, open, lost
+      this.mode = null;           // the last mode asked for
+      this.delivery = "none";     // none, sending, sent, confirmed, failed
+      this.deliveredAt = null;
+      this.tries = 0;
+      this.version = null;
+      this.status = null;
+      this.queue = [];
+      this.job = null;
+      this.unanswered = [];       // mode packets that were written and not answered yet, oldest first
+      this.reader = null;
+      this.writer = null;
+      this.replies = new V5ReplyReader();
+    }
+
+    // Opens the port. The first thing any controller is told is Disabled; firstDisable says how that went.
+    async open() {
+      this.state = "opening";
+      this.onUpdate();
+      try {
+        await this.port.open({ baudRate: 115200, dataBits: 8, stopBits: 1, parity: "none", bufferSize: 4096 });
+        this.writer = this.port.writable.getWriter();
+      } catch (err) {
+        this.state = "closed";
+        this.log("error", `Open failed: ${err.name}: ${err.message}`);
+        this.onUpdate();
+        throw err;
+      }
+      this.state = "open";
+      this.log("info", "Port open at 115200 baud");
+      this._read();
+      this.firstDisable = this.setMode("disabled");
+      this.checkVersion();
+      this.statusTimer = setInterval(() => this._poll(), this.timing.statusMs);
+      this.onUpdate();
+    }
+
+    // Sends a mode and resolves with confirmed, failed, replaced (by a newer mode) or lost.
+    setMode(mode, seconds = 0) {
+      if (this.state !== "open") return Promise.resolve("lost");
+      const disable = mode === "disabled";
+      const job = { mode, packet: competitionPacket(mode, seconds), tries: disable ? this.timing.disableTries : this.timing.tries };
+      const result = new Promise((resolve) => { job.done = resolve; });
+      // A newer mode replaces an older one, and nothing is allowed to hold up Disabled
+      for (const old of this.queue) if (old.mode || disable) this._cancel(old);
+      this.queue = [job, ...this.queue.filter((q) => !q.cancelled)];
+      if (this.job) this._cancel(this.job);
+      this.mode = mode;
+      this.delivery = "sending";
+      this.tries = 0;
+      this._pump();
+      return result;
+    }
+
+    checkVersion() {
+      return this._ask(systemVersionPacket(), CMD_SYSTEM_VERSION, null, 3).then((reply) => {
+        this.version = reply ? parseSystemVersion(reply.data) : this.version;
+        this.onUpdate();
+        return this.version;
+      });
+    }
+
+    _poll() {
+      if (this.state !== "open" || this.job || this.queue.length) return;
+      this.pollCount = (this.pollCount || 0) + 1;
+      if (this.pollCount % 2) this.checkVersion();
+      else {
+        this._ask(controllerStatusPacket(), CMD_CON_CDC, ECMD_CON_COMP_GET_SMARTFIELD, 1).then((reply) => {
+          this.status = reply && reply.ack === CDC2_ACK ? parseControllerStatus(reply.data) : null;
+          this.onUpdate();
+        });
+      }
+    }
+
+    // A question that can wait. Resolves with the reply, or null.
+    _ask(packet, cmd, ecmd, tries) {
+      if (this.state !== "open") return Promise.resolve(null);
+      return new Promise((resolve) => {
+        this.queue.push({ packet, cmd, ecmd, tries, done: (r) => resolve(typeof r === "string" ? null : r) });
+        this._pump();
+      });
+    }
+
+    _cancel(job) {
+      job.cancelled = true;
+      if (job.wake) job.wake("replaced");
+      job.done("replaced");
+    }
+
+    async _pump() {
+      if (this.pumping) return;
+      this.pumping = true;
+      while (this.queue.length && this.state === "open") {
+        const job = this.queue.shift();
+        this.job = job;
+        const result = await this._run(job);
+        this.job = null;
+        job.done(result);
+      }
+      this.pumping = false;
+    }
+
+    async _run(job) {
+      for (let n = 1; n <= job.tries; n++) {
+        if (job.cancelled) return "replaced";
+        const answered = new Promise((resolve) => { job.wake = resolve; });
+        const entry = job.mode ? { job, at: Date.now() } : null;
+        if (entry) this.unanswered.push(entry);
+        this.log("tx", job.mode ? `${job.mode}${n > 1 ? ` (try ${n})` : ""}` : "question", job.packet);
+        const wrote = await this._write(job.packet, answered);
+        if (job.cancelled) return "replaced";
+        if (wrote === "error") return "lost";
+        if (wrote === "slow") {
+          this.log("error", "The port is not accepting data");
+          if (job.mode) this._deliver(job, "sending", n);
+          continue;
+        }
+        if (job.mode && !job.reply) this._deliver(job, "sent", n);
+        const reply = job.reply || await Promise.race([answered, wait(this.timing.replyMs, null)]);
+        job.reply = null;
+        if (job.cancelled) return "replaced";
+        if (this.state !== "open") return "lost";
+        if (reply === null) {
+          this.log("error", job.mode ? `No reply to ${job.mode}` : "No reply");
+          this._handle(this.replies.skip());
+          continue;
+        }
+        if (!job.mode) return reply;
+        if (reply.ack === CDC2_ACK) {
+          this._deliver(job, "confirmed", n);
+          return "confirmed";
+        }
+        // Refused: give the controller a moment before trying again
+        await Promise.race([wait(50), new Promise((resolve) => { job.wake = resolve; })]);
+      }
+      if (job.mode && !job.cancelled) this._deliver(job, "failed", job.tries);
+      return "failed";
+    }
+
+    _deliver(job, delivery, tries) {
+      if (job.cancelled || this.mode !== job.mode) return;
+      this.delivery = delivery;
+      this.tries = tries;
+      this.deliveredAt = Date.now();
+      this.onUpdate();
+    }
+
+    // A stuck port must not hold the queue, so writing has a time limit too.
+    async _write(bytes, interrupted) {
+      const write = this.writer.write(bytes).then(() => "ok", (err) => {
+        this.lost(`write failed: ${err && err.message}`);
+        return "error";
+      });
+      return Promise.race([write, wait(this.timing.writeMs, "slow"), interrupted.then((r) => (r === "replaced" ? "replaced" : write))]);
+    }
+
+    async _read() {
+      try {
+        this.reader = this.port.readable.getReader();
+        for (;;) {
+          const { value, done } = await this.reader.read();
+          if (done) break;
+          if (value && value.length) this._handle(this.replies.push(value));
+        }
+        if (this.state === "open") this.lost("the port closed");
+      } catch (err) {
+        this.lost(`read failed: ${err && err.message}`);
+      }
+    }
+
+    _handle(packets) {
+      for (const p of packets) {
+        if (!p.ok) { this.log("error", "Reply with a bad checksum ignored", p.raw); continue; }
+        this.log("rx", `reply: ${REPLY_CODES[p.ack] || `code 0x${p.ack.toString(16)}`}`, p.raw);
+        const job = this.job;
+        if (p.cmd === CMD_CON_CDC && p.ecmd === ECMD_CON_COMP_CTRL) {
+          // A reply doesn't say which mode it is for. Replies come in order, so each one belongs to
+          // the oldest packet still waiting. That way a late reply to Driver never confirms Disabled.
+          const oldest = Date.now() - this.timing.replyMaxAgeMs;
+          this.unanswered = this.unanswered.filter((e) => e.at >= oldest);
+          const entry = this.unanswered.shift();
+          if (entry && entry.job === job && !job.cancelled) { job.reply = p; job.wake(p); }
+        } else if (job && !job.mode && job.cmd === p.cmd && job.ecmd === p.ecmd) {
+          job.reply = p;
+          job.wake(p);
+        }
+      }
+    }
+
+    // Unplugged, or the port failed. Safe to call more than once.
+    lost(why) {
+      if (this.state === "lost" || this.state === "closed") return;
+      this.state = "lost";
+      this.log("error", `Connection lost: ${why}`);
+      this._shutDown("lost");
+      Promise.resolve(this.port.close()).catch(() => {});
+      this.onLost(why);
+      this.onUpdate();
+    }
+
+    _shutDown(result) {
+      clearInterval(this.statusTimer);
+      for (const job of [this.job, ...this.queue]) {
+        if (!job) continue;
+        job.cancelled = true;
+        if (job.wake) job.wake("replaced");
+        job.done(result);
+      }
+      this.queue = [];
+      this.unanswered = [];
+      if (this.mode && this.delivery !== "confirmed") this.delivery = "failed";
+      if (this.reader) { this.reader.cancel().catch(() => {}); try { this.reader.releaseLock(); } catch (_) {} this.reader = null; }
+      if (this.writer) { try { this.writer.releaseLock(); } catch (_) {} this.writer = null; }
+    }
+
+    // Best effort while the page is closing. There is no time left to wait for a reply.
+    disableNow() {
+      if (this.state !== "open" || !this.writer) return;
+      this.log("tx", "disabled (page closing)", competitionPacket("disabled"));
+      this.writer.write(competitionPacket("disabled")).catch(() => {});
+    }
+
+    async close() {
+      if (this.state === "open") await this.setMode("disabled");
+      if (this.state !== "open") return;
+      this.state = "closed";
+      this._shutDown("lost");
+      try { await this.port.close(); } catch (_) {}
+      this.log("info", "Port closed");
+      this.onUpdate();
+    }
+  }
+
+  const wait = (ms, value) => new Promise((resolve) => setTimeout(() => resolve(value), ms));
+
+  // Behaves like the SerialPort of a V5 Controller, so practice mode and the tests run the same
+  // code as real hardware. Like a real robot might, it stays in its last mode when unplugged.
+  class SimulatedControllerPort {
+    constructor(options = {}) {
+      this.info = { usbVendorId: VEX_USB.vendor, usbProductId: options.brain ? VEX_USB.brain : VEX_USB.controller };
+      this.simulated = true;
+      this.connected = true;
+      this.answers = true;
+      this.replyDelayMs = options.replyDelayMs ?? 4;
+      this.pieces = options.pieces || 1;
+      this.openError = options.openError || null;
+      this.robotMode = "disabled";
+      this.received = [];
+      this.readable = null;
+      this.writable = null;
+    }
+    getInfo() { return { ...this.info }; }
+
+    async open() {
+      if (this.openError) throw Object.assign(new Error("Failed to open serial port."), { name: this.openError });
+      if (!this.connected) throw Object.assign(new Error("The device has been lost."), { name: "NetworkError" });
+      if (this.readable) throw Object.assign(new Error("The port is already open."), { name: "InvalidStateError" });
+      this.readable = new ReadableStream({ start: (c) => { this.out = c; } });
+      this.writable = new WritableStream({
+        start: (c) => { this.in = c; },
+        write: (chunk) => { this._receive(chunk); }
+      });
+    }
+
+    _receive(chunk) {
+      if (!this.connected) throw new Error("The device has been lost.");
+      const b = Array.from(chunk);
+      this.received.push(b);
+      if (toHex(b.slice(0, 4)) !== toHex(V5_CMD_HEADER)) return;
+      if (b[4] === CMD_SYSTEM_VERSION) {
+        return this._reply([0xaa, 0x55, CMD_SYSTEM_VERSION, 7, 1, 1, 5, 0, 0, this.info.usbProductId === VEX_USB.brain ? 0x10 : 0x11, 2]);
+      }
+      const crcFits = calcCrc16(b.slice(0, -2)) === ((b[b.length - 2] << 8) | b[b.length - 1]);
+      const answer = (ack, data = []) => {
+        const r = [0xaa, 0x55, b[4], data.length + 4, b[5], ack, ...data];
+        const crc = calcCrc16(r);
+        this._reply([...r, crc >> 8, crc & 0xff]);
+      };
+      if (!crcFits) return answer(0xce);
+      if (b[4] === CMD_CON_CDC && b[5] === ECMD_CON_COMP_CTRL) {
+        const mode = Object.keys(COMP_MODES).find((k) => COMP_MODES[k] === b[7]);
+        if (!mode || b[6] !== 5) return answer(0xff);
+        this.robotMode = mode;
+        if (this.onRobot) this.onRobot(mode);
+        return answer(CDC2_ACK);
+      }
+      if (b[4] === CMD_CON_CDC && b[5] === ECMD_CON_COMP_GET_SMARTFIELD) {
+        const d = new Array(30).fill(0);
+        d[7] = 88;
+        d[8] = 74;
+        return answer(CDC2_ACK, d);
+      }
+      return answer(0xff);
+    }
+
+    _reply(bytes) {
+      if (!this.answers) return;
+      const size = Math.ceil(bytes.length / this.pieces);
+      setTimeout(() => {
+        for (let i = 0; i < bytes.length; i += size) {
+          try { this.out.enqueue(Uint8Array.from(bytes.slice(i, i + size))); } catch (_) {}
+        }
+      }, this.replyDelayMs);
+    }
+
+    unplug() {
+      this.connected = false;
+      const err = Object.assign(new Error("The device has been lost."), { name: "NetworkError" });
+      try { this.out.error(err); } catch (_) {}
+      try { this.in.error(err); } catch (_) {}
+    }
+    plugIn() { this.connected = true; }
+
+    async close() { this.readable = null; this.writable = null; }
+  }
+
   class V5BrainSerial {
     constructor() {
       this.port = null;
@@ -212,7 +664,8 @@
         try {
           navigator.serial.addEventListener("disconnect", (event) => {
             this.logDebug("WebSerial", "Physical USB disconnect event fired by browser.");
-            if (this.port === event.target || this.isConnected) {
+            // Field control may have other controllers plugged in, so only react to our own port
+            if (this.port && this.port === event.target) {
               this.logDebug("WebSerial", "VEX V5 device physically unplugged. Resetting status to Disconnected (--%).");
               this.disconnect();
             }
@@ -1252,10 +1705,10 @@
         modeLabel = "Driver Control";
       }
       this.status.competitionMode = modeLabel;
-      const payload = [modeByte & 0xff, ...u32le(Math.max(0, parseInt(timeSecs, 10) || 0))];
 
       if (!this.isSimulated && this.port) {
-        const pkt = frameCdc2Packet(CMD_CON_CDC, ECMD_CON_COMP_CTRL, payload);
+        const modeName = Object.keys(COMP_MODES).find((k) => COMP_MODES[k] === modeByte);
+        const pkt = competitionPacket(modeName, parseInt(timeSecs, 10));
         this.logDebug("V5 Protocol", `TX CompetitionControlPacket [0x58, 0xC1] Mode=${modeLabel} (${modeByte}), Time=${timeSecs}s`);
         await this.writeBytes(pkt);
       }
@@ -1425,4 +1878,9 @@
 
   // Singleton Instance
   global.V5BrainSerial = new V5BrainSerial();
+  global.V5FieldLink = {
+    VEX_USB, V5ControllerLink, V5ReplyReader, SimulatedControllerPort,
+    competitionPacket, systemVersionPacket, controllerStatusPacket,
+    parseSystemVersion, parseControllerStatus, explainSerialError, usbKind, toHex
+  };
 })(typeof window !== "undefined" ? window : global);

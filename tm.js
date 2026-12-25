@@ -14,16 +14,14 @@
   let queueFilter = "all";
   let teamFilter = "all";
   let scoringSubmode = "match";
-  let audioMuted = false;
-  let audioCtx = null;
-  let timerInterval = null;
   let saveTimeout = null;
   let inspTeamIndex = -1;
   let activeElimId = null;
   let broadcastChan = null;
   let isStandaloneDisplay = false;
   let standaloneMode = null; // 'audience' | 'pit'
-  let lastBroadcastSig = "";
+  let field = null;            // the clock, controllers and match screen (tm-field.js)
+  let serverSaves = !/\.github\.io$/.test(location.hostname);   // static hosting has nowhere to save to
 
   function createDefaultState() {
     return {
@@ -66,6 +64,7 @@
         running: false,
         autonWinner: "none",
         displayMode: "match",
+        teams: {},
         updatedAt: Date.now()
       }
     };
@@ -79,69 +78,6 @@
       .replace(/"/g, "&quot;");
   }
 
-  function formatClock(sec) {
-    const s = Math.max(0, Math.ceil(Number(sec) || 0));
-    const mins = Math.floor(s / 60);
-    const rem = s % 60;
-    return `${mins}:${String(rem).padStart(2, "0")}`;
-  }
-
-  /* ------------------------------------------------------------------------
-     AUDIO CUES (Web Audio Synthesized VEX Match Horns & Bells)
-     ------------------------------------------------------------------------ */
-  function ensureAudio() {
-    if (audioMuted) return null;
-    try {
-      if (!audioCtx) {
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (Ctx) audioCtx = new Ctx();
-      }
-      if (audioCtx && audioCtx.state === "suspended") {
-        audioCtx.resume().catch(() => {});
-      }
-      return audioCtx;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  function playCue(kind) {
-    const ctx = ensureAudio();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const playTone = (freq, startOffset, dur, type = "sawtooth", gainVal = 0.14) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, now + startOffset);
-      gain.gain.setValueAtTime(0.001, now + startOffset);
-      gain.gain.linearRampToValueAtTime(gainVal, now + startOffset + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + dur);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now + startOffset);
-      osc.stop(now + startOffset + dur + 0.03);
-    };
-
-    if (kind === "start") {
-      playTone(880, 0, 0.22, "triangle", 0.18);
-      playTone(1175, 0.18, 0.3, "triangle", 0.2);
-    } else if (kind === "auton_end") {
-      playTone(523, 0, 0.25, "square", 0.14);
-      playTone(392, 0.26, 0.35, "square", 0.14);
-    } else if (kind === "endgame") {
-      playTone(987, 0, 0.14, "sine", 0.2);
-      playTone(987, 0.18, 0.14, "sine", 0.2);
-      playTone(1318, 0.36, 0.24, "sine", 0.22);
-    } else if (kind === "match_end") {
-      playTone(220, 0, 0.75, "sawtooth", 0.18);
-      playTone(277, 0, 0.75, "sawtooth", 0.14);
-    } else if (kind === "abort") {
-      playTone(196, 0, 0.2, "sawtooth", 0.16);
-      playTone(164, 0.22, 0.35, "sawtooth", 0.16);
-    }
-  }
-
   /* ------------------------------------------------------------------------
      PERSISTENCE & MULTI-TAB / SERVER SYNC
      ------------------------------------------------------------------------ */
@@ -153,6 +89,7 @@
 
   function persistState(immediate = false) {
     state.updatedAt = Date.now();
+    if (field) state.liveTimer.clock = field.control.stamp();
     saveLocal();
     if (broadcastChan) {
       try {
@@ -162,11 +99,18 @@
 
     const pushToServer = () => {
       const url = window.getApiUrl ? window.getApiUrl("/api/tm/state") : "/api/tm/state";
-      if (!url) return;
+      if (!url || !serverSaves) return;
+      if (field) state.liveTimer.clock = field.control.stamp();
+      const sent = state.updatedAt;
       fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(state)
+      }).then(async (res) => {
+        if (res.status === 404 || res.status === 405) { serverSaves = false; return; }
+        const saved = res.ok ? await res.json() : null;
+        // Use the server's time, so a computer whose clock is off still accepts later changes
+        if (saved && saved.updatedAt && state.updatedAt === sent) state.updatedAt = saved.updatedAt;
       }).catch(() => {});
     };
 
@@ -181,14 +125,20 @@
 
   async function loadInitialState() {
     let loaded = null;
+    let fromServer = false;
     try {
       const url = window.getApiUrl ? window.getApiUrl("/api/tm/state") : "/api/tm/state";
-      if (url) {
+      if (url && serverSaves) {
         const res = await fetch(url, { cache: "no-store" });
+        if (res.status === 404) serverSaves = false;
         if (res.ok) {
           const data = await res.json();
           if (data && typeof data === "object" && data.event) {
             loaded = data;
+            fromServer = true;
+            // Time this page was too busy to look at the answer
+            const timing = performance.getEntriesByName(res.url).pop();
+            if (timing && timing.responseEnd) loaded.serverNow += Math.max(0, performance.now() - timing.responseEnd);
           }
         }
       }
@@ -203,6 +153,7 @@
 
     if (loaded) {
       state = mergeDefaultState(loaded);
+      shareClock(loaded, fromServer ? "server" : "saved");
     }
     if (!state.teams || state.teams.length === 0) {
       // Populate clean default starter state only if completely untouched; keep ready for sample load
@@ -211,21 +162,83 @@
     syncAllViews();
   }
 
+  // Data can come from a file, another tab or the server, so every value that is shown is checked
+  const text = (v, max = 200) => (typeof v === "string" || typeof v === "number" ? String(v).slice(0, max) : "");
+  const num = (v, fallback = 0) => (Number.isFinite(Number(v)) && v !== null && v !== "" ? Number(v) : fallback);
+  const list = (v, max) => (Array.isArray(v) ? v.slice(0, max).filter((x) => x && typeof x === "object" && !Array.isArray(x)) : []);
+  const id = (v, fallback) => text(v, 60).replace(/[^\w.-]/g, "_") || fallback;
+  const MATCH_STATES = ["UNPLAYED", "QUEUED", "ON_DECK", "ACTIVE", "SCORED", "SUBMITTED"];
+
+  function cleanMatch(m, i, prefix) {
+    return {
+      ...m,
+      id: id(m.id, `${prefix}${i + 1}`),
+      label: text(m.label, 40) || `Match ${i + 1}`,
+      state: MATCH_STATES.includes(m.state) ? m.state : "UNPLAYED",
+      red: (Array.isArray(m.red) ? m.red : []).slice(0, 4).map((t) => text(t, 20)),
+      blue: (Array.isArray(m.blue) ? m.blue : []).slice(0, 4).map((t) => text(t, 20)),
+      redScore: num(m.redScore),
+      blueScore: num(m.blueScore),
+      redSeed: num(m.redSeed) || null,
+      blueSeed: num(m.blueSeed) || null,
+      winnerSeed: num(m.winnerSeed) || null,
+      nextId: m.nextId ? id(m.nextId) : null
+    };
+  }
+
   function mergeDefaultState(raw) {
     const def = createDefaultState();
+    const event = { ...def.event, ...(raw.event || {}) };
+    for (const k of ["name", "sku", "date", "location", "program", "division", "elimFormat"]) event[k] = text(event[k]);
+    for (const k of ["autonSeconds", "driverSeconds", "skillsSeconds", "allianceCount"]) event[k] = num(event[k], def.event[k]);
+    const lt = { ...def.liveTimer, ...(raw.liveTimer || {}) };
+    const fields = list(raw.fields, 50).map((f, i) => ({ ...f, id: id(f.id, `field_${i + 1}`), name: text(f.name, 60) || `Field ${i + 1}` }));
+    const matches = list(raw.matches, 2000).map((m, i) => cleanMatch(m, i, "M"));
+    const elimMatches = list(raw.elimMatches, 100).map((m, i) => cleanMatch(m, i, "E"));
+    const teams = {};
+    for (const slot of ["red1", "red2", "blue1", "blue2"]) if (lt.teams && lt.teams[slot]) teams[slot] = text(lt.teams[slot], 12);
     return {
       ...def,
       ...raw,
-      event: { ...def.event, ...(raw.event || {}) },
+      serverNow: undefined,
+      event,
       dwabBridge: { ...def.dwabBridge, ...(raw.dwabBridge || {}) },
-      fields: Array.isArray(raw.fields) && raw.fields.length ? raw.fields : def.fields,
-      teams: Array.isArray(raw.teams) ? raw.teams : [],
-      matches: Array.isArray(raw.matches) ? raw.matches : [],
-      elimMatches: Array.isArray(raw.elimMatches) ? raw.elimMatches : [],
-      alliances: Array.isArray(raw.alliances) ? raw.alliances : [],
-      skillsRuns: Array.isArray(raw.skillsRuns) ? raw.skillsRuns : [],
-      liveTimer: { ...def.liveTimer, ...(raw.liveTimer || {}) }
+      fields: fields.length ? fields : def.fields,
+      teams: list(raw.teams, 1000).map((t) => ({ ...t, number: text(t.number, 20), name: text(t.name, 80), org: text(t.org, 80), location: text(t.location, 80), inspectionStatus: text(t.inspectionStatus, 20) || "Not Started" })),
+      matches,
+      elimMatches,
+      alliances: list(raw.alliances, 32).map((a) => ({ ...a, seed: num(a.seed), captain: text(a.captain, 20), pick: text(a.pick, 20) })),
+      skillsRuns: list(raw.skillsRuns, 5000).map((r, i) => ({ ...r, id: id(r.id, `sk_${i + 1}`), team: text(r.team, 20), attempt: num(r.attempt, 1), score: num(r.score), stopSec: num(r.stopSec) })),
+      liveTimer: {
+        ...lt,
+        teams,
+        matchId: lt.matchId ? id(lt.matchId) : null,
+        phase: text(lt.phase, 20),
+        remainingSec: num(lt.remainingSec),
+        displayMode: ["match", "rankings", "skills", "bracket"].includes(lt.displayMode) ? lt.displayMode : "match",
+        autonWinner: ["red", "blue", "tie", "none"].includes(lt.autonWinner) ? lt.autonWinner : "none"
+      }
     };
+  }
+
+  // Hands the clock inside saved data to field control, which decides whether to follow it
+  function shareClock(raw, source) {
+    if (!field || !raw || !raw.liveTimer) return;
+    const age = source === "server" && Number(raw.serverNow) ? Number(raw.serverNow) - Number(raw.updatedAt) : 0;
+    field.control.receive(raw.liveTimer.clock, source, Math.max(0, age) || 0);
+  }
+
+  // Takes in the tournament from another tab or computer. This tab's own clock is never replaced.
+  function useRemoteState(raw, source) {
+    const mine = state.liveTimer;
+    state = mergeDefaultState(raw);
+    if (field && !field.control.following) {
+      for (const k of ["phase", "remainingSec", "running", "mode"]) state.liveTimer[k] = mine[k];
+      if (field.control.clock.active) state.liveTimer.matchId = mine.matchId;
+    }
+    // Tabs in this browser send their clock separately, twice a second
+    if (source === "server") shareClock(raw, source);
+    syncAllViews();
   }
 
   function initLiveSyncStream() {
@@ -234,8 +247,7 @@
       broadcastChan.onmessage = (ev) => {
         if (ev.data && ev.data.type === "tm_state" && ev.data.state) {
           if ((ev.data.state.updatedAt || 0) >= (state.updatedAt || 0)) {
-            state = mergeDefaultState(ev.data.state);
-            syncAllViews();
+            useRemoteState(ev.data.state, "tab");
           }
         }
       };
@@ -244,15 +256,14 @@
     if (typeof EventSource !== "undefined") {
       try {
         const streamUrl = window.getApiUrl ? window.getApiUrl("/api/tm/stream") : "/api/tm/stream";
-        if (!streamUrl) return;
+        if (!streamUrl || !serverSaves) return;
         const es = new EventSource(streamUrl);
         es.addEventListener("tm_update", (ev) => {
           try {
             const incoming = JSON.parse(ev.data);
             if (incoming && (incoming.updatedAt || 0) > (state.updatedAt || 0)) {
-              state = mergeDefaultState(incoming);
+              useRemoteState(incoming, "server");
               saveLocal();
-              syncAllViews();
             }
           } catch (_) {}
         });
@@ -349,7 +360,7 @@
   function generateQualSchedule(matchesPerTeam = 6, shouldPersist = true) {
     const eligible = state.teams.map((t) => t.number);
     if (eligible.length < 4) {
-      alert("Add at least 4 teams before generating a 2v2 qualification schedule.");
+      field.note("Add at least 4 teams before generating a 2v2 qualification schedule.", "warn");
       return;
     }
 
@@ -560,145 +571,34 @@
   }
 
   /* ------------------------------------------------------------------------
-     FIELD CONTROL & LIVE MATCH TIMER ENGINE
+     FIELD CONTROL
      ------------------------------------------------------------------------ */
-  function pushHardwareCompetitionState(mode, durationSec) {
-    if (!window.V5BrainSerial) return;
-    try {
-      const st = window.V5BrainSerial.getStatus ? window.V5BrainSerial.getStatus() : null;
-      if (st && st.connected && typeof window.V5BrainSerial.setCompetitionMode === "function") {
-        window.V5BrainSerial.setCompetitionMode(mode, durationSec);
-      }
-    } catch (_) {}
-  }
-
-  function stopTimerInterval() {
-    if (timerInterval) {
-      clearInterval(timerInterval);
-      timerInterval = null;
-    }
-  }
-
-  function startMatchTimerLoop() {
-    stopTimerInterval();
-    let endgameBeeped = false;
-    timerInterval = setInterval(() => {
-      const lt = state.liveTimer;
-      if (!lt.running) {
-        stopTimerInterval();
-        return;
-      }
-
-      if (lt.remainingSec > 0) {
-        lt.remainingSec = Math.max(0, lt.remainingSec - 1);
-        if (lt.phase === "DRIVER" && lt.remainingSec === 20 && !endgameBeeped) {
-          endgameBeeped = true;
-          playCue("endgame");
-        }
-      }
-
-      if (lt.remainingSec <= 0) {
-        if (lt.phase === "AUTON") {
-          lt.running = false;
-          lt.phase = "AUTON_PAUSE";
-          lt.remainingSec = Number(state.event.driverSeconds) || 105;
-          playCue("auton_end");
-          pushHardwareCompetitionState("disabled", 0);
-          stopTimerInterval();
-        } else if (lt.phase === "DRIVER" || lt.phase === "SKILLS") {
-          lt.running = false;
-          lt.phase = "ENDED";
-          lt.remainingSec = 0;
-          playCue("match_end");
-          pushHardwareCompetitionState("disabled", 0);
-          stopTimerInterval();
-        }
-      }
-
-      persistState(false);
-      renderFieldControl();
-      if (isStandaloneDisplay) renderStandaloneDisplay();
-    }, 1000);
-  }
-
-  function handleStartMatch() {
-    ensureAudio();
+  // The clock changed. Robots and sounds were already dealt with in tm-control.js.
+  function clockChanged(event, snap) {
     const lt = state.liveTimer;
-    if (lt.mode === "match") {
-      if (lt.phase === "IDLE" || lt.phase === "ENDED") {
-        lt.phase = "AUTON";
-        lt.remainingSec = Number(state.event.autonSeconds) || 15;
-        lt.running = true;
-        setActiveMatchState("ACTIVE");
-        playCue("start");
-        pushHardwareCompetitionState("autonomous", lt.remainingSec);
-      } else if (!lt.running) {
-        lt.running = true;
-        playCue("start");
-        pushHardwareCompetitionState(lt.phase === "AUTON" ? "autonomous" : "driver", lt.remainingSec);
-      }
-    } else {
-      if (lt.phase === "IDLE" || lt.phase === "ENDED") {
-        lt.phase = "SKILLS";
-        lt.remainingSec = Number(state.event.skillsSeconds) || 60;
-        lt.running = true;
-        playCue("start");
-        pushHardwareCompetitionState(lt.mode === "prog_skills" ? "autonomous" : "driver", lt.remainingSec);
-      } else if (!lt.running) {
-        lt.running = true;
-        playCue("start");
-        pushHardwareCompetitionState(lt.mode === "prog_skills" ? "autonomous" : "driver", lt.remainingSec);
-      }
-    }
-    startMatchTimerLoop();
+    lt.phase = snap.phase;
+    lt.running = snap.running;
+    lt.remainingSec = Math.ceil(snap.remainingMs / 1000);
+    lt.mode = snap.autonSec === 0 ? "driver_skills" : snap.driverSec === 0 ? "prog_skills" : "match";
+    if (event.from === "IDLE" && event.to !== "ABORTED" && lt.mode === "match") setActiveMatchState("ACTIVE");
+    if (event.to === "IDLE") lt.autonWinner = "none";
     persistState(true);
     syncAllViews();
   }
 
-  function handleStartDriverPhase() {
-    ensureAudio();
+  // Puts a match on the field. Returns false while another one is being played.
+  function loadMatch(matchId) {
+    if (field.busy("load another one")) return false;
     const lt = state.liveTimer;
-    lt.phase = "DRIVER";
-    lt.remainingSec = Number(state.event.driverSeconds) || 105;
-    lt.running = true;
-    playCue("start");
-    pushHardwareCompetitionState("driver", lt.remainingSec);
-    startMatchTimerLoop();
-    persistState(true);
-    syncAllViews();
-  }
-
-  function handlePauseMatch() {
-    state.liveTimer.running = false;
-    stopTimerInterval();
-    pushHardwareCompetitionState("disabled", 0);
-    persistState(true);
-    syncAllViews();
-  }
-
-  function handleAbortMatch() {
-    state.liveTimer.running = false;
-    state.liveTimer.phase = "ENDED";
-    state.liveTimer.remainingSec = 0;
-    stopTimerInterval();
-    playCue("abort");
-    pushHardwareCompetitionState("disabled", 0);
-    persistState(true);
-    syncAllViews();
-  }
-
-  function handleResetField() {
-    stopTimerInterval();
-    const lt = state.liveTimer;
-    lt.running = false;
-    lt.phase = "IDLE";
+    lt.matchId = matchId;
     lt.autonWinner = "none";
-    lt.remainingSec = lt.mode === "match"
-      ? (Number(state.event.autonSeconds) || 15)
-      : (Number(state.event.skillsSeconds) || 60);
-    pushHardwareCompetitionState("disabled", 0);
+    lt.teams = {};
+    const m = findMatchById(matchId);
+    if (m && m.state === "UNPLAYED") m.state = "QUEUED";
+    field.control.reset();
     persistState(true);
     syncAllViews();
+    return true;
   }
 
   function setActiveMatchState(newState) {
@@ -844,9 +744,6 @@
     const hdrName = document.getElementById("tmHeaderEventName");
     if (hdrName) hdrName.textContent = state.event.name || "Competition Manager";
 
-    const elPhase = document.getElementById("tmSidePhase");
-    if (elPhase) elPhase.textContent = state.liveTimer.phase || "IDLE";
-
     const elMatches = document.getElementById("tmSideMatchCount");
     if (elMatches) elMatches.textContent = String(state.matches.length);
 
@@ -867,53 +764,7 @@
     }
 
     const lt = state.liveTimer;
-    document.querySelectorAll("[data-fc-mode]").forEach((btn) => {
-      btn.classList.toggle("active", btn.getAttribute("data-fc-mode") === lt.mode);
-    });
-
-    const phaseMap = {
-      IDLE: "READY ON FIELD",
-      AUTON: "AUTONOMOUS PERIOD",
-      AUTON_PAUSE: "AUTON COMPLETE · CALL WINNER",
-      DRIVER: "DRIVER CONTROL PERIOD",
-      SKILLS: lt.mode === "prog_skills" ? "AUTONOMOUS CODING SKILLS" : "DRIVER SKILLS",
-      ENDED: "MATCH COMPLETE"
-    };
-
-    const elPhaseBadge = document.getElementById("tmFcPhaseBadge");
-    if (elPhaseBadge) {
-      elPhaseBadge.textContent = lt.phase;
-      elPhaseBadge.className = `tm-phase-tag font-mono phase-${lt.phase.toLowerCase()}`;
-    }
-
-    const elPhaseTitle = document.getElementById("tmFcPhaseTitle");
-    if (elPhaseTitle) elPhaseTitle.textContent = phaseMap[lt.phase] || lt.phase;
-
-    const elDigits = document.getElementById("tmFcTimerDisplay");
-    if (elDigits) elDigits.textContent = formatClock(lt.remainingSec);
-
-    const totalForPhase = lt.phase === "DRIVER"
-      ? (Number(state.event.driverSeconds) || 105)
-      : lt.phase === "SKILLS"
-        ? (Number(state.event.skillsSeconds) || 60)
-        : (Number(state.event.autonSeconds) || 15);
-    const pct = totalForPhase > 0 ? Math.max(0, Math.min(100, (lt.remainingSec / totalForPhase) * 100)) : 0;
-    const elBar = document.getElementById("tmFcProgressBar");
-    if (elBar) elBar.style.width = `${pct}%`;
-
-    const btnStart = document.getElementById("btnTmStartMatch");
-    const btnPause = document.getElementById("btnTmPauseMatch");
-    const btnDriver = document.getElementById("btnTmResumeDriver");
-    const btnAbort = document.getElementById("btnTmAbortMatch");
-
-    if (btnStart) {
-      btnStart.style.display = lt.phase === "AUTON_PAUSE" ? "none" : "inline-flex";
-      btnStart.disabled = lt.running;
-      btnStart.textContent = lt.running ? "Running..." : (lt.phase === "IDLE" || lt.phase === "ENDED" ? "Start Match" : "Resume");
-    }
-    if (btnDriver) btnDriver.style.display = lt.phase === "AUTON_PAUSE" ? "inline-flex" : "none";
-    if (btnPause) btnPause.disabled = !lt.running;
-    if (btnAbort) btnAbort.disabled = lt.phase === "IDLE" || lt.phase === "ENDED";
+    field.render();
 
     document.querySelectorAll(".tm-auton-choice").forEach((btn) => {
       btn.classList.toggle("active", btn.getAttribute("data-auton") === (lt.autonWinner || "none"));
@@ -949,11 +800,11 @@
       if (pending.length === 0) {
         miniList.innerHTML = `<div class="tm-empty-mini">No pending matches. Generate a schedule in Match Queue.</div>`;
       } else {
-        miniList.innerHTML = pending.slice(0, 6).map((m) => `
+        miniList.innerHTML = pending.slice(0, 4).map((m) => `
           <div class="tm-mini-q-row ${m.id === lt.matchId ? "is-loaded" : ""}">
             <div class="tm-mini-q-main">
               <strong class="font-mono">${escapeHtml(m.label)}</strong>
-              <span class="tm-state-pill state-${m.state.toLowerCase()}">${escapeHtml(m.state)}</span>
+              <span class="tm-state-pill state-${escapeHtml(m.state.toLowerCase())}">${escapeHtml(m.state)}</span>
             </div>
             <div class="tm-mini-q-teams font-mono">
               <span class="red-txt">${escapeHtml((m.red || []).join(", "))}</span>
@@ -991,7 +842,7 @@
     tbody.innerHTML = filtered.map((m) => `
       <tr>
         <td class="font-mono"><strong>${escapeHtml(m.label)}</strong></td>
-        <td><span class="tm-state-pill state-${m.state.toLowerCase()}">${escapeHtml(m.state)}</span></td>
+        <td><span class="tm-state-pill state-${escapeHtml(m.state.toLowerCase())}">${escapeHtml(m.state)}</span></td>
         <td class="font-mono red-txt">${escapeHtml((m.red || []).join(" · "))}</td>
         <td class="font-mono blue-txt">${escapeHtml((m.blue || []).join(" · "))}</td>
         <td class="font-mono tabular-nums">${m.state === "SCORED" || m.state === "SUBMITTED" ? `${m.redScore} – ${m.blueScore}` : "—"}</td>
@@ -1013,7 +864,7 @@
       if (state.matches.length === 0) {
         sel.innerHTML = `<option value="">No matches scheduled</option>`;
       } else {
-        sel.innerHTML = state.matches.map((m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.label)} — ${(m.red || []).join("/")} vs ${(m.blue || []).join("/")} (${m.state})</option>`).join("");
+        sel.innerHTML = state.matches.map((m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.label)} — ${escapeHtml((m.red || []).join("/"))} vs ${escapeHtml((m.blue || []).join("/"))} (${escapeHtml(m.state)})</option>`).join("");
         if (state.matches.some((m) => m.id === prev)) {
           sel.value = prev;
         }
@@ -1326,9 +1177,9 @@
     setVal("tmCfgDivision", state.event.division || "");
     setVal("tmCfgDate", state.event.date || "");
     setVal("tmCfgLocation", state.event.location || "");
-    setVal("tmCfgAutonSec", state.event.autonSeconds || 15);
-    setVal("tmCfgDriverSec", state.event.driverSeconds || 105);
-    setVal("tmCfgSkillsSec", state.event.skillsSeconds || 60);
+    setVal("tmCfgAutonSec", state.event.autonSeconds);
+    setVal("tmCfgDriverSec", state.event.driverSeconds);
+    setVal("tmCfgSkillsSec", state.event.skillsSeconds);
     setVal("tmDwabHostInput", state.dwabBridge?.host || "http://localhost:8080");
   }
 
@@ -1400,29 +1251,14 @@
         </div>`;
     }
 
-    const lt = state.liveTimer;
-    const m = findMatchById(lt.matchId);
-    return `
-      <div class="tm-disp-match-stage">
-        <div class="tm-disp-meta font-mono">
-          <span>${escapeHtml(m ? m.label : "STANDBY")}</span>
-          <span>${escapeHtml(lt.phase)}</span>
-        </div>
-        <div class="tm-disp-clock font-mono tabular-nums">${formatClock(lt.remainingSec)}</div>
-        <div class="tm-disp-alliances">
-          <div class="tm-disp-side red">
-            <div class="tm-disp-side-lbl">RED ALLIANCE</div>
-            <div class="tm-disp-teams font-mono">${escapeHtml(m ? (m.red || []).join("  ·  ") : "—  ·  —")}</div>
-            <div class="tm-disp-score font-mono tabular-nums">${m ? m.redScore : 0}</div>
-          </div>
-          <div class="tm-disp-side blue">
-            <div class="tm-disp-side-lbl">BLUE ALLIANCE</div>
-            <div class="tm-disp-teams font-mono">${escapeHtml(m ? (m.blue || []).join("  ·  ") : "—  ·  —")}</div>
-            <div class="tm-disp-score font-mono tabular-nums">${m ? m.blueScore : 0}</div>
-          </div>
-        </div>
-      </div>
-    `;
+    return "";
+  }
+
+  // The live match uses the same screen as the console. The other modes are tables.
+  function showAudience(host) {
+    if ((state.liveTimer.displayMode || "match") === "match") { field.showMatch(host); return; }
+    field.hideMatch(host);
+    host.innerHTML = buildAudienceHtml();
   }
 
   function buildPitHtml() {
@@ -1473,7 +1309,9 @@
       btn.classList.toggle("active", btn.getAttribute("data-disp-mode") === (state.liveTimer.displayMode || "match"));
     });
     const el = document.getElementById("tmDisplayPreviewFrame");
-    if (el) el.innerHTML = buildAudienceHtml();
+    if (!el || isStandaloneDisplay) return;
+    el.classList.toggle("is-match", (state.liveTimer.displayMode || "match") === "match");
+    showAudience(el);
   }
 
   function renderStandaloneDisplay() {
@@ -1482,9 +1320,10 @@
     const bodyEl = document.getElementById("tmStandaloneBody");
     if (titleEl) titleEl.textContent = state.event.name || "V5RC Tournament";
     if (badgeEl) badgeEl.textContent = standaloneMode === "pit" ? "PIT DISPLAY" : "AUDIENCE DISPLAY";
-    if (bodyEl) {
-      bodyEl.innerHTML = standaloneMode === "pit" ? buildPitHtml() : buildAudienceHtml();
-    }
+    if (!bodyEl) return;
+    document.body.classList.toggle("tm-audience-match", standaloneMode === "audience" && (state.liveTimer.displayMode || "match") === "match");
+    if (standaloneMode === "pit") bodyEl.innerHTML = buildPitHtml();
+    else showAudience(bodyEl);
   }
 
   /* ------------------------------------------------------------------------
@@ -1570,52 +1409,20 @@
     document.querySelectorAll(".tm-view").forEach((v) => {
       v.classList.toggle("active", v.id === `tmView${viewName.charAt(0).toUpperCase()}${viewName.slice(1)}`);
     });
+    field.viewShown(viewName);
   }
 
-  function bindBrainStatus() {
-    const btnConnect = document.getElementById("btnTmConnectBrain");
-    const lblStatus = document.getElementById("tmBrainStatusLabel");
-    const indicator = document.getElementById("tmBrainIndicator");
-    const hwDetail = document.getElementById("tmHwBridgeDetail");
+  // After the whole tournament was replaced: a fresh clock, with the new event's times
+  function newEvent() {
+    field.control.reset();
+    field.importEventTimes();
+    clockChanged({ from: "IDLE", to: "IDLE" }, field.control.clock.snapshot());
+  }
 
-    const updateBrainUi = () => {
-      if (!window.V5BrainSerial) return;
-      const st = window.V5BrainSerial.getStatus();
-      if (st.connected) {
-        if (lblStatus) lblStatus.textContent = st.controllerConnected ? "Controller USB Linked" : "V5 Brain Linked";
-        if (indicator) indicator.className = "status-indicator online";
-        if (hwDetail) hwDetail.textContent = `Connected (${st.name || "V5 Link"}). Match timer automatically pushes Auton/Driver/Disabled states.`;
-      } else {
-        if (lblStatus) lblStatus.textContent = "Brain: Offline";
-        if (indicator) indicator.className = "status-indicator";
-        if (hwDetail) hwDetail.textContent = "Connect a V5 Controller via USB in the top bar to automatically push Disabled / Auton / Driver packets during the match timer.";
-      }
-    };
-
-    if (window.V5BrainSerial && typeof window.V5BrainSerial.onStatusChange === "function") {
-      window.V5BrainSerial.onStatusChange(updateBrainUi);
-    }
-
-    btnConnect?.addEventListener("click", async () => {
-      if (!window.V5BrainSerial) return;
-      const st = window.V5BrainSerial.getStatus();
-      if (st.connected) {
-        await window.V5BrainSerial.disconnect();
-      } else {
-        await window.V5BrainSerial.connect();
-      }
-      updateBrainUi();
-    });
-
-    document.getElementById("btnTmHwAuton")?.addEventListener("click", () => {
-      pushHardwareCompetitionState("autonomous", Number(state.event.autonSeconds) || 15);
-    });
-    document.getElementById("btnTmHwDriver")?.addEventListener("click", () => {
-      pushHardwareCompetitionState("driver", Number(state.event.driverSeconds) || 105);
-    });
-    document.getElementById("btnTmHwDisable")?.addEventListener("click", () => {
-      pushHardwareCompetitionState("disabled", 0);
-    });
+  function startSampleEvent() {
+    if (field.busy("load the sample event")) return;
+    loadSampleEvent();
+    newEvent();
   }
 
   function bindEvents() {
@@ -1626,42 +1433,15 @@
       });
     });
 
-    // Audio mute toggle
-    const btnMute = document.getElementById("btnTmMuteAudio");
-    btnMute?.addEventListener("click", () => {
-      audioMuted = !audioMuted;
-      btnMute.textContent = audioMuted ? "Audio: Off" : "Audio: On";
-    });
-
     // Quick sample event loader
-    document.getElementById("btnTmLoadSampleQuick")?.addEventListener("click", loadSampleEvent);
-    document.getElementById("btnTmLoadSample")?.addEventListener("click", loadSampleEvent);
+    document.getElementById("btnTmLoadSampleQuick")?.addEventListener("click", startSampleEvent);
+    document.getElementById("btnTmLoadSample")?.addEventListener("click", startSampleEvent);
 
     // Field Control actions
     document.getElementById("tmFieldSelect")?.addEventListener("change", (e) => {
       state.liveTimer.fieldId = e.target.value;
       persistState(true);
     });
-
-    document.querySelectorAll("[data-fc-mode]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        if (state.liveTimer.running) return;
-        const m = btn.getAttribute("data-fc-mode");
-        state.liveTimer.mode = m;
-        state.liveTimer.phase = "IDLE";
-        state.liveTimer.remainingSec = m === "match"
-          ? (Number(state.event.autonSeconds) || 15)
-          : (Number(state.event.skillsSeconds) || 60);
-        persistState(true);
-        syncAllViews();
-      });
-    });
-
-    document.getElementById("btnTmStartMatch")?.addEventListener("click", handleStartMatch);
-    document.getElementById("btnTmPauseMatch")?.addEventListener("click", handlePauseMatch);
-    document.getElementById("btnTmResumeDriver")?.addEventListener("click", handleStartDriverPhase);
-    document.getElementById("btnTmAbortMatch")?.addEventListener("click", handleAbortMatch);
-    document.getElementById("btnTmResetField")?.addEventListener("click", handleResetField);
 
     document.querySelectorAll(".tm-auton-choice").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -1678,9 +1458,8 @@
 
     document.getElementById("btnTmQueueNextMatch")?.addEventListener("click", () => {
       const next = state.matches.find((m) => m.state !== "SCORED" && m.state !== "SUBMITTED");
-      if (!next) return;
-      state.liveTimer.matchId = next.id;
-      handleResetField();
+      if (!next) { field.note("Every match in the queue has been played."); return; }
+      loadMatch(next.id);
     });
 
     document.getElementById("btnTmOpenLoadedScore")?.addEventListener("click", () => {
@@ -1696,11 +1475,7 @@
     document.addEventListener("click", (e) => {
       const loadBtn = e.target.closest("[data-load-match]");
       if (loadBtn) {
-        const id = loadBtn.getAttribute("data-load-match");
-        state.liveTimer.matchId = id;
-        const m = findMatchById(id);
-        if (m && m.state === "UNPLAYED") m.state = "QUEUED";
-        handleResetField();
+        loadMatch(loadBtn.getAttribute("data-load-match"));
         switchTmView("field");
         return;
       }
@@ -1773,6 +1548,7 @@
       const delT = e.target.closest("[data-del-team]");
       if (delT) {
         const idx = Number(delT.getAttribute("data-del-team"));
+        if (field.busy("remove a team")) return;
         if (state.teams[idx] && confirm(`Remove team ${state.teams[idx].number}?`)) {
           state.teams.splice(idx, 1);
           persistState(true);
@@ -1808,13 +1584,14 @@
 
     document.getElementById("btnTmGenerateSchedule")?.addEventListener("click", () => {
       const mpt = Math.max(1, Number(document.getElementById("tmGenMatchesPerTeam")?.value) || 6);
+      if (field.busy("change the schedule")) return;
       if (state.matches.length > 0 && !confirm("Replace existing qualification schedule?")) return;
       generateQualSchedule(mpt, true);
     });
 
     document.getElementById("btnTmAddManualMatch")?.addEventListener("click", () => {
       if (state.teams.length < 4) {
-        alert("Need at least 4 registered teams to add a match.");
+        field.note("Add at least 4 teams before adding a match.", "warn");
         return;
       }
       const nextNum = state.matches.length + 1;
@@ -1841,6 +1618,7 @@
     });
 
     document.getElementById("btnTmClearMatches")?.addEventListener("click", () => {
+      if (field.busy("clear the schedule")) return;
       if (!confirm("Clear all qualification matches?")) return;
       state.matches = [];
       state.liveTimer.matchId = null;
@@ -2070,9 +1848,15 @@
       state.event.division = document.getElementById("tmCfgDivision").value.trim() || "Science Division";
       state.event.date = document.getElementById("tmCfgDate").value;
       state.event.location = document.getElementById("tmCfgLocation").value.trim();
-      state.event.autonSeconds = Math.max(5, numVal("tmCfgAutonSec") || 15);
-      state.event.driverSeconds = Math.max(15, numVal("tmCfgDriverSec") || 105);
-      state.event.skillsSeconds = Math.max(15, numVal("tmCfgSkillsSec") || 60);
+      const seconds = (id, now) => { const v = document.getElementById(id).value; return v === "" ? now : num(v, now); };
+      const times = {
+        autonSeconds: seconds("tmCfgAutonSec", state.event.autonSeconds),
+        driverSeconds: seconds("tmCfgDriverSec", state.event.driverSeconds),
+        skillsSeconds: seconds("tmCfgSkillsSec", state.event.skillsSeconds)
+      };
+      const changed = Object.keys(times).filter((k) => times[k] !== state.event[k]);
+      Object.assign(state.event, times);
+      field.importEventTimes(changed);
       persistState(true);
       syncAllViews();
     });
@@ -2088,25 +1872,27 @@
     document.getElementById("tmImportJsonInput")?.addEventListener("change", (e) => {
       const f = e.target.files && e.target.files[0];
       if (!f) return;
+      if (field.busy("open another event")) { e.target.value = ""; return; }
       const reader = new FileReader();
       reader.onload = () => {
         try {
           const parsed = JSON.parse(String(reader.result));
+          if (!parsed || typeof parsed !== "object" || !parsed.event) throw new Error("not a tournament");
           state = mergeDefaultState(parsed);
-          persistState(true);
-          syncAllViews();
+          newEvent();
         } catch (err) {
-          alert("Invalid tournament JSON file.");
+          field.note("That file isn't a tournament saved from this page.", "warn");
         }
+        e.target.value = "";
       };
       reader.readAsText(f);
     });
 
     document.getElementById("btnTmResetAll")?.addEventListener("click", () => {
+      if (field.busy("reset the tournament")) return;
       if (!confirm("Reset all teams, matches, scores, and rankings?")) return;
       state = createDefaultState();
-      persistState(true);
-      syncAllViews();
+      newEvent();
     });
 
     // DWAB VEX TM LAN Server Proxy Probe
@@ -2171,21 +1957,30 @@
       if (standEl) standEl.hidden = false;
     }
 
-    bindEvents();
-    bindBrainStatus();
-    initLiveSyncStream();
-    loadInitialState();
-
-    // Standalone timer keep-alive sync if console tab is open
-    setInterval(() => {
-      if (isStandaloneDisplay) {
-        const sig = `${state.updatedAt}_${state.liveTimer.remainingSec}_${state.liveTimer.phase}`;
-        if (sig !== lastBroadcastSig) {
-          lastBroadcastSig = sig;
-          renderStandaloneDisplay();
-        }
+    field = window.TmField.create({
+      role: standaloneMode || "console",
+      state: () => state,
+      findMatch: findMatchById,
+      persist: () => persistState(true),
+      onClock: clockChanged,
+      showView: switchTmView,
+      download: downloadText,
+      // Keep the seconds in Event Setup the same as the built-in formats
+      formatsChanged: () => {
+        const { formats } = field.control;
+        state.event.autonSeconds = formats.get("v5rc").autonSec;
+        state.event.driverSeconds = formats.get("v5rc").driverSec;
+        state.event.skillsSeconds = formats.get("driver_skills").driverSec;
+        persistState(false);
+        renderSetupView();
       }
-    }, 500);
+    });
+
+    bindEvents();
+    loadInitialState().finally(() => {
+      field.start();
+      initLiveSyncStream();
+    });
   }
 
   if (document.readyState === "loading") {

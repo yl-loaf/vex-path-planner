@@ -12,11 +12,11 @@
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <title>Competition Manager · VEX V5 LemLib Suite</title>
-  <meta name="description" content="VEX Robotics Competition Tournament Manager inspired by DWAB Tech VEX TM: match queue, field control timer, hardware inspection, scorekeeper, rankings, elimination brackets, and audience/pit displays." />
+  <meta name="description" content="VEX Robotics Competition Tournament Manager inspired by DWAB Tech VEX TM: match queue, field control timer that enables and disables V5 robots, hardware inspection, scorekeeper, rankings, elimination brackets, and audience/pit displays." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261225.k7" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=20261225.k8" />
   <script>
     (function () {
       try {
@@ -54,13 +54,16 @@
         <span class="toolbar-project" id="tmHeaderEventName">No event</span>
       </div>
       <div class="page-toolbar-right">
-        <button type="button" id="btnTmConnectBrain" class="toolbar-btn" title="Connect VEX V5 Controller via USB to run live Field Control on your robot">
-          <span class="status-indicator" id="tmBrainIndicator"></span>
-          <span id="tmBrainStatusLabel">Brain: Offline</span>
+        <button type="button" id="btnTmControllers" class="toolbar-btn">
+          <span class="status-indicator" id="tmCtlDot"></span>
+          <span id="tmCtlSummary">Controllers: none</span>
         </button>
-        <button type="button" id="btnTmMuteAudio" class="toolbar-btn" title="Toggle match buzzer and horn audio cues">Audio: On</button>
+        <button type="button" id="btnTmMuteAudio" class="toolbar-btn">Sound: on</button>
+        <button type="button" id="btnTmEstop" class="tm-estop">Emergency stop <kbd id="tmEstopKey">E</kbd></button>
       </div>
     </div>
+
+    <div id="tmFcAlerts" class="tm-alerts"></div>
 
     <div class="tm-workspace">
       <!-- Left Rail Navigation -->
@@ -68,7 +71,10 @@
         <div class="tm-sidebar-section-label">Operations</div>
         <button type="button" class="tm-nav-btn active" data-tm-view="field">
           <span>Field Control</span>
-          <span class="tm-nav-meta font-mono" id="tmSidePhase">IDLE</span>
+          <span class="tm-nav-meta font-mono" id="tmSidePhase">Ready</span>
+        </button>
+        <button type="button" class="tm-nav-btn" data-tm-view="timer">
+          <span>Timer Settings</span>
         </button>
         <button type="button" class="tm-nav-btn" data-tm-view="queue">
           <span>Match Queue</span>
@@ -111,7 +117,7 @@
           <div class="tm-view-header">
             <div>
               <h1>Field control</h1>
-              <p>Run the match timer and move through the queue.</p>
+              <p>Run the match clock and control the robots.</p>
             </div>
             <div class="tm-view-actions">
               <select id="tmFieldSelect" class="tm-select-compact" title="Select competition field"></select>
@@ -124,33 +130,37 @@
             <!-- Left: Match Clock & Transport -->
             <div class="tm-panel tm-fc-clock-panel">
               <div class="tm-fc-top-bar">
-                <div class="tm-fc-mode-tabs" role="tablist">
-                  <button type="button" class="tm-seg-btn active" data-fc-mode="match">Match (0:15 + 1:45)</button>
-                  <button type="button" class="tm-seg-btn" data-fc-mode="driver_skills">Driver Skills (1:00)</button>
-                  <button type="button" class="tm-seg-btn" data-fc-mode="prog_skills">Prog Skills (1:00)</button>
+                <label class="tm-inline-field">
+                  <span>Format</span>
+                  <select id="tmFormatSelect" class="tm-select-compact"></select>
+                </label>
+                <div class="tm-inline-actions">
+                  <button type="button" id="btnTmEditFormat" class="suite-btn-xs">Timer settings</button>
+                  <button type="button" id="btnTmBigClock" class="suite-btn-xs">Full screen</button>
                 </div>
-                <span class="tm-phase-tag font-mono" id="tmFcPhaseBadge">IDLE</span>
               </div>
 
-              <div class="tm-clock-well">
-                <div class="tm-clock-phase-label" id="tmFcPhaseTitle">READY ON FIELD</div>
-                <div class="tm-clock-digits font-mono tabular-nums" id="tmFcTimerDisplay">0:15</div>
-                <div class="tm-clock-progress-track">
-                  <div class="tm-clock-progress-fill" id="tmFcProgressBar" style="width: 100%;"></div>
-                </div>
-              </div>
+              <div id="tmFcStage" class="tm-fc-stage"></div>
 
               <div class="tm-fc-transport">
-                <button type="button" id="btnTmStartMatch" class="tm-btn-primary">Start Match</button>
+                <button type="button" id="btnTmStartMatch" class="tm-btn-primary">Start match</button>
+                <button type="button" id="btnTmResumeDriver" class="tm-btn-accent" hidden>Start driver control</button>
                 <button type="button" id="btnTmPauseMatch" class="suite-btn-subtle" disabled>Pause</button>
-                <button type="button" id="btnTmResumeDriver" class="tm-btn-accent" style="display:none;">Start Driver (1:45)</button>
-                <button type="button" id="btnTmAbortMatch" class="tm-btn-danger" disabled>Abort / End</button>
-                <button type="button" id="btnTmResetField" class="suite-btn-subtle">Reset Field</button>
+                <button type="button" id="btnTmAbortMatch" class="tm-btn-danger-outline" disabled>Abort</button>
+                <button type="button" id="btnTmResetField" class="suite-btn-subtle">Reset</button>
+              </div>
+              <div id="tmFcReason" class="tm-fc-reason" hidden>
+                <span id="tmFcReasonText"></span>
+                <button type="button" id="btnTmRestore" class="suite-btn-xs" hidden>Put it back, paused</button>
+              </div>
+              <div id="tmFcViewOnly" class="tm-fc-reason" hidden>
+                <span id="tmFcViewOnlyText"></span>
+                <button type="button" id="btnTmTakeControl" class="suite-btn-xs">Control from this tab</button>
               </div>
 
               <!-- Autonomous Winner Selector (visible after Auton / during pause) -->
               <div class="tm-auton-bonus-bar">
-                <span class="tm-bar-label">Autonomous Bonus:</span>
+                <span class="tm-bar-label">Autonomous bonus</span>
                 <div class="tm-auton-btn-group">
                   <button type="button" class="tm-auton-choice" data-auton="red">Red (+10)</button>
                   <button type="button" class="tm-auton-choice" data-auton="blue">Blue (+10)</button>
@@ -159,18 +169,6 @@
                 </div>
               </div>
 
-              <!-- V5 USB Competition Bridge Callout -->
-              <div class="tm-hw-bridge-bar">
-                <div class="tm-hw-info">
-                  <strong>V5 controller</strong>
-                  <span id="tmHwBridgeDetail">Connect a V5 Controller via USB in the top bar to automatically push Disabled / Auton / Driver packets during the match timer.</span>
-                </div>
-                <div class="tm-hw-manual-btns">
-                  <button type="button" class="suite-btn-xs" id="btnTmHwAuton">Send Auton</button>
-                  <button type="button" class="suite-btn-xs" id="btnTmHwDriver">Send Driver</button>
-                  <button type="button" class="suite-btn-xs" id="btnTmHwDisable">Disable</button>
-                </div>
-              </div>
             </div>
 
             <!-- Right: Loaded Match & Quick Queue Control -->
@@ -205,6 +203,176 @@
               </div>
               <div id="tmFcMiniQueue" class="tm-mini-queue-list"></div>
             </div>
+          </div>
+
+          <div class="tm-panel" id="tmCtlPanel">
+            <div class="tm-panel-head">
+              <h2>V5 controllers</h2>
+              <div class="tm-seg-group" role="group" aria-label="What the clock controls">
+                <button type="button" class="tm-seg-btn active" data-ctl-mode="timer">Timer only</button>
+                <button type="button" class="tm-seg-btn" data-ctl-mode="robots">Control robots</button>
+              </div>
+              <div class="tm-inline-actions tm-ctl-connect">
+                <button type="button" id="btnTmConnectKnown" class="tm-btn-accent" hidden>Connect controllers found</button>
+                <button type="button" id="btnTmConnectController" class="tm-btn-primary">Connect controller</button>
+              </div>
+            </div>
+            <p class="tm-safety-note">For practice and scrimmages. Not official VEX field control. Keep a person ready to stop each robot.</p>
+            <p id="tmCtlSupport" class="tm-helper-copy" hidden>This browser can't control robots. To connect controllers, use Chrome or Edge on a computer. The timer and sounds work here.</p>
+            <div id="tmCtlCards" class="tm-ctl-grid"></div>
+            <div id="tmCtlSpare"></div>
+            <div class="tm-ctl-foot">
+              <div id="tmCtlChecklist" class="tm-ctl-checklist"></div>
+              <div id="tmCtlTest" class="tm-ctl-test" hidden>
+                <span class="tm-muted-meta">Test before the match. Robots run only while you hold the button.</span>
+                <div class="tm-inline-actions wrap">
+                  <button type="button" class="suite-btn-subtle" data-test-mode="autonomous">Hold: Autonomous</button>
+                  <button type="button" class="suite-btn-subtle" data-test-mode="driver">Hold: Driver</button>
+                  <button type="button" class="tm-btn-danger-outline" id="btnTmDisableAll">Disable all</button>
+                </div>
+              </div>
+            </div>
+            <details class="tm-ctl-more">
+              <summary>Practice without hardware</summary>
+              <p class="tm-helper-copy">Simulated controllers answer like real ones, so you can try starting, stopping and unplugging. No robot is connected to them.</p>
+              <div id="tmSimList"></div>
+              <button type="button" id="btnTmSimAdd" class="suite-btn-subtle">Add simulated controller</button>
+            </details>
+          </div>
+        </section>
+
+        <!-- VIEW: TIMER SETTINGS -->
+        <section class="tm-view" id="tmViewTimer">
+          <div class="tm-view-header">
+            <div>
+              <h1>Timer settings</h1>
+              <p>Match lengths, sounds and how the clock looks. Everything here is saved in this browser.</p>
+            </div>
+          </div>
+
+          <div class="tm-two-col-even">
+            <div class="tm-col">
+              <div class="tm-panel">
+                <div class="tm-panel-head"><h2>Match format</h2></div>
+                <div class="tm-stack-form">
+                  <label>Format
+                    <select id="tmFmtPick"></select>
+                  </label>
+                  <label>Name
+                    <input type="text" id="tmFmtName" maxlength="40" />
+                  </label>
+                  <div class="tm-form-row-3">
+                    <label>Autonomous (seconds)
+                      <input type="number" id="tmFmtAuton" min="0" max="600" class="font-mono" />
+                    </label>
+                    <label>Driver control (seconds)
+                      <input type="number" id="tmFmtDriver" min="0" max="3600" class="font-mono" />
+                    </label>
+                    <label>Countdown (seconds)
+                      <input type="number" id="tmFmtCountdown" min="0" max="10" class="font-mono" />
+                    </label>
+                  </div>
+                  <label class="tm-check"><input type="checkbox" id="tmFmtCountdownDriver" /> <span>Count down before driver control too</span></label>
+                  <label class="tm-check"><input type="checkbox" id="tmFmtAuto" /> <span>Start driver control by itself after autonomous</span></label>
+                  <label id="tmFmtAutoRow">Wait before driver control (seconds)
+                    <input type="number" id="tmFmtDelay" min="0" max="300" class="font-mono" />
+                  </label>
+                  <label>If a controller is lost during a match
+                    <select id="tmFmtDrop">
+                      <option value="pause">Pause everyone</option>
+                      <option value="continue">Keep going</option>
+                      <option value="abort">Stop the match</option>
+                    </select>
+                  </label>
+                  <p class="tm-helper-copy" id="tmFmtNote"></p>
+                  <div class="tm-inline-actions wrap">
+                    <button type="button" id="btnTmFmtCopy" class="suite-btn-subtle">Duplicate</button>
+                    <button type="button" id="btnTmFmtReset" class="suite-btn-subtle">Reset to official times</button>
+                    <button type="button" id="btnTmFmtExport" class="suite-btn-subtle">Export settings</button>
+                    <button type="button" id="btnTmFmtImport" class="suite-btn-subtle">Import settings</button>
+                    <input type="file" id="tmFmtFile" accept=".json,application/json" hidden />
+                  </div>
+                </div>
+              </div>
+
+              <div class="tm-panel">
+                <div class="tm-panel-head">
+                  <h2>Shortcuts</h2>
+                  <button type="button" id="btnTmKeysReset" class="suite-btn-xs">Reset shortcuts</button>
+                </div>
+                <p class="tm-helper-copy">Shortcuts are ignored while you type in a field.</p>
+                <div id="tmKeyList"></div>
+              </div>
+            </div>
+            <div class="tm-panel">
+              <div class="tm-panel-head">
+                <h2>Display</h2>
+                <button type="button" id="btnTmLookReset" class="suite-btn-xs">Reset display</button>
+              </div>
+              <div id="tmLookPreview" class="tm-look-preview" aria-label="Preview"></div>
+              <div class="tm-stack-form">
+                <label><span>Clock size <span id="tmLookSizeText" class="font-mono"></span></span>
+                  <input type="range" id="tmLookSize" min="50" max="130" step="5" />
+                </label>
+                <div class="tm-form-row-2">
+                  <label>Font
+                    <select id="tmLookFont"></select>
+                  </label>
+                  <label>Background
+                    <select id="tmLookBack">
+                      <option value="official">Competition (black)</option>
+                      <option value="color">One colour</option>
+                      <option value="picture">Picture</option>
+                    </select>
+                  </label>
+                </div>
+                <div class="tm-inline-actions wrap">
+                  <input type="color" id="tmLookBackColor" aria-label="Background colour" />
+                  <button type="button" id="btnTmLookBackPick" class="suite-btn-subtle">Choose background picture</button>
+                  <button type="button" id="btnTmLookLogoPick" class="suite-btn-subtle">Choose logo</button>
+                  <button type="button" id="btnTmLookLogoRemove" class="suite-btn-subtle">Remove logo</button>
+                  <input type="file" id="tmLookBackFile" accept="image/*" hidden />
+                  <input type="file" id="tmLookLogoFile" accept="image/*" hidden />
+                </div>
+                <fieldset class="tm-fieldset"><legend>Show</legend><div id="tmLookShow" class="tm-check-grid"></div></fieldset>
+                <fieldset class="tm-fieldset"><legend>Colours</legend><div id="tmLookColors" class="tm-color-grid"></div></fieldset>
+              </div>
+            </div>
+          </div>
+
+          <div class="tm-panel">
+            <div class="tm-panel-head">
+              <h2>Sounds</h2>
+              <button type="button" id="btnTmSndPack" class="suite-btn-subtle">Add official sound pack</button>
+              <input type="file" id="tmSndPackFiles" accept="audio/*,.wav,.mp3,.ogg,.m4a" multiple hidden />
+            </div>
+            <p class="tm-helper-copy">The built-in sounds are our own. If you have permission to use the VEX Tournament Manager sounds, add the files here. They stay in this browser and are never uploaded.</p>
+            <div id="tmSndPack" class="tm-snd-pack" hidden></div>
+            <div class="tm-snd-main">
+              <label>Volume
+                <input type="range" id="tmSndMaster" min="0" max="100" />
+              </label>
+              <label class="tm-check"><input type="checkbox" id="tmSndMute" /> <span>Mute</span></label>
+              <label>Play sound from
+                <select id="tmSndOutput" class="tm-select-compact">
+                  <option value="operator">This page</option>
+                  <option value="audience">The audience window</option>
+                </select>
+              </label>
+            </div>
+            <div id="tmSndCues" class="tm-cue-list"></div>
+          </div>
+
+          <div class="tm-panel">
+            <div class="tm-panel-head">
+              <h2>Debug log</h2>
+              <div class="tm-inline-actions">
+                <span id="tmLogCount" class="tm-muted-meta"></span>
+                <button type="button" id="btnTmLogExport" class="suite-btn-xs">Export</button>
+                <button type="button" id="btnTmLogClear" class="suite-btn-xs">Clear</button>
+              </div>
+            </div>
+            <pre id="tmLogText" class="tm-code-well tm-log" tabindex="0">Nothing yet.</pre>
           </div>
         </section>
 
@@ -682,14 +850,14 @@
                   </label>
                 </div>
                 <div class="tm-form-row-3">
-                  <label>Auton (sec)
-                    <input type="number" id="tmCfgAutonSec" min="5" max="60" value="15" class="font-mono" />
+                  <label>V5RC auton (sec)
+                    <input type="number" id="tmCfgAutonSec" min="0" max="600" value="15" class="font-mono" />
                   </label>
-                  <label>Driver (sec)
-                    <input type="number" id="tmCfgDriverSec" min="15" max="300" value="105" class="font-mono" />
+                  <label>V5RC driver (sec)
+                    <input type="number" id="tmCfgDriverSec" min="0" max="3600" value="105" class="font-mono" />
                   </label>
-                  <label>Skills (sec)
-                    <input type="number" id="tmCfgSkillsSec" min="15" max="120" value="60" class="font-mono" />
+                  <label>Skills runs (sec)
+                    <input type="number" id="tmCfgSkillsSec" min="1" max="600" value="60" class="font-mono" />
                   </label>
                 </div>
                 <button type="submit" class="tm-btn-primary">Save Event Settings</button>
@@ -739,10 +907,25 @@
         <span id="tmDispBadge" class="font-mono">AUDIENCE DISPLAY</span>
       </div>
       <div class="tm-disp-controls">
-        <a href="tm.html" class="suite-btn-xs">Back to TM Console</a>
+        <button type="button" id="btnTmDispSound" class="tm-btn-primary" hidden>Turn on sound</button>
+        <button type="button" id="btnTmDispFull" class="suite-btn-xs">Full screen</button>
+        <a href="tm.html" class="suite-btn-xs">Competition manager</a>
       </div>
     </div>
     <div id="tmStandaloneBody" class="tm-standalone-body"></div>
+  </div>
+
+  <!-- Questions asked during a match -->
+  <div id="tmFcDialog" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="tmFcDialogTitle" hidden>
+    <div class="modal-box tm-modal-box">
+      <div class="tm-modal-head"><h3 id="tmFcDialogTitle"></h3></div>
+      <div id="tmFcDialogBody" class="tm-dialog-body"></div>
+      <label class="tm-check"><input type="checkbox" id="tmFcDialogCheck" /> <span id="tmFcDialogCheckText"></span></label>
+      <div class="tm-modal-foot">
+        <button type="button" id="tmFcDialogCancel" class="suite-btn-subtle">Cancel</button>
+        <button type="button" id="tmFcDialogOk" class="tm-btn-primary">OK</button>
+      </div>
+    </div>
   </div>
 
   <!-- Add / Edit Team Modal -->
@@ -860,10 +1043,16 @@
     </div>
   </div>
 
-  <script src="version.js?v=20261225.k7"></script>
-  <script src="feedback-replies.js?v=20261225.k7"></script>
-  <script src="theme.js?v=20261225.k7"></script>
-  <script src="v5-brain-serial.js?v=20261225.k7"></script>
-  <script src="tm.js?v=20261225.k7"></script>
+  <script src="version.js?v=20261225.k8"></script>
+  <script src="feedback-replies.js?v=20261225.k8"></script>
+  <script src="theme.js?v=20261225.k8"></script>
+  <script src="v5-brain-serial.js?v=20261225.k8"></script>
+  <script src="tm-match.js?v=20261225.k8"></script>
+  <script src="tm-controllers.js?v=20261225.k8"></script>
+  <script src="tm-sounds.js?v=20261225.k8"></script>
+  <script src="tm-display.js?v=20261225.k8"></script>
+  <script src="tm-control.js?v=20261225.k8"></script>
+  <script src="tm-field.js?v=20261225.k8"></script>
+  <script src="tm.js?v=20261225.k8"></script>
 </body>
 </html>
