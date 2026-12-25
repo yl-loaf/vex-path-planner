@@ -9,6 +9,8 @@
     "": "Planner", "index.html": "Planner", "ide.html": "IDE", "translator.html": "Translator", "tools.html": "Tools",
     "tm.html": "Competition", "team.html": "Team", "admin.html": "Team", "documentation.html": "Docs"
   };
+  const REPLIES_FROM = "20261225.k6"; // browsers on older versions didn't keep the id of what they sent
+  const MAX_REPLY = 2000;
   const LAST_SENT = "lemlib_feedback_sent_at";
   const WAIT_MS = 60 * 1000;
   const BATCH = 50;
@@ -83,6 +85,7 @@
       tx.set(ref, { ...item, status: "new", createdAt: now });
       tx.set(db().collection("feedback_limits").doc(user.uid), { feedbackId: ref.id, lastAt: now });
     });
+    window.FeedbackReplies.remember(ref.id);
   }
 
   async function send(event) {
@@ -115,7 +118,8 @@
       try { localStorage.setItem(LAST_SENT, String(Date.now())); } catch (_) {}
       $("txtFeedbackMessage").value = "";
       updateCount();
-      showStatus("ok", item.email ? "Sent. Thanks! If a reply is needed, it will go to " + item.email + "." : "Sent. Thanks!");
+      showStatus("ok", "Sent. Thanks! If you get a reply, a notice will show when you use this site in this browser.");
+      loadSent();
       if (isOwner) loadInbox();
     } catch (err) {
       console.warn("Feedback wasn't sent:", err);
@@ -134,6 +138,51 @@
   }
 
   // --------------------------------------------------------------------------
+  // Messages sent from this browser
+  // --------------------------------------------------------------------------
+  async function loadSent() {
+    const mine = await window.FeedbackReplies.load();
+    const section = $("sentFeedback");
+    $("sentList").replaceChildren(...mine.map(sentCard));
+    section.hidden = !mine.length;
+    if (mine.some((item) => item.unread)) $("feedbackForm").before(section);
+    mine.forEach((item) => window.FeedbackReplies.markSeen(item.id));
+  }
+
+  function sentCard(item) {
+    const node = el("article", "feedback-item");
+    const remove = el("button", "toolbar-btn", "Remove from this list");
+    remove.type = "button";
+    remove.onclick = () => {
+      if (!confirm("Remove this from the list? You won't see replies to it. The developer still has your message.")) return;
+      window.FeedbackReplies.forget(item.id);
+      node.remove();
+      $("sentFeedback").hidden = !$("sentList").children.length;
+    };
+    const actions = el("div", "feedback-item-actions");
+    actions.append(remove);
+    node.append(itemHead(item), el("p", "feedback-item-message", String(item.message)),
+      item.reply ? replyBlock(item, "Reply from the developer") : el("div", "feedback-item-details", "No reply yet"), actions);
+    return node;
+  }
+
+  const timeText = (at) => at?.toDate ? at.toDate().toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "";
+
+  function itemHead(item) {
+    const head = el("div", "feedback-item-head");
+    head.append(el("strong", "", String(item.type)), el("span", "", String(item.page)), el("time", "", timeText(item.createdAt)));
+    return head;
+  }
+
+  function replyBlock(item, title) {
+    const box = el("div", "feedback-reply");
+    const head = el("div", "feedback-item-head");
+    head.append(el("strong", "", title), el("time", "", timeText(item.repliedAt)));
+    box.append(head, el("p", "feedback-item-message", String(item.reply)));
+    return box;
+  }
+
+  // --------------------------------------------------------------------------
   // Inbox
   // --------------------------------------------------------------------------
   let isOwner = false;
@@ -141,6 +190,7 @@
   let lastDoc = null;
   let filter = "new";
   let loads = 0;
+  const drafts = new Map(); // replies being written, by message id
 
   async function loadInbox(more = false) {
     const load = ++loads;
@@ -182,19 +232,22 @@
 
   function card(item) {
     const node = el("article", "feedback-item");
-    const sent = item.createdAt?.toDate ? item.createdAt.toDate() : null;
-
-    const head = el("div", "feedback-item-head");
-    head.append(
-      el("strong", "", String(item.type)),
-      el("span", "", String(item.page)),
-      el("time", "", sent ? sent.toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "")
-    );
     const details = el("div", "feedback-item-details", `Version ${item.build || "unknown"} · ${item.browser || "unknown browser"}`);
 
     const actions = el("div", "feedback-item-actions");
+    const canReply = String(item.build) >= REPLIES_FROM;
+    if (canReply) {
+      const write = el("button", "toolbar-btn", item.reply ? "Edit reply" : "Reply");
+      write.type = "button";
+      write.onclick = () => {
+        if (!drafts.has(item.id)) drafts.set(item.id, item.reply || "");
+        renderInbox();
+        document.getElementById("reply-" + item.id)?.focus();
+      };
+      actions.append(write);
+    }
     if (item.email) {
-      const reply = el("a", "toolbar-btn", "Reply to " + item.email);
+      const reply = el("a", "toolbar-btn", "Email " + item.email);
       reply.href = `mailto:${encodeURIComponent(item.email).replace("%40", "@")}` +
         `?subject=${encodeURIComponent("Your VEX LemLib feedback")}` +
         `&body=${encodeURIComponent("\n\nYou wrote:\n> " + String(item.message).slice(0, 1000).replace(/\n/g, "\n> "))}`;
@@ -219,8 +272,48 @@
     };
     actions.append(mark, remove);
 
-    node.append(head, el("p", "feedback-item-message", String(item.message)), details, actions);
+    node.append(itemHead(item), el("p", "feedback-item-message", String(item.message)), details);
+    if (!canReply) {
+      details.append(el("div", "", "Sent before replies were added, so you can't reply to it here."));
+    }
+    if (drafts.has(item.id)) node.append(replyEditor(item));
+    else {
+      if (item.reply) node.append(replyBlock(item, "Your reply"));
+      node.append(actions);
+    }
     return node;
+  }
+
+  function replyEditor(item) {
+    const box = el("form", "feedback-reply-editor");
+    const label = el("label", "", "Your reply");
+    const text = el("textarea", "form-input");
+    text.id = label.htmlFor = "reply-" + item.id;
+    text.rows = 4;
+    text.maxLength = MAX_REPLY;
+    text.value = drafts.get(item.id);
+    text.oninput = () => drafts.set(item.id, text.value);
+    const send = el("button", "btn-team-primary", "Send reply");
+    const cancel = el("button", "btn-team-secondary", "Cancel");
+    cancel.type = "button";
+    cancel.onclick = () => { drafts.delete(item.id); renderInbox(); };
+    box.onsubmit = async (event) => {
+      event.preventDefault();
+      const reply = text.value.trim();
+      if (!reply) return text.focus();
+      const sent = await change(send, "Your reply wasn't sent.", async () => {
+        await db().collection("feedback").doc(item.id).update({
+          reply, status: "done", repliedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        Object.assign(item, { reply, status: "done", repliedAt: firebase.firestore.Timestamp.now() });
+        drafts.delete(item.id);
+      });
+      if (sent && filter === "new") $("inboxNote").textContent = "Reply sent. The message is now under Done.";
+    };
+    const actions = el("div", "feedback-item-actions");
+    actions.append(send, cancel);
+    box.append(label, text, el("div", "feedback-under", "They'll see it the next time they use the site in the same browser."), actions);
+    return box;
   }
 
   async function change(btn, failure, action) {
@@ -228,10 +321,14 @@
     try {
       await action();
       renderInbox();
+      return true;
     } catch (err) {
       console.warn(failure, err);
       btn.disabled = false;
-      alert(`${failure} Check your connection and try again.`);
+      alert(failure + (err.code === "permission-denied"
+        ? " Firebase refused it. Check that the latest firestore.rules are published in Firebase Console."
+        : " Check your connection and try again."));
+      return false;
     }
   }
 
@@ -244,6 +341,7 @@
     loads++; // ignore anything still loading for the previous account
     items = [];
     lastDoc = null;
+    drafts.clear();
     $("inboxList").replaceChildren();
     $("feedbackInbox").hidden = !isOwner;
     $("ownerSignIn").hidden = isOwner;
@@ -270,6 +368,7 @@
       renderInbox();
     }));
     updateCount();
+    loadSent();
     if (typeof firebase !== "undefined" && firebase.auth) firebase.auth().onAuthStateChanged(showAccount);
   });
 })();

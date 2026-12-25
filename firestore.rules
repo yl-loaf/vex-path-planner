@@ -21,7 +21,9 @@ service cloud.firestore {
     // ------------------------------------------------------------------------
     // Feedback
     //
-    // Any visitor can send some. Only the site owner's account can read it.
+    // Any visitor can send some. Only the site owner's account can list it.
+    // Senders have no account, so the browser that sent a message keeps its
+    // random id and uses that to open the message and see the owner's reply.
     // ------------------------------------------------------------------------
     function isSiteOwner() {
       return verified() && me() == 'smashyblocks7@gmail.com';
@@ -42,11 +44,19 @@ service cloud.firestore {
         && d.createdAt == request.time;
     }
 
+    function validReply(d) {
+      return d.reply is string && d.reply.size() > 0 && d.reply.size() <= 2000
+        && d.repliedAt == request.time;
+    }
+
     match /feedback/{id} {
-      allow read, delete: if isSiteOwner();
+      allow get: if request.auth != null;
+      allow list, delete: if isSiteOwner();
       allow update: if isSiteOwner()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
-        && request.resource.data.status in ['new', 'done'];
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reply', 'repliedAt'])
+        && request.resource.data.status in ['new', 'done']
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['reply', 'repliedAt'])
+          || validReply(request.resource.data));
       // The limit record must be written at the same moment and name this message
       allow create: if request.auth != null
         && validFeedback(request.resource.data)

@@ -109,6 +109,14 @@
   }
 })();
 
+// iPhones zoom in when you tap a text box with small text, and leave the page cut off.
+// This stops that. Pinching to zoom still works there.
+(function () {
+  var isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var viewport = document.querySelector('meta[name="viewport"]');
+  if (isApple && viewport) viewport.content = 'width=device-width, initial-scale=1, maximum-scale=1';
+})();
+
 // On phones the main menu scrolls sideways. Start it where the current page's link shows.
 (function () {
   function showCurrentLink() {
