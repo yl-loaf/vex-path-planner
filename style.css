@@ -13867,3 +13867,10 @@ input[type="range"] { min-width: 0; max-width: 100%; }
 .feedback-item-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .feedback-item-actions .toolbar-btn { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .feedback-item-actions .feedback-delete { color: var(--red-text); }
+
+/* Asks for one more tap when the browser won't open Google's sign-in window */
+.signin-dialog { margin: auto; }
+.signin-dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
+.signin-dialog p { margin-bottom: 18px; line-height: 1.5; }
+.signin-dialog button { min-height: 40px; }
+.signin-dialog button:disabled { opacity: 0.5; cursor: default; }

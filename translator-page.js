@@ -615,39 +615,22 @@
       setCloudStatus("Connecting…", "busy");
     }
 
+    const signIn = async () => {
+      try {
+        const res = await window.googleSignIn();
+        if (!res) return;
+        cloudUser = res.user;
+        saveGoogleUserProfile(res.user);
+        updateAuthUI();
+        await cloudLoad();
+      } catch (err) {
+        alert(err.message);
+      }
+    };
     const btnIn = document.getElementById("btnGoogleSignIn");
-    if (btnIn) {
-      btnIn.onclick = async () => {
-        const provider = new firebase.auth.GoogleAuthProvider();
-        provider.setCustomParameters({ prompt: "select_account" });
-        try {
-          const res = await firebase.auth().signInWithPopup(provider);
-          cloudUser = res.user;
-          saveGoogleUserProfile(res.user);
-          updateAuthUI();
-          await cloudLoad();
-        } catch (err) {
-          console.error("Sign in failed:", err);
-        }
-      };
-    }
-
+    if (btnIn) btnIn.onclick = signIn;
     const btnSwitch = document.getElementById("btnSwitchAccount");
-    if (btnSwitch) {
-      btnSwitch.onclick = async () => {
-        const provider = new firebase.auth.GoogleAuthProvider();
-        provider.setCustomParameters({ prompt: "select_account" });
-        try {
-          const res = await firebase.auth().signInWithPopup(provider);
-          cloudUser = res.user;
-          saveGoogleUserProfile(res.user);
-          updateAuthUI();
-          await cloudLoad();
-        } catch (err) {
-          console.error("Account switch failed:", err);
-        }
-      };
-    }
+    if (btnSwitch) btnSwitch.onclick = signIn;
 
     const btnOut = document.getElementById("btnSignOut");
     if (btnOut) {

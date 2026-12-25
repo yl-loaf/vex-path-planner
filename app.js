@@ -10881,56 +10881,28 @@
   }
 
   async function triggerGoogleSignIn(forceAccountPicker = false) {
-    if (typeof firebase === "undefined" || !firebase.auth) {
-      alert("Firebase library is not ready. Please check your internet connection.");
-      return;
-    }
-
+    setCloudStatus("Connecting…", "busy");
     try {
-      // Ensure persistence is set to LOCAL so login survives browser restarts & reloads
-      await firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL);
-
-      const provider = new firebase.auth.GoogleAuthProvider();
-      provider.addScope("https://www.googleapis.com/auth/drive.file");
-      const lastEmail = localStorage.getItem(AUTH_EMAIL_KEY);
-
-      if (forceAccountPicker) {
-        // User requested to switch accounts: show account chooser
-        provider.setCustomParameters({ prompt: "select_account" });
-      } else if (lastEmail) {
-        // Automatically pre-fill and select saved account without re-prompting
-        provider.setCustomParameters({ login_hint: lastEmail });
-      }
-
-      setCloudStatus("Connecting…", "busy");
-      const cred = await firebase.auth().signInWithPopup(provider);
+      // Nothing may be awaited before this call, or Safari blocks the Google window
+      const cred = await window.googleSignIn({
+        drive: true,
+        email: forceAccountPicker ? "" : localStorage.getItem(AUTH_EMAIL_KEY) || ""
+      });
       if (cred && cred.user) {
-        if (cred.credential && cred.credential.accessToken) {
-          localStorage.setItem("gdrive_access_token", cred.credential.accessToken);
-          localStorage.setItem("gdrive_token_expiry", Date.now() + 3500 * 1000);
-        }
         cloudUser = cred.user;
         saveGoogleUserProfile(cred.user);
         updateAuthUI();
         await cloudLoad();
+        return;
       }
     } catch (e) {
-      console.error("Google sign-in error:", e);
-      if (e && (e.code === "auth/popup-blocked" || e.message?.includes("popup"))) {
-        const openTab = confirm(
-          "Google Sign-In popup was blocked by the browser or preview iframe.\n\nOpen this app in a new browser tab to complete sign in and keep your account saved?"
-        );
-        if (openTab) {
-          window.open(window.location.href, "_blank");
-        }
-      } else if (e && e.code === "auth/popup-closed-by-user") {
-        // User closed popup without completing; restore saved UI if present
-        const saved = getSavedGoogleUser();
-        if (saved && !cloudUser) updateAuthUI(saved, true);
-      } else {
-        alert("Sign-in failed: " + ((e && e.message) || e));
-      }
+      alert(e.message || e);
     }
+    // Cancelled or failed, so show whoever was signed in before
+    setCloudStatus("");
+    const saved = getSavedGoogleUser();
+    if (saved && !cloudUser) updateAuthUI(saved, true);
+    else updateAuthUI();
   }
 
   function initFirebaseAuth() {

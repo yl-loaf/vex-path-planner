@@ -1121,18 +1121,8 @@
       const btnSignOut = document.getElementById("btnSignOut");
       const btnSwitch = document.getElementById("btnSwitchAccount");
 
-      if (btnSignIn) {
-        btnSignIn.onclick = () => {
-          const provider = new firebase.auth.GoogleAuthProvider();
-          provider.addScope("https://www.googleapis.com/auth/drive.file");
-          firebase.auth().signInWithPopup(provider).then((res) => {
-            if (res && res.credential && res.credential.accessToken) {
-              localStorage.setItem("gdrive_access_token", res.credential.accessToken);
-              localStorage.setItem("gdrive_token_expiry", Date.now() + 3500 * 1000);
-            }
-          }).catch(alert);
-        };
-      }
+      const signIn = () => window.googleSignIn({ drive: true }).catch((err) => alert(err.message));
+      if (btnSignIn) btnSignIn.onclick = signIn;
       if (btnSignOut) {
         btnSignOut.onclick = () => {
           localStorage.removeItem("gdrive_access_token");
@@ -1140,19 +1130,7 @@
           firebase.auth().signOut().catch(alert);
         };
       }
-      if (btnSwitch) {
-        btnSwitch.onclick = () => {
-          const provider = new firebase.auth.GoogleAuthProvider();
-          provider.addScope("https://www.googleapis.com/auth/drive.file");
-          provider.setCustomParameters({ prompt: "select_account" });
-          firebase.auth().signInWithPopup(provider).then((res) => {
-            if (res && res.credential && res.credential.accessToken) {
-              localStorage.setItem("gdrive_access_token", res.credential.accessToken);
-              localStorage.setItem("gdrive_token_expiry", Date.now() + 3500 * 1000);
-            }
-          }).catch(alert);
-        };
-      }
+      if (btnSwitch) btnSwitch.onclick = signIn;
 
       // Auto-prompt Google Drive Sign-In when IDE is opened if token is missing
       setTimeout(() => {
@@ -1169,29 +1147,19 @@
 
           if (btnModalConnect) {
             btnModalConnect.onclick = async () => {
+              const label = btnModalConnect.innerHTML;
               btnModalConnect.disabled = true;
-              btnModalConnect.innerHTML = "Connecting Google Drive...";
+              btnModalConnect.textContent = "Connecting…";
               try {
-                if (window.GoogleDriveSync) {
-                  await window.GoogleDriveSync.getAccessToken(true);
-                  gdriveModal.setAttribute("hidden", "true");
-                  showToast("Successfully connected to Google Drive!");
-                } else {
-                  const provider = new firebase.auth.GoogleAuthProvider();
-                  provider.addScope("https://www.googleapis.com/auth/drive.file");
-                  const res = await firebase.auth().signInWithPopup(provider);
-                  if (res && res.credential && res.credential.accessToken) {
-                    localStorage.setItem("gdrive_access_token", res.credential.accessToken);
-                    localStorage.setItem("gdrive_token_expiry", Date.now() + 3500 * 1000);
-                    gdriveModal.setAttribute("hidden", "true");
-                    showToast("Connected to Google Drive!");
-                  }
-                }
+                await window.GoogleDriveSync.getAccessToken(true);
+                gdriveModal.setAttribute("hidden", "true");
+                showToast("Connected to Google Drive.");
               } catch (err) {
                 console.error("Google Drive connection error:", err);
-                showToast("Connection failed: " + err.message);
+                showToast(err.message);
               } finally {
                 btnModalConnect.disabled = false;
+                btnModalConnect.innerHTML = label;
               }
             };
           }
@@ -4338,6 +4306,7 @@
         btnSaveGDrive.innerHTML = "Saving to Drive...";
 
         try {
+          await window.GoogleDriveSync.connect();
           const res = await window.GoogleDriveSync.saveProject(pm.project);
           showToast(`Saved to Google Drive! (/VEX Path Planner/${res.name})`);
         } catch (err) {
@@ -4365,6 +4334,7 @@
         btnLoadGDrive.innerHTML = "Loading Drive Files...";
 
         try {
+          await window.GoogleDriveSync.connect();
           const files = await window.GoogleDriveSync.listProjects();
           btnLoadGDrive.disabled = false;
           btnLoadGDrive.innerHTML = origText;

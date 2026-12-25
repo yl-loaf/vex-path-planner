@@ -3961,20 +3961,10 @@
   }
 
   async function restoreTeamFromGoogleDrive() {
-    if (!window.GoogleDriveSync) return null;
-    try {
-      const files = await window.GoogleDriveSync.listProjects();
-      const teamFile = files.find(f => f.name && f.name.includes("vex_team_"));
-      if (teamFile) {
-        const teamData = await window.GoogleDriveSync.loadProject(teamFile.id);
-        if (teamData && teamData.teamId) {
-          return teamData;
-        }
-      }
-    } catch (e) {
-      console.warn("[TeamCollab] Google Drive restore notice:", e);
-    }
-    return null;
+    const files = await window.GoogleDriveSync.listProjects();
+    const teamFile = files.find(f => f.name && f.name.includes("vex_team_"));
+    const teamData = teamFile && await window.GoogleDriveSync.loadProject(teamFile.id);
+    return teamData && teamData.teamId ? teamData : null;
   }
 
   // Saves routines, code, comments, plans and suggestions
@@ -7705,7 +7695,8 @@
           if (!window.GoogleDriveSync) {
             throw new Error("Google Drive module not loaded.");
           }
-          await syncTeamToGoogleDrive(currentTeam);
+          await window.GoogleDriveSync.connect();
+          await window.GoogleDriveSync.saveProject(currentTeam, `vex_team_${currentTeam.teamId || 'active'}.json`);
           showToast("Successfully synced active team to your Google Drive!");
         } catch (err) {
           showToast("Google Drive Sync: " + (err.message || err), "warning");

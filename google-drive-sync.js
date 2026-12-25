@@ -3,68 +3,46 @@
 // Works 100% client-side from GitHub Pages, Cloud Run, localhost, or any web host.
 
 (function() {
-  let driveAccessToken = localStorage.getItem("gdrive_access_token") || null;
-  let driveTokenExpiry = Number(localStorage.getItem("gdrive_token_expiry")) || 0;
+  // Signing in anywhere on the site can save a new token, so read it fresh each time
+  function savedToken() {
+    const expiry = Number(localStorage.getItem("gdrive_token_expiry")) || 0;
+    return expiry > Date.now() + 60000 ? localStorage.getItem("gdrive_access_token") : null;
+  }
 
+  // With forcePrompt, opens Google's window. Call that straight from a click, before any await.
   async function getDriveAccessToken(forcePrompt = false) {
-    const now = Date.now();
-    if (!forcePrompt && driveAccessToken && driveTokenExpiry > now + 60000) {
-      return driveAccessToken;
-    }
-
     if (!forcePrompt) {
-      // Avoid triggering automatic popups on page load (prevents browser popup blockers)
-      throw new Error("No cached Google Drive token available. Please authenticate via the Drive Sync/Restore button.");
+      const token = savedToken();
+      if (token) return token;
+      throw new Error("Google Drive isn't connected. Sign in with Google to connect it.");
     }
 
-    if (typeof firebase === "undefined" || !firebase.auth) {
-      throw new Error("Firebase Auth SDK not loaded.");
-    }
+    localStorage.removeItem("gdrive_access_token");
+    localStorage.removeItem("gdrive_token_expiry");
+    const result = await window.googleSignIn({ drive: true });
+    const token = savedToken();
+    if (!token) throw new Error(result ? "Google didn't give access to Drive. Try again and allow it." : "Google Drive wasn't connected.");
+    return token;
+  }
 
-    const provider = new firebase.auth.GoogleAuthProvider();
-    provider.addScope("https://www.googleapis.com/auth/drive.file");
-
-    // Only prompt account picker if explicitly requested on token error
-    if (forcePrompt) {
-      provider.setCustomParameters({ prompt: "select_account" });
-    }
-
-    try {
-      const result = await firebase.auth().signInWithPopup(provider);
-      if (!result.credential || !result.credential.accessToken) {
-        throw new Error("Failed to obtain Google Drive access token.");
-      }
-
-      driveAccessToken = result.credential.accessToken;
-      driveTokenExpiry = Date.now() + 3500 * 1000;
-      localStorage.setItem("gdrive_access_token", driveAccessToken);
-      localStorage.setItem("gdrive_token_expiry", driveTokenExpiry);
-
-      return driveAccessToken;
-    } catch (err) {
-      if (forcePrompt) {
-        localStorage.removeItem("gdrive_access_token");
-        localStorage.removeItem("gdrive_token_expiry");
-        driveAccessToken = null;
-        driveTokenExpiry = 0;
-      }
-      throw new Error("Google Drive Authorization: " + (err.message || err));
-    }
+  // For Drive buttons: asks the person to sign in only when there's no working token
+  async function connect() {
+    return savedToken() || getDriveAccessToken(true);
   }
 
   async function fetchWithAuth(url, options = {}) {
-    let token = await getDriveAccessToken();
+    const token = await getDriveAccessToken();
     options.headers = options.headers || {};
     options.headers.Authorization = `Bearer ${token}`;
 
-    let res = await fetch(url, options);
+    const res = await fetch(url, options);
 
-    // If 401 Unauthorized, token is stale or revoked — force account selection & retry
+    // The token expired or access was removed. This may be a background save, so don't open a
+    // window here. The next press of a Drive button asks the person to sign in.
     if (res.status === 401) {
-      console.warn("[GoogleDriveSync] Token 401 expired, requesting fresh OAuth token...");
-      token = await getDriveAccessToken(true);
-      options.headers.Authorization = `Bearer ${token}`;
-      res = await fetch(url, options);
+      localStorage.removeItem("gdrive_access_token");
+      localStorage.removeItem("gdrive_token_expiry");
+      throw new Error("Google Drive access has expired. Press the button again to reconnect.");
     }
 
     if (!res.ok) {
@@ -107,6 +85,7 @@
       const createData = await createRes.json();
       return createData.id;
     } catch (err) {
+      if (!savedToken()) throw err; // access expired, so saving outside the folder would fail too
       console.warn("[GoogleDriveSync] Folder creation fallback to root:", err.message);
       return null; // Fall back to root folder if folder creation is restricted
     }
@@ -127,7 +106,9 @@
         if (checkData.files && checkData.files.length > 0) {
           fileId = checkData.files[0].id;
         }
-      } catch (e) {}
+      } catch (e) {
+        if (!savedToken()) throw e;
+      }
     }
 
     if (fileId && !forceNew) {
@@ -200,6 +181,7 @@
 
   window.GoogleDriveSync = {
     getAccessToken: getDriveAccessToken,
+    connect,
     saveProject: saveProjectToDrive,
     listProjects: listDriveProjects,
     loadProject: loadProjectFromDrive

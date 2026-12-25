@@ -513,19 +513,7 @@
     return Boolean(m && isAdminEntry(team, m));
   }
 
-  function signIn() {
-    if (typeof firebase === "undefined" || !firebase.auth) {
-      return Promise.reject(new Error("Google sign-in didn't load. Check your connection and reload the page."));
-    }
-    const provider = new firebase.auth.GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: "select_account" });
-    return firebase.auth().signInWithPopup(provider).catch(err => {
-      if (/popup-closed|cancelled-popup/.test(err.code)) return null;
-      throw new Error(err.code === "auth/popup-blocked"
-        ? "Your browser blocked the sign-in window. Allow pop-ups for this site and try again."
-        : "Google sign-in failed. " + (err.message || ""));
-    });
-  }
+  const signIn = () => global.googleSignIn();
 
   global.TeamStore = {
     ...either,
