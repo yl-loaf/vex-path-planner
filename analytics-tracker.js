@@ -12,7 +12,7 @@
   else if (path.includes('stats.html') || path.endsWith('/stats')) pageKey = 'stats';
   else if (path === '/' || path.endsWith('/vex-path-planner/') || path.endsWith('/vex-path-planner/index.html') || path.endsWith('/index.html')) pageKey = 'home';
 
-  window.addEventListener('DOMContentLoaded', async () => {
+  async function countVisit() {
     try {
       if (typeof firebase !== 'undefined' && firebase.firestore) {
         const db = firebase.firestore();
@@ -51,5 +51,20 @@
     } catch (e) {
       console.warn("Analytics tracker warning:", e);
     }
-  });
+  }
+
+  // A page built ahead of a click (see link-preload.js) only counts once someone actually opens it.
+  function countWhenOpened() {
+    if (document.prerendering) {
+      document.addEventListener('prerenderingchange', countVisit, { once: true });
+    } else {
+      countVisit();
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    window.addEventListener('DOMContentLoaded', countWhenOpened);
+  } else {
+    countWhenOpened();
+  }
 })();
