@@ -1,0 +1,19 @@
+name: Tests
+
+# Runs the syntax check and the tests on every push and pull request, so a change that breaks
+# the planner shows up before it reaches the live site.
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # The tests use only Node's built-in modules, so there is nothing to install
+      - run: npm run lint
+      - run: npm test
