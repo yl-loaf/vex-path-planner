@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+  <link rel="shortcut icon" href="favicon.ico" />
+  <link rel="canonical" href="https://yl-loaf.github.io/vex-path-planner/about.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>About · VEX LemLib</title>
+  <meta name="description" content="Who builds the VEX LemLib path planner and suite, and how to get in touch." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=20261225.k9" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('vex_theme') || (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
+  <script src="link-preload.js?v=20261225.k9" defer></script>
+  <script src="offline.js?v=20261225.k9" defer></script>
+</head>
+<body>
+  <header class="suite-header">
+    <a href="index.html#home" class="suite-brand" title="Home">VEX LemLib</a>
+    <nav class="suite-nav" aria-label="Main">
+      <a href="index.html" class="suite-nav-link">Planner</a>
+      <a href="ide.html" class="suite-nav-link">IDE</a>
+      <a href="translator.html" class="suite-nav-link">Translator</a>
+      <a href="tools.html" class="suite-nav-link">Tools</a>
+      <a href="tm.html" class="suite-nav-link">Competition</a>
+      <a href="team.html" class="suite-nav-link">Team</a>
+      <a href="documentation.html" class="suite-nav-link">Docs</a>
+      <a href="feedback.html" class="suite-nav-link">Feedback</a>
+    </nav>
+    <div class="suite-header-right">
+      <button type="button" class="btn-theme-toggle" aria-label="Toggle theme">
+        <span class="theme-toggle-icon"></span>
+        <span class="theme-toggle-text">Theme</span>
+      </button>
+    </div>
+  </header>
+  <div class="page-toolbar">
+    <div class="page-toolbar-left">
+      <h1 class="page-title">About</h1>
+    </div>
+  </div>
+
+  <main class="feedback-page info-page">
+    <section class="feedback-panel">
+      <h2>Who we are</h2>
+      <p>We are VEX Robotics Competition (VRC) programmers who spent too many late nights debugging autonomous drift on foam tiles. Across seasons from Over Under and High Stakes to Override (2026–27), we built this workbench to solve the problems our own drive and programming teams hit at tournaments.</p>
+    </section>
+
+    <section class="feedback-panel">
+      <h2>Why this exists</h2>
+      <p>Writing autonomous routines by guessing coordinates, compiling, walking to the field and watching the robot miss a goal wastes hours of practice time. The planner lets you lay out a routine on the field, test it with your own LemLib PID and drivetrain settings in a simulation, and move between visual blocks and C++ without losing your hand-written code.</p>
+    </section>
+
+    <section class="feedback-panel">
+      <h2>Free for teams</h2>
+      <p>Every tool in the suite is free for student teams, coaches and mentors. The code is open source under the MIT license on <a href="https://github.com/yl-loaf/vex-path-planner" target="_blank" rel="noopener">GitHub</a>.</p>
+    </section>
+
+    <section class="feedback-panel" id="contact">
+      <h2>Contact</h2>
+      <p>For bugs, ideas and questions, <a href="feedback.html">send feedback</a> here on the site, no account needed. You can also email <a href="mailto:smashyblocks7@gmail.com">smashyblocks7@gmail.com</a>.</p>
+      <p>How the site handles your data is on the <a href="privacy.html">Privacy page</a>.</p>
+    </section>
+  </main>
+  <script src="version.js?v=20261225.k9"></script>
+  <script src="theme.js?v=20261225.k9"></script>
+</body>
+</html>

@@ -9876,12 +9876,7 @@
     if (btnMenuPrivacy) btnMenuPrivacy.onclick = () => openHelp("privacy");
     if (btnMenuContact) btnMenuContact.onclick = () => openHelp("contact");
 
-    const linkFootAbout = document.getElementById("linkFootAbout");
-    const linkFootPrivacy = document.getElementById("linkFootPrivacy");
-    const linkFootContact = document.getElementById("linkFootContact");
-    if (linkFootAbout) linkFootAbout.onclick = (e) => { e.preventDefault(); openHelp("about"); };
-    if (linkFootPrivacy) linkFootPrivacy.onclick = (e) => { e.preventDefault(); openHelp("privacy"); };
-    if (linkFootContact) linkFootContact.onclick = (e) => { e.preventDefault(); openHelp("contact"); };
+    // The footer links open the About and Privacy pages
 
     tabs.forEach((t) => {
       t.onclick = () => selectTab(t.dataset.tab);

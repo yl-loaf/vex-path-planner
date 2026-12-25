@@ -13959,3 +13959,8 @@ input[type="range"] { min-width: 0; max-width: 100%; }
   .tm-page-body .feedback-notice { bottom: 76px; }
   .tm-form-row-3 { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* About and Privacy pages */
+.info-page p { margin: 10px 0 0; font-size: 0.9rem; line-height: 1.6; color: var(--text); }
+.info-page p.feedback-hint { margin: 0 0 14px; font-size: 0.82rem; color: var(--muted); }
+.info-page a { color: var(--accent-text); }

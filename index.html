@@ -154,7 +154,7 @@
         </div>
       </section>
 
-      <!-- Explicit Privacy Policy & Ad Tracking Disclosures -->
+      <!-- Privacy summary (full page: privacy.html) -->
       <section class="home-section" id="homePrivacy">
         <div class="section-editorial-header">
           <h2 class="editorial-section-title">Privacy &amp; Data Handling</h2>
@@ -165,7 +165,7 @@
           <div class="editorial-ledger-item">
             <div class="ledger-item-label">Local Browser Storage</div>
             <div class="ledger-item-body">
-              Your autonomous paths, waypoint coordinates, PID constants, and C++ files are saved directly in your browser (LocalStorage and IndexedDB). We never read, sell, or share your team's autonomous code.
+              Your autonomous paths, waypoint coordinates, PID constants, and C++ files are saved in your browser on this device. If you sign in, your current project is also saved to your account so it opens on your other devices. Your code is never sold or shared.
             </div>
           </div>
           <div class="editorial-ledger-item">
@@ -187,9 +187,9 @@
             </div>
           </div>
           <div class="editorial-ledger-item">
-            <div class="ledger-item-label">Advertising &amp; Cookies</div>
+            <div class="ledger-item-label">No Ads</div>
             <div class="ledger-item-body">
-              Third-party ad partners (such as Google AdSense) may use cookies to display ads based on prior visits. You can opt out of personalized advertising at any time through <a href="https://adssettings.google.com/" target="_blank" rel="noopener" style="color:var(--accent-text);">Google Ads Settings</a> or the <a href="https://optout.networkadvertising.org/" target="_blank" rel="noopener" style="color:var(--accent-text);">Network Advertising Initiative</a>.
+              The site shows no ads and uses no advertising cookies. The full details are on the <a href="privacy.html" style="color:var(--accent-text);">Privacy page</a>.
             </div>
           </div>
         </div>
@@ -2023,11 +2023,11 @@ void autonomous() {
     <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
       <span><strong>VEX V5 LemLib Suite</strong> (Override 2026-27)</span>
       <span>·</span>
-      <a href="#" id="linkFootAbout" style="color: var(--text-muted); text-decoration: none;">About Us</a>
+      <a href="about.html" id="linkFootAbout" style="color: var(--text-muted); text-decoration: none;">About</a>
       <span>·</span>
-      <a href="#" id="linkFootPrivacy" style="color: var(--text-muted); text-decoration: none;">Privacy Policy &amp; Ad Tracking</a>
+      <a href="privacy.html" id="linkFootPrivacy" style="color: var(--text-muted); text-decoration: none;">Privacy</a>
       <span>·</span>
-      <a href="#" id="linkFootContact" style="color: var(--text-muted); text-decoration: none;">Contact Us</a>
+      <a href="about.html#contact" id="linkFootContact" style="color: var(--text-muted); text-decoration: none;">Contact</a>
       <span>·</span>
       <a href="documentation.html" style="color: var(--text-muted); text-decoration: none;">Docs</a>
       <span>·</span>
@@ -2375,27 +2375,25 @@ void autonomous() {
           </div>
         </div>
 
-        <!-- Privacy & Ad Tracking Pane -->
+        <!-- Privacy Pane -->
         <div class="help-pane" data-pane="privacy">
-          <h3>Privacy Policy &amp; Data Tracking Disclosures</h3>
+          <h3>Privacy</h3>
           <p>
-            This disclosure details how user data, browser storage, and advertising networks are handled across the VEX V5 LemLib Suite:
+            A summary of how the suite handles your data. The full details are on the <a href="privacy.html" style="color:var(--accent-text);">Privacy page</a>.
           </p>
 
           <div class="help-grid-2">
             <div class="help-card">
-              <h4>Advertising Networks &amp; Cookies</h4>
+              <h4>No Ads</h4>
               <p style="font-size:0.82rem; line-height:1.5; color:var(--text-secondary);">
-                Third-party ad networks, including <strong>Google AdSense</strong>, use cookies (such as DoubleClick DART cookies) to serve personalized and non-personalized advertisements based on user browsing history.
-                <br/><br/>
-                Opt out of personalized ads at <a href="https://adssettings.google.com/" target="_blank" rel="noopener" style="color:var(--accent-text);">Google Ads Settings</a> or <a href="https://optout.networkadvertising.org/" target="_blank" rel="noopener" style="color:var(--accent-text);">Network Advertising Initiative</a>.
+                The site shows no ads and uses no advertising cookies. Everything it stores is listed on the <a href="privacy.html" style="color:var(--accent-text);">Privacy page</a>.
               </p>
             </div>
 
             <div class="help-card">
               <h4>Local Offline Browser Storage</h4>
               <p style="font-size:0.82rem; line-height:1.5; color:var(--text-secondary);">
-                Your waypoint coordinate sequences, autonomous paths, chassis kinematic parameters, and C++ source code are stored <strong>strictly locally in your browser</strong> (LocalStorage and IndexedDB). Your strategic match routines are never transmitted to third parties or data brokers.
+                Your waypoint coordinate sequences, autonomous paths, chassis kinematic parameters, and C++ source code are stored <strong>in your browser on this device</strong>. If you sign in, your current project is also saved to your account in Google Firebase so it opens on your other devices. Your routines are never sold or shared with data brokers.
               </p>
             </div>
 
