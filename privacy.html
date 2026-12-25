@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+  <link rel="shortcut icon" href="favicon.ico" />
+  <link rel="canonical" href="https://yl-loaf.github.io/vex-path-planner/privacy.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy · VEX LemLib</title>
+  <meta name="description" content="What the VEX LemLib suite stores on your device and in the cloud, and what it does not." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=20261225.k10" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('vex_theme') || (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
+  <script src="link-preload.js?v=20261225.k10" defer></script>
+  <script src="offline.js?v=20261225.k10" defer></script>
+</head>
+<body>
+  <header class="suite-header">
+    <a href="index.html#home" class="suite-brand" title="Home">VEX LemLib</a>
+    <nav class="suite-nav" aria-label="Main">
+      <a href="index.html" class="suite-nav-link">Planner</a>
+      <a href="ide.html" class="suite-nav-link">IDE</a>
+      <a href="translator.html" class="suite-nav-link">Translator</a>
+      <a href="tools.html" class="suite-nav-link">Tools</a>
+      <a href="tm.html" class="suite-nav-link">Competition</a>
+      <a href="team.html" class="suite-nav-link">Team</a>
+      <a href="documentation.html" class="suite-nav-link">Docs</a>
+      <a href="feedback.html" class="suite-nav-link">Feedback</a>
+    </nav>
+    <div class="suite-header-right">
+      <button type="button" class="btn-theme-toggle" aria-label="Toggle theme">
+        <span class="theme-toggle-icon"></span>
+        <span class="theme-toggle-text">Theme</span>
+      </button>
+    </div>
+  </header>
+  <div class="page-toolbar">
+    <div class="page-toolbar-left">
+      <h1 class="page-title">Privacy</h1>
+    </div>
+  </div>
+
+  <main class="feedback-page info-page">
+    <section class="feedback-panel">
+      <p class="feedback-hint">Last updated 25 December 2026. This page describes what the VEX LemLib suite stores and where.</p>
+      <h2>On your device</h2>
+      <p>Your routines, robot settings, IDE files and preferences are saved in your browser on this device. You can use every tool without an account.</p>
+      <p>The site also keeps a copy of its own pages and code on your device so it opens without internet. That copy holds the site's files, not your data.</p>
+      <p>Connecting a V5 Brain or controller over USB uses your browser's Web Serial support. Ports, battery levels and the programs you upload go between your browser and your robot and aren't sent anywhere else.</p>
+    </section>
+
+    <section class="feedback-panel">
+      <h2>If you sign in with Google</h2>
+      <p>Sign-in goes through Google Firebase Authentication. The site receives your Google account ID, email address, name and profile picture.</p>
+      <p>While you're signed in, your current project and routines are saved to your account in Google Firebase (Cloud Firestore) so they open on your other devices. Your tutorial progress is saved there too, along with a note of which browser tab is active, so two tabs don't overwrite each other's work.</p>
+      <p>Google Drive is used only if you connect it. The site asks for access to just the files it creates in your Drive, and the access Google gives it is kept in this browser until it expires.</p>
+    </section>
+
+    <section class="feedback-panel">
+      <h2>Teams</h2>
+      <p>When you create or join a team, the team's name and VEX team number are stored, along with each member's email address, name, profile picture and role. Everyone on the team can see these. While you have the Team page open, your teammates can see that you're online.</p>
+    </section>
+
+    <section class="feedback-panel">
+      <h2>Feedback</h2>
+      <p>If you send feedback, the site stores your message, the page it's about, the app version, your browser type and your email address if you leave one. It's kept in Firebase and only the site's developer can read it. So that you can see replies, your browser remembers which messages you sent, or your account does if you're signed in.</p>
+    </section>
+
+    <section class="feedback-panel">
+      <h2>Visit counts</h2>
+      <p>Each time a page opens, a counter for that page goes up, and the time and page name of the latest 50 visits are kept. These numbers are public on the <a href="stats.html">Stats page</a>. They don't include your name, account or address.</p>
+    </section>
+
+    <section class="feedback-panel">
+      <h2>Other services the pages load</h2>
+      <p>Pages load fonts from Google Fonts, code libraries from cdnjs (Cloudflare) and Firebase's code from Google. Like any website, those services receive the usual details of each request, such as your IP address and browser. The site is hosted on GitHub Pages.</p>
+      <p>The site shows no ads and uses no advertising cookies. Your data isn't sold.</p>
+    </section>
+
+    <section class="feedback-panel">
+      <h2>Your choices</h2>
+      <p>You can use the suite without signing in, and sign out at any time. Clearing this site's data in your browser removes everything saved on this device. For questions about the data stored with your account or team, email <a href="mailto:smashyblocks7@gmail.com">smashyblocks7@gmail.com</a>.</p>
+    </section>
+  </main>
+  <script src="version.js?v=20261225.k10"></script>
+  <script src="theme.js?v=20261225.k10"></script>
+</body>
+</html>
