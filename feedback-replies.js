@@ -1,11 +1,13 @@
-// Shows people the developer's replies to feedback they sent from this browser.
+// Shows people the developer's replies to feedback they sent.
 //
-// Sending feedback needs no account, so the browser keeps the random id of each message it sent.
-// Only that browser and the site owner know the id, and firestore.rules needs it to open a message.
+// Opening a message takes its random id, which only its sender and the site owner have.
+//   Sent while signed out: this browser keeps the id.
+//   Sent while signed in:  the account keeps it, in users/{uid}/feedback/{message id}, so replies show up
+//                          wherever that person signs in. The browser holds a copy until they sign out.
 (function () {
   "use strict";
 
-  const KEY = "lemlib_feedback_sent"; // newest first: { id, sentAt, repliedAt, seenAt, hidNoticeAt }
+  const KEY = "lemlib_feedback_sent"; // newest first: { id, sentAt, repliedAt, seenAt, hidNoticeAt, uid if an account's }
   const MAX_KEPT = 20;
   const CHECK_FOR_MS = 90 * 24 * 60 * 60 * 1000; // stop looking for a reply after this
   const RECHECK_MS = 60 * 1000;
@@ -21,31 +23,67 @@
   }
 
   function write(list) {
-    try { localStorage.setItem(KEY, JSON.stringify(list.slice(0, MAX_KEPT))); } catch (_) {}
+    const newest = list.slice().sort((a, b) => (b.sentAt || 0) - (a.sentAt || 0));
+    // Limited separately, so a long account list never pushes out what only this browser knows
+    const kept = [true, false].flatMap((isAccount) => newest.filter((entry) => Boolean(entry.uid) === isAccount).slice(0, MAX_KEPT));
+    try { localStorage.setItem(KEY, JSON.stringify(newest.filter((entry) => kept.includes(entry)))); } catch (_) {}
   }
+
+  const accountList = (uid) => firebase.firestore().collection("users").doc(uid).collection("feedback");
+  const accountUid = () => window.currentGoogleUser?.()?.uid || "";
 
   const change = (id, values) => write(read().map((entry) => entry.id === id ? { ...entry, ...values } : entry));
   const isUnread = (entry) => (entry.repliedAt || 0) > (entry.seenAt || 0);
 
-  function remember(id) {
-    write([{ id, sentAt: Date.now() }, ...read()]);
+  // Keeps the id of a message being sent in the transaction tx. Call the result once it has been sent.
+  function remember(tx, user, id) {
+    if (!window.googleUser(user)) return () => write([{ id, sentAt: Date.now() }, ...read()]);
+    tx.set(accountList(user.uid).doc(id), { sentAt: firebase.firestore.FieldValue.serverTimestamp() });
+    return () => {};
   }
 
   function forget(id) {
-    write(read().filter((entry) => entry.id !== id));
+    const entry = read().find((other) => other.id === id);
+    write(read().filter((other) => other.id !== id));
     showNotice();
+    if (entry?.uid) accountList(entry.uid).doc(id).delete().catch((err) => console.warn("Couldn't update your account:", err));
   }
 
   function markSeen(id) {
     const entry = read().find((other) => other.id === id);
-    if (entry && isUnread(entry)) change(id, { seenAt: entry.repliedAt });
+    if (entry && isUnread(entry)) {
+      change(id, { seenAt: entry.repliedAt });
+      if (entry.uid) accountList(entry.uid).doc(id).update({ seenAt: entry.repliedAt }).catch((err) => console.warn("Couldn't update your account:", err));
+    }
     showNotice();
   }
 
+  // Brings this browser's copy of the account's list up to date, and drops any other account's
+  async function syncAccount() {
+    const uid = accountUid();
+    if (read().some((entry) => entry.uid && entry.uid !== uid)) write(read().filter((entry) => !entry.uid || entry.uid === uid));
+    if (!uid) return;
+    try {
+      const snap = await accountList(uid).orderBy("sentAt", "desc").limit(MAX_KEPT).get({ source: "server" });
+      if (accountUid() !== uid) return;
+      const before = new Map(read().map((entry) => [entry.id, entry]));
+      const mine = snap.docs.map((doc) => {
+        const old = before.get(doc.id);
+        const data = doc.data();
+        return { ...old, id: doc.id, uid, sentAt: data.sentAt.toMillis(), seenAt: Math.max(data.seenAt || 0, old?.seenAt || 0) };
+      });
+      write([...mine, ...read().filter((entry) => !entry.uid)]);
+    } catch (err) {
+      console.warn("Couldn't load the feedback sent from your account:", err);
+    }
+  }
+
   // Gets the messages from Firebase. Ones that can't be loaded right now are left out.
-  async function load(entries = read()) {
-    if (!entries.length || typeof firebase === "undefined" || !firebase.firestore) return [];
+  async function load(wanted = () => true) {
+    if (typeof firebase === "undefined" || !firebase.firestore) return [];
     await window.getIdToken(); // waits until Firebase knows this visitor
+    await syncAccount();
+    const entries = read().filter(wanted);
     const found = await Promise.all(entries.map(async ({ id }) => {
       try {
         const doc = await firebase.firestore().collection("feedback").doc(id).get({ source: "server" });
@@ -108,17 +146,24 @@
   function check() {
     if (Date.now() - lastCheck < RECHECK_MS) return;
     lastCheck = Date.now();
-    load(read().filter((entry) => !isUnread(entry) && Date.now() - entry.sentAt < CHECK_FOR_MS));
+    load((entry) => !isUnread(entry) && Date.now() - entry.sentAt < CHECK_FOR_MS);
   }
 
-  window.FeedbackReplies = { remember, forget, markSeen, load, any: () => read().length > 0 };
+  window.FeedbackReplies = { remember, forget, markSeen, load };
 
   function start() {
     showNotice();
     window.addEventListener("storage", (event) => { if (event.key === KEY) showNotice(); });
     if (onFeedbackPage) return; // feedback.js loads them there
-    check();
     document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
+    if (typeof firebase === "undefined" || !firebase.auth) return;
+    let account = null;
+    firebase.auth().onAuthStateChanged(() => {
+      if (accountUid() === account) return;
+      account = accountUid();
+      lastCheck = 0;
+      check();
+    });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();

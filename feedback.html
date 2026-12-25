@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261225.k6" />
+  <link rel="stylesheet" href="style.css?v=20261225.k7" />
   <script>
     (function () {
       try {
@@ -42,6 +42,11 @@
         <span class="theme-toggle-icon"></span>
         <span class="theme-toggle-text">Theme</span>
       </button>
+      <div id="authArea" class="auth-area">
+        <span id="authUser" class="auth-user" hidden></span>
+        <button id="btnGoogleSignIn" type="button" title="Sign in with Google">Sign in</button>
+        <button id="btnSignOut" type="button" hidden title="Sign out of Google account">Sign out</button>
+      </div>
     </div>
   </header>
   <div class="page-toolbar">
@@ -55,7 +60,6 @@
       <div class="feedback-inbox-head">
         <h2 id="inboxTitle">Inbox</h2>
         <button type="button" class="toolbar-btn" id="btnInboxRefresh">Refresh</button>
-        <button type="button" class="toolbar-btn" id="btnInboxSignOut">Sign out</button>
       </div>
       <div class="feedback-filters" role="group" aria-label="Show">
         <button type="button" class="planner-tab-btn active" data-inbox-filter="new" aria-pressed="true">New</button>
@@ -97,7 +101,7 @@
         <label for="txtFeedbackEmail">Email (optional)</label>
         <input type="email" id="txtFeedbackEmail" class="form-input" maxlength="200" autocomplete="email" aria-describedby="lblEmailHelp" />
         <div class="feedback-under">
-          <span id="lblEmailHelp">Replies show up on this site, in this browser. Leave your email in case you don't come back.</span>
+          <span id="lblEmailHelp">Replies show up on this site, in this browser. Sign in first to see them on your other devices too.</span>
         </div>
       </div>
 
@@ -108,25 +112,20 @@
 
     <section id="sentFeedback" class="feedback-panel" aria-labelledby="sentTitle" hidden>
       <h2 id="sentTitle">Your messages</h2>
-      <p class="feedback-hint">Sent from this browser. Replies show up here.</p>
+      <p id="lblSentHelp" class="feedback-hint">Sent from this browser. Replies show up here.</p>
       <div id="sentList"></div>
     </section>
-
-    <p id="ownerSignIn" class="feedback-owner">
-      <span id="lblOwnerNote"></span>
-      <button type="button" id="btnOwnerSignIn" class="linkish">Site owner? Sign in to read feedback</button>
-    </p>
   </main>
 
-  <script src="version.js?v=20261225.k6"></script>
+  <script src="version.js?v=20261225.k7"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script src="firebase-config.js?v=20261225.k6"></script>
-  <script src="analytics-tracker.js?v=20261225.k6"></script>
-  <script src="team-store.js?v=20261225.k6"></script>
-  <script src="feedback-replies.js?v=20261225.k6"></script>
-  <script src="feedback.js?v=20261225.k6"></script>
-  <script src="theme.js?v=20261225.k6"></script>
+  <script src="firebase-config.js?v=20261225.k7"></script>
+  <script src="analytics-tracker.js?v=20261225.k7"></script>
+  <script src="team-store.js?v=20261225.k7"></script>
+  <script src="feedback-replies.js?v=20261225.k7"></script>
+  <script src="feedback.js?v=20261225.k7"></script>
+  <script src="theme.js?v=20261225.k7"></script>
 </body>
 </html>

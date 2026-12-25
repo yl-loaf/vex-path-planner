@@ -81,11 +81,13 @@
     const now = firebase.firestore.FieldValue.serverTimestamp();
     const ref = db().collection("feedback").doc();
     // A transaction fails when there's no connection. A plain write would wait and send itself later.
+    let sent;
     await db().runTransaction(async (tx) => {
+      sent = window.FeedbackReplies.remember(tx, user, ref.id);
       tx.set(ref, { ...item, status: "new", createdAt: now });
       tx.set(db().collection("feedback_limits").doc(user.uid), { feedbackId: ref.id, lastAt: now });
     });
-    window.FeedbackReplies.remember(ref.id);
+    sent();
   }
 
   async function send(event) {
@@ -118,7 +120,8 @@
       try { localStorage.setItem(LAST_SENT, String(Date.now())); } catch (_) {}
       $("txtFeedbackMessage").value = "";
       updateCount();
-      showStatus("ok", "Sent. Thanks! If you get a reply, a notice will show when you use this site in this browser.");
+      showStatus("ok", "Sent. Thanks! If you get a reply, a notice will show when you use this site " +
+        (window.currentGoogleUser() ? "signed in to this account." : "in this browser."));
       loadSent();
       if (isOwner) loadInbox();
     } catch (err) {
@@ -138,10 +141,13 @@
   }
 
   // --------------------------------------------------------------------------
-  // Messages sent from this browser
+  // Messages this person sent
   // --------------------------------------------------------------------------
+  let sentLoads = 0;
   async function loadSent() {
+    const load = ++sentLoads;
     const mine = await window.FeedbackReplies.load();
+    if (load !== sentLoads) return;
     const section = $("sentFeedback");
     $("sentList").replaceChildren(...mine.map(sentCard));
     section.hidden = !mine.length;
@@ -312,7 +318,7 @@
     };
     const actions = el("div", "feedback-item-actions");
     actions.append(send, cancel);
-    box.append(label, text, el("div", "feedback-under", "They'll see it the next time they use the site in the same browser."), actions);
+    box.append(label, text, el("div", "feedback-under", "They'll see it the next time they use the site, in the same browser or signed in to the same account."), actions);
     return box;
   }
 
@@ -344,11 +350,23 @@
     drafts.clear();
     $("inboxList").replaceChildren();
     $("feedbackInbox").hidden = !isOwner;
-    $("ownerSignIn").hidden = isOwner;
-    $("lblOwnerNote").textContent = account && !isOwner
-      ? `You're signed in as ${account.email}. Only the site owner can read feedback.`
-      : "";
-    $("btnOwnerSignIn").textContent = account ? "Switch account" : "Site owner? Sign in to read feedback";
+    $("authUser").textContent = account ? account.displayName : "";
+    $("authUser").title = account ? account.email : "";
+    $("authUser").hidden = !account;
+    $("btnGoogleSignIn").hidden = Boolean(account);
+    $("btnSignOut").hidden = !account;
+    $("lblSentHelp").textContent = account
+      ? "Sent from your account, or from this browser while signed out. Replies show up here."
+      : "Sent from this browser. Replies show up here.";
+    $("lblEmailHelp").textContent = account
+      ? "Replies show up on this site wherever you're signed in. Leave your email in case you don't come back."
+      : "Replies show up on this site, in this browser. Sign in first to see them on your other devices too.";
+    if (user) loadSent(); // without a user, an anonymous one is on its way
+    else {
+      sentLoads++;
+      $("sentFeedback").hidden = true;
+      $("sentList").replaceChildren();
+    }
     if (isOwner) loadInbox();
   }
 
@@ -359,8 +377,8 @@
 
     $("feedbackForm").addEventListener("submit", send);
     $("txtFeedbackMessage").addEventListener("input", updateCount);
-    $("btnOwnerSignIn").addEventListener("click", () => window.TeamStore.signIn().catch((err) => alert(err.message)));
-    $("btnInboxSignOut").addEventListener("click", () => firebase.auth().signOut());
+    $("btnGoogleSignIn").addEventListener("click", () => window.googleSignIn().catch((err) => alert(err.message)));
+    $("btnSignOut").addEventListener("click", () => firebase.auth().signOut().catch((err) => alert(err.message)));
     $("btnInboxRefresh").addEventListener("click", () => loadInbox());
     $("btnInboxMore").addEventListener("click", () => loadInbox(true));
     document.querySelectorAll("[data-inbox-filter]").forEach((btn) => btn.addEventListener("click", () => {
@@ -368,7 +386,6 @@
       renderInbox();
     }));
     updateCount();
-    loadSent();
     if (typeof firebase !== "undefined" && firebase.auth) firebase.auth().onAuthStateChanged(showAccount);
   });
 })();
