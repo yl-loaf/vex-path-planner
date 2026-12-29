@@ -2,21 +2,51 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VEX V5 Match Timer with Field Control · VEX LemLib</title>
+  <meta name="description" content="Run practice matches with a V5RC timer, sounds and an audience display, and switch up to four V5 controllers between autonomous, driver and disabled over USB." />
+  <link rel="canonical" href="https://yl-loaf.github.io/vex-path-planner/tm.html" />
+  <meta name="robots" content="max-image-preview:large" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="VEX LemLib" />
+  <meta property="og:title" content="VEX V5 Match Timer with Field Control" />
+  <meta property="og:description" content="Run practice matches with a V5RC timer, sounds and an audience display, and switch up to four V5 controllers between autonomous, driver and disabled over USB." />
+  <meta property="og:url" content="https://yl-loaf.github.io/vex-path-planner/tm.html" />
+  <meta property="og:image" content="https://yl-loaf.github.io/vex-path-planner/share.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="An autonomous routine drawn on the VEX Override field in the path planner" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "VEX path planner",
+        "item": "https://yl-loaf.github.io/vex-path-planner/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "Competition",
+        "item": "https://yl-loaf.github.io/vex-path-planner/tm.html"
+      }
+    ]
+  }
+  </script>
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png" />
   <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
   <link rel="shortcut icon" href="favicon.ico" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>Competition Manager · VEX V5 LemLib Suite</title>
-  <meta name="description" content="VEX Robotics Competition Tournament Manager inspired by DWAB Tech VEX TM: match queue, field control timer that enables and disables V5 robots, hardware inspection, scorekeeper, rankings, elimination brackets, and audience/pit displays." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261225.k11" />
+  <link rel="preload" href="fonts/ibm-plex-sans-latin.woff2?v=1" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="style.css?v=20261229.k1" />
   <script>
     (function () {
       try {
@@ -25,16 +55,16 @@
       } catch (e) {}
     })();
   </script>
-  <script src="link-preload.js?v=20261225.k11" defer></script>
-  <script src="offline.js?v=20261225.k11" defer></script>
+  <script src="link-preload.js?v=20261229.k1" defer></script>
+  <script src="offline.js?v=20261229.k1" defer></script>
 </head>
 <body class="tm-page-body">
   <!-- Standard Suite Top Bar (Hidden in standalone ?display=audience or ?display=pit modes) -->
   <div id="tmAppShell" class="tm-shell">
     <header class="suite-header">
-      <a href="index.html#home" class="suite-brand" title="Home">VEX LemLib</a>
+      <a href="./#home" class="suite-brand" title="Home">VEX LemLib</a>
       <nav class="suite-nav" aria-label="Main">
-        <a href="index.html" class="suite-nav-link">Planner</a>
+        <a href="./" class="suite-nav-link">Planner</a>
         <a href="ide.html" class="suite-nav-link">IDE</a>
         <a href="translator.html" class="suite-nav-link">Translator</a>
         <a href="tools.html" class="suite-nav-link">Tools</a>
@@ -118,7 +148,7 @@
         <section class="tm-view active" id="tmViewField">
           <div class="tm-view-header">
             <div>
-              <h1>Field control</h1>
+              <h2>Field control</h2>
               <p>Run the match clock and control the robots.</p>
             </div>
             <div class="tm-view-actions">
@@ -164,9 +194,9 @@
               <div class="tm-auton-bonus-bar">
                 <span class="tm-bar-label">Autonomous bonus</span>
                 <div class="tm-auton-btn-group">
-                  <button type="button" class="tm-auton-choice" data-auton="red">Red (+10)</button>
-                  <button type="button" class="tm-auton-choice" data-auton="blue">Blue (+10)</button>
-                  <button type="button" class="tm-auton-choice" data-auton="tie">Tie (+5 each)</button>
+                  <button type="button" class="tm-auton-choice" data-auton="red">Red (+12)</button>
+                  <button type="button" class="tm-auton-choice" data-auton="blue">Blue (+12)</button>
+                  <button type="button" class="tm-auton-choice" data-auton="tie">Tie (+6 each)</button>
                   <button type="button" class="tm-auton-choice active" data-auton="none">None</button>
                 </div>
               </div>
@@ -247,7 +277,7 @@
         <section class="tm-view" id="tmViewTimer">
           <div class="tm-view-header">
             <div>
-              <h1>Timer settings</h1>
+              <h2>Timer settings</h2>
               <p>Match lengths, sounds and how the clock looks. Everything here is saved in this browser.</p>
             </div>
           </div>
@@ -323,13 +353,13 @@
                   <label>Background
                     <select id="tmLookBack">
                       <option value="official">Competition (black)</option>
-                      <option value="color">One colour</option>
+                      <option value="color">One color</option>
                       <option value="picture">Picture</option>
                     </select>
                   </label>
                 </div>
                 <div class="tm-inline-actions wrap">
-                  <input type="color" id="tmLookBackColor" aria-label="Background colour" />
+                  <input type="color" id="tmLookBackColor" aria-label="Background color" />
                   <button type="button" id="btnTmLookBackPick" class="suite-btn-subtle">Choose background picture</button>
                   <button type="button" id="btnTmLookLogoPick" class="suite-btn-subtle">Choose logo</button>
                   <button type="button" id="btnTmLookLogoRemove" class="suite-btn-subtle">Remove logo</button>
@@ -382,7 +412,7 @@
         <section class="tm-view" id="tmViewQueue">
           <div class="tm-view-header">
             <div>
-              <h1>Match queue</h1>
+              <h2>Match queue</h2>
               <p>Create the qualification schedule and track each match.</p>
             </div>
             <div class="tm-view-actions">
@@ -430,7 +460,7 @@
         <section class="tm-view" id="tmViewScoring">
           <div class="tm-view-header">
             <div>
-              <h1>Scorekeeper Console</h1>
+              <h2>Scorekeeper Console</h2>
               <p>Enter match scores and skills runs.</p>
             </div>
             <div class="tm-view-actions">
@@ -459,9 +489,9 @@
                 <label for="tmSkAutonWinner">Auton Winner</label>
                 <select id="tmSkAutonWinner">
                   <option value="none">None (0 pts)</option>
-                  <option value="red">Red (+10 pts)</option>
-                  <option value="blue">Blue (+10 pts)</option>
-                  <option value="tie">Tie (+5 each)</option>
+                  <option value="red">Red (+12 pts)</option>
+                  <option value="blue">Blue (+12 pts)</option>
+                  <option value="tie">Tie (+6 each)</option>
                 </select>
               </div>
               <div class="tm-sk-actions">
@@ -484,7 +514,7 @@
 
                 <div class="tm-sk-fields" id="tmSkOverrideRed">
                   <div class="tm-sk-row">
-                    <span>Red Pins on Goals (5 pts ea)</span>
+                    <span>Red pins (5 each)</span>
                     <div class="tm-stepper">
                       <button type="button" data-step="redPins:-1">-</button>
                       <input type="number" id="skRedPins" min="0" max="63" value="0" class="font-mono tabular-nums" />
@@ -492,7 +522,7 @@
                     </div>
                   </div>
                   <div class="tm-sk-row">
-                    <span>Yellow Pins (10 pts if ≥1 Toggle)</span>
+                    <span>Yellow pins owned (10 each)</span>
                     <div class="tm-stepper">
                       <button type="button" data-step="redYellowPins:-1">-</button>
                       <input type="number" id="skRedYellowPins" min="0" max="63" value="0" class="font-mono tabular-nums" />
@@ -500,15 +530,15 @@
                     </div>
                   </div>
                   <div class="tm-sk-row">
-                    <span>Wall Toggles Owned (10 pts ea)</span>
+                    <span>Robots in the Midfield (8 each)</span>
                     <div class="tm-stepper">
-                      <button type="button" data-step="redToggles:-1">-</button>
-                      <input type="number" id="skRedToggles" min="0" max="4" value="0" class="font-mono tabular-nums" />
-                      <button type="button" data-step="redToggles:1">+</button>
+                      <button type="button" data-step="redMidfield:-1">-</button>
+                      <input type="number" id="skRedMidfield" min="0" max="2" value="0" class="font-mono tabular-nums" />
+                      <button type="button" data-step="redMidfield:1">+</button>
                     </div>
                   </div>
                   <div class="tm-sk-row">
-                    <span>Bonus / Park Points</span>
+                    <span>Other points</span>
                     <input type="number" id="skRedBonus" min="0" max="200" value="0" class="tm-input-xs font-mono tabular-nums" />
                   </div>
                 </div>
@@ -538,7 +568,7 @@
 
                 <div class="tm-sk-fields" id="tmSkOverrideBlue">
                   <div class="tm-sk-row">
-                    <span>Blue Pins on Goals (5 pts ea)</span>
+                    <span>Blue pins (5 each)</span>
                     <div class="tm-stepper">
                       <button type="button" data-step="bluePins:-1">-</button>
                       <input type="number" id="skBluePins" min="0" max="63" value="0" class="font-mono tabular-nums" />
@@ -546,7 +576,7 @@
                     </div>
                   </div>
                   <div class="tm-sk-row">
-                    <span>Yellow Pins (10 pts if ≥1 Toggle)</span>
+                    <span>Yellow pins owned (10 each)</span>
                     <div class="tm-stepper">
                       <button type="button" data-step="blueYellowPins:-1">-</button>
                       <input type="number" id="skBlueYellowPins" min="0" max="63" value="0" class="font-mono tabular-nums" />
@@ -554,15 +584,15 @@
                     </div>
                   </div>
                   <div class="tm-sk-row">
-                    <span>Wall Toggles Owned (10 pts ea)</span>
+                    <span>Robots in the Midfield (8 each)</span>
                     <div class="tm-stepper">
-                      <button type="button" data-step="blueToggles:-1">-</button>
-                      <input type="number" id="skBlueToggles" min="0" max="4" value="0" class="font-mono tabular-nums" />
-                      <button type="button" data-step="blueToggles:1">+</button>
+                      <button type="button" data-step="blueMidfield:-1">-</button>
+                      <input type="number" id="skBlueMidfield" min="0" max="2" value="0" class="font-mono tabular-nums" />
+                      <button type="button" data-step="blueMidfield:1">+</button>
                     </div>
                   </div>
                   <div class="tm-sk-row">
-                    <span>Bonus / Park Points</span>
+                    <span>Other points</span>
                     <input type="number" id="skBlueBonus" min="0" max="200" value="0" class="tm-input-xs font-mono tabular-nums" />
                   </div>
                 </div>
@@ -638,7 +668,7 @@
         <section class="tm-view" id="tmViewRankings">
           <div class="tm-view-header">
             <div>
-              <h1>Rankings and skills</h1>
+              <h2>Rankings and skills</h2>
               <p>Ordered by win points, then autonomous points, strength of schedule and high score.</p>
             </div>
             <div class="tm-view-actions">
@@ -699,7 +729,7 @@
         <section class="tm-view" id="tmViewBracket">
           <div class="tm-view-header">
             <div>
-              <h1>Alliances and bracket</h1>
+              <h2>Alliances and bracket</h2>
               <p>Pick alliances from the rankings and run the bracket.</p>
             </div>
             <div class="tm-view-actions">
@@ -735,7 +765,7 @@
         <section class="tm-view" id="tmViewTeams">
           <div class="tm-view-header">
             <div>
-              <h1>Teams and inspection</h1>
+              <h2>Teams and inspection</h2>
               <p>Check teams in and record robot inspection.</p>
             </div>
             <div class="tm-view-actions">
@@ -796,7 +826,7 @@
         <section class="tm-view" id="tmViewDisplays">
           <div class="tm-view-header">
             <div>
-              <h1>Audience and pit displays</h1>
+              <h2>Audience and pit displays</h2>
               <p>Open a display in its own window and choose what it shows.</p>
             </div>
             <div class="tm-view-actions">
@@ -823,7 +853,7 @@
         <section class="tm-view" id="tmViewSetup">
           <div class="tm-view-header">
             <div>
-              <h1>Event setup</h1>
+              <h2>Event setup</h2>
               <p>Event details, match timing, fields and backups.</p>
             </div>
           </div>
@@ -1045,16 +1075,17 @@
     </div>
   </div>
 
-  <script src="version.js?v=20261225.k11"></script>
-  <script src="feedback-replies.js?v=20261225.k11"></script>
-  <script src="theme.js?v=20261225.k11"></script>
-  <script src="v5-brain-serial.js?v=20261225.k11"></script>
-  <script src="tm-match.js?v=20261225.k11"></script>
-  <script src="tm-controllers.js?v=20261225.k11"></script>
-  <script src="tm-sounds.js?v=20261225.k11"></script>
-  <script src="tm-display.js?v=20261225.k11"></script>
-  <script src="tm-control.js?v=20261225.k11"></script>
-  <script src="tm-field.js?v=20261225.k11"></script>
-  <script src="tm.js?v=20261225.k11"></script>
+  <script src="version.js?v=20261229.k1"></script>
+  <script src="feedback-replies.js?v=20261229.k1"></script>
+  <script src="theme.js?v=20261229.k1"></script>
+  <script src="v5-brain-serial.js?v=20261229.k1"></script>
+  <script src="tm-match.js?v=20261229.k1"></script>
+  <script src="tm-controllers.js?v=20261229.k1"></script>
+  <script src="tm-sounds.js?v=20261229.k1"></script>
+  <script src="tm-display.js?v=20261229.k1"></script>
+  <script src="tm-control.js?v=20261229.k1"></script>
+  <script src="tm-field.js?v=20261229.k1"></script>
+  <script src="override-points.js?v=20261229.k1"></script>
+  <script src="tm.js?v=20261229.k1"></script>
 </body>
 </html>

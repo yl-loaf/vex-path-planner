@@ -44,7 +44,7 @@
   function updateToggleButtons(isLight) {
     const buttons = document.querySelectorAll(".btn-theme-toggle, [data-theme-toggle]");
     buttons.forEach((btn) => {
-      btn.setAttribute("aria-pressed", isLight ? "true" : "false");
+      btn.setAttribute("aria-label", isLight ? "Light theme" : "Dark theme");
       btn.setAttribute(
         "title",
         isLight ? "Switch to dark theme" : "Switch to light theme"

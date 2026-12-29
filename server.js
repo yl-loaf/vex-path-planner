@@ -709,19 +709,8 @@ app.post(['/api/team/create', '/vex-path-planner/api/team/create'], (req, res) =
     snapshot: null // set below once the starting routines are known
   };
 
-  const defaultPaths = {
-    paths: [
-      {
-        id: 'p_default',
-        name: 'Red Left Mogo Rush',
-        pose: { x: -60, y: -60, theta: 0 },
-        actions: [
-          { id: 'a_1', type: 'moveToPoint', x: -24, y: -24, timeout: 2000, maxSpeed: 115, earlyExitRange: 2, comment: 'Rush alliance goal' },
-          { id: 'a_2', type: 'moveToPose', x: 0, y: 48, theta: 90, timeout: 2500, lead: 0.6, comment: 'Score preload in corner' }
-        ]
-      }
-    ]
-  };
+  // The same blank routine the planner starts with
+  const defaultPaths = { paths: [{ id: 'p_default', name: 'Red Left', pose: { x: -60, y: 40, theta: 90 }, actions: [] }] };
 
   const cleanPathsData = (pathsData && Array.isArray(pathsData.paths) && pathsData.paths.length > 0)
     ? pathsData
@@ -739,36 +728,8 @@ app.post(['/api/team/create', '/vex-path-planner/api/team/create'], (req, res) =
     pathPayload: cleanPathsData,
     project: projectData || null,
     versionHistory: [initialSnapshot],
-    comments: [
-      {
-        id: 'cmt_welcome',
-        x: -24,
-        y: -24,
-        text: 'Clamp the preload here before the 12s mark. Drop a pin anywhere on the field to start a discussion.',
-        authorEmail: email.trim().toLowerCase(),
-        authorName: userDisp,
-        authorRole: userRole,
-        authorColor: getRoleColor(userRole),
-        timestamp: now,
-        resolved: false,
-        replies: []
-      }
-    ],
-    strategies: [
-      {
-        id: 'strat_plan_a',
-        title: 'Plan A: Center Mobile Goal Rush',
-        description: 'Primary match routine: Rush center goal, clamp alliance mogo, sweep 3 side rings, park before 14.5s.',
-        targetRoutine: 'Red Left Mogo Rush',
-        authorEmail: email.trim().toLowerCase(),
-        authorName: userDisp,
-        createdAt: now,
-        status: 'active',
-        votes: {
-          [email.trim().toLowerCase()]: 'rocket'
-        }
-      }
-    ]
+    comments: [],
+    strategies: []
   };
 
   renewJoinCode(newTeam);
@@ -2152,6 +2113,7 @@ app.use((req, res, next) => {
 
 // Serve static assets from root with strict no-cache on all files
 app.use(express.static(__dirname, {
+  extensions: ['html'], // /about works as well as /about.html, as it does on GitHub Pages
   etag: false,
   lastModified: false,
   maxAge: 0,
@@ -2439,10 +2401,10 @@ app.all(['/api/*', '/vex-path-planner/api/*'], (req, res) => {
   res.status(404).json({ error: `API route ${req.path} not found` });
 });
 
-// Fallback to index.html with no-cache
+// Anything else doesn't exist. 404.html is written for GitHub Pages, where the site isn't at the top level.
 app.get('*', (req, res) => {
-  res.set(NO_CACHE_HEADERS);
-  res.sendFile(path.join(__dirname, 'index.html'));
+  const page = fs.readFileSync(path.join(__dirname, '404.html'), 'utf8').replace('<base href="/vex-path-planner/" />', '<base href="/" />');
+  res.status(404).set(NO_CACHE_HEADERS).type('html').send(page);
 });
 
 app.listen(PORT, '0.0.0.0', () => {

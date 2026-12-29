@@ -2,25 +2,51 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Convert VEX V5 C++ Autons to Blocks · VEX LemLib</title>
+  <meta name="description" content="Paste a LemLib, EZ-Template, RW-Template or JAR-Template routine and turn the C++ into blocks you can edit and simulate on the VEX field." />
+  <link rel="canonical" href="https://yl-loaf.github.io/vex-path-planner/translator.html" />
+  <meta name="robots" content="max-image-preview:large" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="VEX LemLib" />
+  <meta property="og:title" content="Convert VEX V5 C++ Autons to Blocks" />
+  <meta property="og:description" content="Paste a LemLib, EZ-Template, RW-Template or JAR-Template routine and turn the C++ into blocks you can edit and simulate on the VEX field." />
+  <meta property="og:url" content="https://yl-loaf.github.io/vex-path-planner/translator.html" />
+  <meta property="og:image" content="https://yl-loaf.github.io/vex-path-planner/share.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="An autonomous routine drawn on the VEX Override field in the path planner" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "VEX path planner",
+        "item": "https://yl-loaf.github.io/vex-path-planner/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "Translator",
+        "item": "https://yl-loaf.github.io/vex-path-planner/translator.html"
+      }
+    ]
+  }
+  </script>
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png" />
   <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
   <link rel="shortcut icon" href="favicon.ico" />
-  <link rel="icon" href="https://yl-loaf.github.io/vex-path-planner/favicon.ico" type="image/x-icon" />
-  <link rel="canonical" href="https://yl-loaf.github.io/vex-path-planner/" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>C++ Auton to Blocks Translator · VEX V5 LemLib Path Planner</title>
-  <meta name="description" content="Translate raw C++ autonomous routines into visual blocks, multitask concurrency flows, and field trajectories for VEX V5 LemLib." />
-  <meta property="og:title" content="C++ Auton to Blocks Translator · VEX V5 LemLib" />
-  <meta property="og:description" content="Parse raw C++ autonomous code into visual blocks, synchronized with the user profile and auton slots." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261225.k11" />
+  <link rel="preload" href="fonts/ibm-plex-sans-latin.woff2?v=1" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="style.css?v=20261229.k1" />
   <script>
     (function () {
       try {
@@ -29,15 +55,15 @@
       } catch (e) {}
     })();
   </script>
-  <script src="link-preload.js?v=20261225.k11" defer></script>
-  <script src="offline.js?v=20261225.k11" defer></script>
+  <script src="link-preload.js?v=20261229.k1" defer></script>
+  <script src="offline.js?v=20261229.k1" defer></script>
 </head>
 <body class="translator-page-body">
   <div id="app" class="translator-app-container">
     <header class="suite-header">
-      <a href="index.html#home" class="suite-brand" title="Home">VEX LemLib</a>
+      <a href="./#home" class="suite-brand" title="Home">VEX LemLib</a>
       <nav class="suite-nav" aria-label="Main">
-        <a href="index.html" class="suite-nav-link">Planner</a>
+        <a href="./" class="suite-nav-link">Planner</a>
         <a href="ide.html" class="suite-nav-link">IDE</a>
         <a href="translator.html" class="suite-nav-link active" aria-current="page">Translator</a>
         <a href="tools.html" class="suite-nav-link">Tools</a>
@@ -213,7 +239,7 @@ void autonomous() {
 
         <!-- Translation & Commit Action Bar -->
         <div class="translator-commit-bar">
-          <a href="index.html" class="btn-cancel-return" style="border-radius: var(--radius);">Cancel</a>
+          <a href="./" class="btn-cancel-return" style="border-radius: var(--radius);">Cancel</a>
           <button type="button" id="btnTranslateAndOpen" class="primary btn-apply-translation" style="border-radius: var(--radius);background:var(--accent);border:1px solid var(--accent);">
             Save and open planner
           </button>
@@ -236,23 +262,31 @@ void autonomous() {
       <span>Build <span id="buildNumber">…</span></span>
       <span class="cloud-sync-footer-indicator" id="footerSyncStatus">Profile: Local Storage / Cloud Sync</span>
     </footer>
+    <footer class="site-footer">
+      <a href="about.html">About</a>
+      <a href="about.html#contact">Contact</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="documentation.html">Docs</a>
+      <a href="feedback.html">Feedback</a>
+      <a href="https://github.com/yl-loaf/vex-path-planner" target="_blank" rel="noopener">GitHub</a>
+    </footer>
   </div>
 
   <div id="toastNotification" class="toast-notify" style="border-radius: var(--radius);font-family:var(--font-mono);"></div>
 
   <!-- Scripts -->
-  <script src="version.js?v=20261225.k11"></script>
+  <script src="version.js?v=20261229.k1"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script src="firebase-config.js?v=20261225.k11"></script>
-  <script src="analytics-tracker.js?v=20261225.k11"></script>
-  <script src="session-guard.js?v=20261225.k11"></script>
-  <script src="feedback-replies.js?v=20261225.k11"></script>
-  <script src="theme.js?v=20261225.k11"></script>
-  <script src="cpp-parser.js?v=20261225.k11"></script>
-  <script src="translator-page.js?v=20261225.k11"></script>
-  <script src="tutorial.js?v=20261225.k11"></script>
+  <script src="firebase-config.js?v=20261229.k1"></script>
+  <script src="analytics-tracker.js?v=20261229.k1"></script>
+  <script src="session-guard.js?v=20261229.k1"></script>
+  <script src="feedback-replies.js?v=20261229.k1"></script>
+  <script src="theme.js?v=20261229.k1"></script>
+  <script src="cpp-parser.js?v=20261229.k1"></script>
+  <script src="translator-page.js?v=20261229.k1"></script>
+  <script src="tutorial.js?v=20261229.k1"></script>
   <script>
     (async function() {
       const SHEET_URL = 'https://script.google.com/macros/s/AKfycby3PFK7T7E29mYRW5in0iHebY9UrfLJU8ZTq83boI4pxCsbKIG3vrg6Hz6HxBKaKtQoGw/exec';

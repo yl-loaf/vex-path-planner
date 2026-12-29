@@ -257,10 +257,14 @@
 
   // -- State --------------------------------------------------------
   let fieldImg = new Image();
-  fieldImg.src = "field.jpg";
+  fieldImg.src = "field.webp";
   let imgReady = false;
   fieldImg.onload = () => { imgReady = true; draw(); };
-  fieldImg.onerror = () => { imgReady = true; draw(); };
+  fieldImg.onerror = () => {
+    if (fieldImg.src.endsWith(".webp")) { fieldImg.src = "field.jpg"; return; } // browsers from before 2020
+    imgReady = true;
+    draw();
+  };
 
   // Start positions on each alliance wall (field-collision.js)
   const START_PRESETS = window.FieldCollision.START_PRESETS;
@@ -694,13 +698,13 @@
     markDirty();
   }
 
-  function addPath(name) {
+  function addPath(name, startPose = DEFAULT_START_POSE, blocks = []) {
     const n = name || `Routine ${paths.length + 1}`;
     const p = {
       id: uidPath(),
       name: n,
-      pose: { ...DEFAULT_START_POSE },
-      actions: [],
+      pose: { ...startPose },
+      actions: blocks,
     };
     paths.push(p);
     switchPath(p.id);
@@ -818,7 +822,7 @@
 
   // -- Condition Manager State (Boolean Variables & Flags) ------------
   const DEFAULT_CONDITIONS = [
-    { id: "cond_isGoalLoaded", name: "isGoalLoaded", value: true, description: "Mobile goal clamp loaded / locked", type: "boolean" },
+    { id: "cond_isGoalLoaded", name: "isGoalLoaded", value: true, description: "True when the clamp is holding something", type: "boolean" },
     { id: "cond_ringDetected", name: "ringDetected", value: false, description: "Optical sensor sees ring", type: "boolean" },
     { id: "cond_isRedAlliance", name: "isRedAlliance", value: true, description: "Red alliance match side", type: "boolean" },
     { id: "cond_isSkillsRun", name: "isSkillsRun", value: false, description: "Autonomous skills challenge mode", type: "boolean" },
@@ -1240,8 +1244,7 @@
     showObstacleOverlays: true,
     showSafeClearanceZones: false,
     stopSimOnCollision: false,
-    disabledObstacleIds: {},
-    clampedObstacleIds: {}
+    disabledObstacleIds: {}
   };
 
   // Cached collisions by action ID for instant UI rendering
@@ -1965,7 +1968,7 @@
   }
 
   /**
-   * Render collidable field elements (wall loaders, mobile goals, ladder)
+   * Render collidable field elements (wall loaders and goals)
    */
   function drawFieldObstacles(ctx, activeCollidingObstacleIds = new Set()) {
     if (!ctx || !canvas) return;
@@ -2059,20 +2062,15 @@
       }
     }
 
-    // 2. Draw Mobile Goals (Screenshots 1, 4 & 5: Hexagonal base, center hole, colored rim)
+    // 2. Goals: hexagonal base, centre hole, coloured rim
     if (collisionConfig.checkGoals) {
       for (const goal of FIELD_OBSTACLES.goals) {
         if (collisionConfig.disabledObstacleIds[goal.id]) continue;
-        const isClamped = !!collisionConfig.clampedObstacleIds[goal.id];
         const isHit = activeCollidingObstacleIds.has(goal.id);
         const { cx, cy } = fieldToCanvas(goal.x, goal.y);
         const r = goal.radius * scale;
 
         ctx.save();
-        if (isClamped) {
-          ctx.globalAlpha = 0.45;
-        }
-
         if (isHit) {
           ctx.shadowColor = "#ef4444";
           ctx.shadowBlur = 18;
@@ -2100,7 +2098,7 @@
           ctx.fillStyle = "rgba(37, 99, 235, 0.75)";
           ctx.strokeStyle = "#93c5fd";
         } else {
-          // Neutral yellow mobile goal (Screen 5: dark body with yellow ring and center pin)
+          // Neutral goal: dark body with a yellow ring
           ctx.fillStyle = "rgba(30, 41, 59, 0.85)";
           ctx.strokeStyle = "#eab308";
         }
@@ -2144,10 +2142,6 @@
           ctx.fillStyle = "#fff";
           ctx.font = "bold 11px sans-serif";
           ctx.fillText("×", cx, cy - r - 8);
-        } else if (isClamped) {
-          ctx.fillStyle = "#f59e0b";
-          ctx.font = "bold 8px sans-serif";
-          ctx.fillText("CLAMPED", cx, cy + r + 8);
         }
 
         // Safety clearance zone ring if enabled
@@ -2269,7 +2263,7 @@
       }
     }
 
-    // Render Field Obstacles (Loaders, Mobile Goals, Center Ladder)
+    // Render Field Obstacles (loaders and goals)
     if (collisionConfig.enabled && collisionConfig.showObstacleOverlays) {
       drawFieldObstacles(ctx, liveHitObstacleIds);
     }
@@ -2663,7 +2657,9 @@
       ctx.fill();
       ctx.fillStyle = "#fff";
       ctx.font = "11px sans-serif";
-      ctx.fillText(String(i) + (isRev ? "R" : "") + (isAsync ? "~" : ""), p.cx + 8, p.cy - 6);
+      // Steps at the same spot (turns, waits) share one label: the first step's number
+      const samePlace = i > 1 && Math.hypot(poses[i].x - poses[i - 1].x, poses[i].y - poses[i - 1].y) < 0.5;
+      if (!samePlace || sel) ctx.fillText(String(i) + (isRev ? "R" : "") + (isAsync ? "~" : ""), p.cx + (samePlace ? 22 : 8), p.cy - 6);
 
       // Sharp angle transition badge on canvas waypoint
       const canvasSharpTurns = analyzeSharpAngleTransitions();
@@ -3556,7 +3552,7 @@
     hatBlock.innerHTML = `
       <div class="hat-title">
         <span>when autonomous</span>
-        <select class="hat-select" id="hatRoutineSelect">${routineOptionsHtml}</select>
+        <select class="hat-select" id="hatRoutineSelect" aria-label="Routine">${routineOptionsHtml}</select>
         <span>starts</span>
       </div>
       <div style="font-size:0.72rem;font-weight:700;background:var(--card-inner);padding:3px 10px;border-radius:var(--radius);border:1px solid var(--border);">
@@ -4374,7 +4370,7 @@
                 <span class="move-comment-tag">Move Comment (C++ code)</span>
                 <span class="move-comment-preview">${a.label ? `// ${escapeHtml(cleanCommentText(a.label))}` : "e.g. // rush goal"}</span>
               </span>
-              <input type="text" data-f="label" class="move-comment-input" value="${escapeHtml(a.label || '')}" placeholder="e.g. rush goal, clamp mogo, or intake preload"/>
+              <input type="text" data-f="label" class="move-comment-input" value="${escapeHtml(a.label || '')}" placeholder="e.g. pin collected"/>
             </label>
           </div>`;
       }
@@ -9660,11 +9656,7 @@
         await cloudLoad();
         subscribeToCloudProject(user.uid);
         try {
-          const userTutDone = localStorage.getItem("lemlib_tutorial_user_" + user.uid) === "true";
-          const globalTutDone = localStorage.getItem("lemlib_tutorial_completed_v1") === "true";
-          if (!userTutDone && !globalTutDone && window.LemLibTutorial) {
-            window.LemLibTutorial.checkAutoLaunch();
-          }
+          if (window.LemLibTutorial) window.LemLibTutorial.offerTour();
         } catch (_) {}
       } else {
         if (cloudProjectUnsub) {
@@ -12297,7 +12289,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
 
 
   /* =================================================================
-     FIELD SCORING ENGINE & DYNAMIC ELEMENTS MODAL (BETA)
+     Scoring panel
      ================================================================= */
   function updateScoringHUD(scoreRes) {
     if (typeof ScoringEngine === "undefined") return;
@@ -12309,80 +12301,13 @@ lemlib::ControllerSettings ${currentMode}_controller(
       else btnBeta.classList.remove("active");
     }
 
-    let activeRobotPose = pose;
-    if (simRunning && simPath.length && simPath[simIdx]) {
-      activeRobotPose = simPath[simIdx];
-    }
-
     let res = scoreRes;
     if (!res) {
-      if (simRunning) {
-        res = ScoringEngine.calculateScore(activeRobotPose);
-      } else if (typeof ScoringEngine.evaluateFullRoutine === "function") {
-        const poses = typeof computePoses === "function" ? computePoses() : [];
-        res = ScoringEngine.evaluateFullRoutine(actions, poses, bot);
-      } else {
-        res = ScoringEngine.calculateScore(activeRobotPose);
-      }
+      res = simRunning ? ScoringEngine.calculateScore() : ScoringEngine.evaluateFullRoutine(actions, computePoses(), bot);
     }
 
-    if (chipScore) {
-      if (isEngEnabled) {
-        chipScore.style.display = "inline-flex";
-        const carriedText = res.carriedPin ? ` · 1 Held` : "";
-        setDomText(chipScore, `${res.totalScore} pts · ${res.redTogglesOwned + res.blueTogglesOwned}/4 Toggles · ${res.totalPinsStacked} Pins${carriedText}`);
-      } else {
-        chipScore.style.display = "none";
-      }
-    }
-
-    // Update modal if open
-    const modal = document.getElementById("scoringModal");
-    if (modal && !modal.hidden) {
-      const totalEl = document.getElementById("scoreModalTotalPoints");
-      const carriedEl = document.getElementById("scoreModalCarriedPin");
-      const stackedEl = document.getElementById("scoreModalStackedCount");
-      const togglesEl = document.getElementById("scoreModalTogglesCount");
-      const loaderEl = document.getElementById("scoreModalLoaderStatus");
-      const awpBadge = document.getElementById("scoreModalAwpBadge");
-      const statusPill = document.getElementById("scoringModalStatusPill");
-
-      if (totalEl) totalEl.innerHTML = `${res.totalScore} <span class="score-unit">pts</span>`;
-      if (carriedEl) {
-        if (res.carriedPin) {
-          const cName = res.carriedPin.color.toUpperCase();
-          carriedEl.textContent = `1 ${cName} PIN HELD`;
-          carriedEl.style.color = res.carriedPin.color === "red" ? "var(--red-text)" : (res.carriedPin.color === "blue" ? "var(--accent-text)" : "var(--amber-text)");
-        } else {
-          carriedEl.textContent = "None (Empty)";
-          carriedEl.style.color = "var(--muted)";
-        }
-      }
-      if (stackedEl) stackedEl.textContent = `${res.totalPinsStacked} Pins Stacked`;
-      if (togglesEl) togglesEl.textContent = `Red: ${res.redTogglesOwned} · Blue: ${res.blueTogglesOwned}`;
-      if (loaderEl) loaderEl.textContent = "4 Loaders (Pins Ready)";
-
-      if (statusPill) {
-        if (isEngEnabled) {
-          statusPill.textContent = "Beta: Active & Tracking";
-          statusPill.classList.add("active");
-        } else {
-          statusPill.textContent = "Beta: Inactive";
-          statusPill.classList.remove("active");
-        }
-      }
-
-      if (awpBadge) {
-        awpBadge.textContent = `Toggles: ${res.redTogglesOwned + res.blueTogglesOwned}/4 · Goals Stacked: ${res.totalPinsStacked} Pins`;
-      }
-
-      // Subsystem chips
-      const dotPin = document.getElementById("dotSubPin");
-      const lblPin = document.getElementById("lblSubPin");
-
-      if (dotPin) dotPin.className = `sub-dot ${res.carriedPin ? "active" : "off"}`;
-      if (lblPin) lblPin.textContent = res.carriedPin ? `HOLDING ${res.carriedPin.color.toUpperCase()} PIN` : "NONE (EMPTY)";
-    }
+    if (chipScore) chipScore.style.display = isEngEnabled ? "inline-flex" : "none";
+    ScoringEngine.showScore(res);
   }
 
   function wireScoringModal() {
@@ -12398,11 +12323,6 @@ lemlib::ControllerSettings ${currentMode}_controller(
     const chkMaster = document.getElementById("chkScoringMaster");
     const selAlliance = document.getElementById("selScoringAlliance");
     const selGameMode = document.getElementById("selScoringGameMode");
-    const btnTestCollect = document.getElementById("btnTestCollectPin");
-    const btnTestDeposit = document.getElementById("btnTestDepositPin");
-    const btnTestCW = document.getElementById("btnTestToggleCW");
-    const btnTestCCW = document.getElementById("btnTestToggleCCW");
-    const btnResetField = document.getElementById("btnResetFieldElements");
 
     if (!modal) return;
 
@@ -12438,11 +12358,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
     if (chkMaster) {
       chkMaster.addEventListener("change", (e) => {
         ScoringEngine.setEnabled(e.target.checked);
-        if (e.target.checked) {
-          showToast("Beta: Override Field Engine Enabled!");
-        } else {
-          showToast("Beta: Override Field Engine Disabled");
-        }
+        showToast(e.target.checked ? "Score tracking on" : "Score tracking off");
         markDirty();
         draw();
         updateScoringHUD();
@@ -12466,59 +12382,6 @@ lemlib::ControllerSettings ${currentMode}_controller(
         draw();
         updateScoringHUD();
         try { updateTimeDisplay(); } catch (_) {}
-      });
-    }
-
-    if (btnTestCollect) {
-      btnTestCollect.addEventListener("click", () => {
-        const p = (simRunning && simPath.length && simPath[simIdx]) ? simPath[simIdx] : pose;
-        ScoringEngine.collectNearestPin(p.x, p.y);
-        showToast("Pin collected by robot (1 pin max).");
-        updateScoringHUD();
-        draw();
-      });
-    }
-
-    if (btnTestDeposit) {
-      btnTestDeposit.addEventListener("click", () => {
-        const p = (simRunning && simPath.length && simPath[simIdx]) ? simPath[simIdx] : pose;
-        const res = ScoringEngine.depositCarriedPin(p.x, p.y);
-        if (res && res.goal) {
-          showToast(`Deposited pin into ${res.goal.name}!`);
-        } else {
-          showToast("No pin carried by robot to deposit.");
-        }
-        updateScoringHUD();
-        draw();
-      });
-    }
-
-    if (btnTestCW) {
-      btnTestCW.addEventListener("click", () => {
-        const p = (simRunning && simPath.length && simPath[simIdx]) ? simPath[simIdx] : pose;
-        const tog = ScoringEngine.turnToggle(p.x, p.y, "CW");
-        if (tog) showToast(`Turned ${tog.name} CW (${tog.state.toUpperCase()})!`);
-        updateScoringHUD();
-        draw();
-      });
-    }
-
-    if (btnTestCCW) {
-      btnTestCCW.addEventListener("click", () => {
-        const p = (simRunning && simPath.length && simPath[simIdx]) ? simPath[simIdx] : pose;
-        const tog = ScoringEngine.turnToggle(p.x, p.y, "CCW");
-        if (tog) showToast(`Turned ${tog.name} CCW (${tog.state.toUpperCase()})!`);
-        updateScoringHUD();
-        draw();
-      });
-    }
-
-    if (btnResetField) {
-      btnResetField.addEventListener("click", () => {
-        ScoringEngine.resetFieldElements();
-        showToast("↺ Reset all field pins, loaders, toggles, and goals.");
-        updateScoringHUD();
-        draw();
       });
     }
 
@@ -12700,15 +12563,14 @@ lemlib::ControllerSettings ${currentMode}_controller(
         `;
       });
 
-      // 2. Mobile Goals
+      // 2. Goals
       FIELD_OBSTACLES.goals.forEach((goal) => {
         const isMuted = !!collisionConfig.disabledObstacleIds[goal.id];
-        const isClamped = !!collisionConfig.clampedObstacleIds[goal.id];
         const colorTag = goal.color === "red" ? "red" : (goal.color === "blue" ? "blue" : "neutral");
         html += `
-          <div class="collision-obstacle-card ${isMuted ? 'muted' : ''} ${isClamped ? 'clamped' : ''}">
+          <div class="collision-obstacle-card ${isMuted ? 'muted' : ''}">
             <div class="col-obs-head">
-              <span class="col-obs-tag ${colorTag}">${goal.color.toUpperCase()} MOGO</span>
+              <span class="col-obs-tag ${colorTag}">${goal.color === "yellow" ? "NEUTRAL" : goal.color.toUpperCase()} GOAL</span>
               <label class="col-obs-check">
                 <input type="checkbox" data-obs-id="${goal.id}" ${!isMuted ? 'checked' : ''} />
                 <span>Active</span>
@@ -12716,11 +12578,6 @@ lemlib::ControllerSettings ${currentMode}_controller(
             </div>
             <div class="col-obs-title">${goal.name}</div>
             <div class="col-obs-meta">Pos: (${goal.x}", ${goal.y}") · Radius: ${goal.radius}"</div>
-            <div class="col-obs-actions">
-              <button type="button" class="btn-clamp-mogo ${isClamped ? 'active' : ''}" data-clamp-id="${goal.id}" title="Toggle clamped status if robot is carrying this mobile goal">
-                ${isClamped ? 'Clamped (Carried)' : 'Clamp to Bot'}
-              </button>
-            </div>
           </div>
         `;
       });
@@ -12754,25 +12611,6 @@ lemlib::ControllerSettings ${currentMode}_controller(
             delete collisionConfig.disabledObstacleIds[obsId];
           } else {
             collisionConfig.disabledObstacleIds[obsId] = true;
-          }
-          markDirty();
-          renderFlow();
-          draw();
-          renderDiagnosticsTable();
-          renderObstaclesGrid();
-        });
-      });
-
-      // Bind clamp/carried toggles
-      gridEl.querySelectorAll("button[data-clamp-id]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const gid = btn.dataset.clampId;
-          if (collisionConfig.clampedObstacleIds[gid]) {
-            delete collisionConfig.clampedObstacleIds[gid];
-            showToast(`Released ${gid} from robot clamp.`);
-          } else {
-            collisionConfig.clampedObstacleIds[gid] = true;
-            showToast(`Marked ${gid} as clamped/carried by robot.`);
           }
           markDirty();
           renderFlow();
@@ -12900,12 +12738,12 @@ lemlib::ControllerSettings ${currentMode}_controller(
         doc.setTextColor(56, 189, 248);
         doc.setFontSize(15);
         doc.setFont("helvetica", "bold");
-        doc.text("VEX High Stakes Trajectory Collision & Safety Report", 14, 12);
+        doc.text("VEX Override collision report", 14, 12);
 
         doc.setFontSize(9.5);
         doc.setFont("helvetica", "normal");
         doc.setTextColor(203, 213, 225);
-        doc.text(`Generated: ${dateStr} · VEX V5 LemLib Suite Engine`, 14, 20);
+        doc.text(`Generated: ${dateStr} · VEX LemLib path planner`, 14, 20);
 
         y = 36;
 
@@ -12925,7 +12763,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
         const botWidth = bot ? (bot.bumperWidth || bot.trackWidth || 13) : 13;
         const botLen = bot ? (bot.bumperLength || bot.wheelBase || 13) : 13;
         doc.text(`Robot Dimensions: ${botWidth}" W × ${botLen}" L  |  Safety Buffer Clearance: +${bufVal.toFixed(2)}"  |  Actions: ${actions ? actions.length : 0} steps`, 18, y + 16);
-        doc.text(`Collision Master: ${collisionConfig.enabled ? 'ENABLED' : 'DISABLED'}  |  Obstacles Checked: Perimeter Walls, Match Loaders, Mogos, Center Ladder`, 18, y + 21);
+        doc.text(`Collision Master: ${collisionConfig.enabled ? 'ENABLED' : 'DISABLED'}  |  Obstacles Checked: Perimeter Walls, Match Loaders, Goals`, 18, y + 21);
 
         y += 32;
 
@@ -12948,7 +12786,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
           doc.text("STATUS: PASSED — 100% CLEAN TRAJECTORY (0 Collisions Detected)", 18, y + 9);
           doc.setFontSize(9);
           doc.setFont("helvetica", "normal");
-          doc.text("The simulated trajectory clears all field perimeter walls, match loaders, mobile goals, and ladder structures.", 18, y + 16);
+          doc.text("The path clears the perimeter walls, match loaders and goals.", 18, y + 16);
         } else {
           doc.setTextColor(153, 27, 27);
           doc.text(`STATUS: ACTION REQUIRED — ${report.totalCollisions} TRAJECTORY COLLISION(S) DETECTED`, 18, y + 9);
@@ -13053,7 +12891,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
           doc.setPage(i);
           doc.setFontSize(8);
           doc.setTextColor(148, 163, 184);
-          doc.text(`Page ${i} of ${pageCount} · VEX High Stakes LemLib Collision Engine`, 14, pageHeight - 8);
+          doc.text(`Page ${i} of ${pageCount} · VEX LemLib path planner`, 14, pageHeight - 8);
         }
 
         const fileName = `VEX_Collision_Report_${routineName.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;
@@ -13101,7 +12939,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
       <!DOCTYPE html>
       <html>
       <head>
-        <title>VEX High Stakes Collision Report - ${escapeHtml(routineName)}</title>
+        <title>VEX Override collision report - ${escapeHtml(routineName)}</title>
         <style>
           body { font-family: sans-serif; padding: 24px; color: var(--text); max-width: 900px; margin: 0 auto; }
           .header { background: var(--panel); color: var(--accent-text); padding: 18px 24px; border-radius: var(--radius); margin-bottom: 20px; }
@@ -13120,13 +12958,13 @@ lemlib::ControllerSettings ${currentMode}_controller(
       </head>
       <body>
         <div class="header">
-          <h1>VEX High Stakes Trajectory Collision &amp; Safety Report</h1>
+          <h1>VEX Override collision report</h1>
           <div class="meta">Routine: ${escapeHtml(routineName)} (Slot #${slotNum}) · Generated ${dateStr}</div>
         </div>
         <div class="summary">
           <h2>STATUS: ${isClean ? 'PASSED (0 Collisions)' : `ACTION REQUIRED (${report.totalCollisions} Collisions Detected)`}</h2>
           <p style="margin:0;font-size:0.9rem;">
-            ${isClean ? 'Path clears all field perimeter walls, match loaders, mobile goals, and ladder structures.' : `Critical: ${critCount} · Major: ${majCount} · Minor: ${minCount} · Safety Buffer Clearance: +${bufVal.toFixed(2)}"`}
+            ${isClean ? 'The path clears the perimeter walls, match loaders and goals.' : `Critical: ${critCount} · Major: ${majCount} · Minor: ${minCount} · Safety Buffer Clearance: +${bufVal.toFixed(2)}"`}
           </p>
         </div>
         <h3>Detailed Trajectory Collision Log</h3>
@@ -14693,93 +14531,17 @@ lemlib::ControllerSettings ${currentMode}_controller(
       };
     }
 
-    // Quick Competition Templates
-    const btnTplOverride = document.getElementById("btnTplOverride");
-    const btnTplSkills = document.getElementById("btnTplSkills");
-    const btnTplSoloAwp = document.getElementById("btnTplSoloAwp");
-
-    if (btnTplOverride) {
-      btnTplOverride.onclick = () => {
-        paths = [
-          {
-            id: "path_override_match",
-            name: "Override Match Routine",
-            pose: { x: -60, y: -60, theta: 0 },
-            actions: [
-              { id: "act_1", type: "moveToPoint", x: -24, y: -24, timeout: 2000, maxSpeed: 127, minSpeed: 0, earlyExitRange: 0, forwards: true, label: "Rush Center Goal", async: false },
-              { id: "act_2", type: "clampPiston", state: "true", label: "Clamp Mobile Goal", delay: 100 },
-              { id: "act_3", type: "intakeMotor", speed: 127, label: "Intake 3 Rings", delay: 300 },
-              { id: "act_4", type: "moveToPose", x: -50, y: -50, theta: 225, timeout: 2500, maxSpeed: 100, minSpeed: 0, earlyExitRange: 0, forwards: false, label: "Score in Corner", async: false }
-            ]
-          }
-        ];
-        activePathId = paths[0].id;
-        bindActive();
-        syncPathSelect();
-        syncStartInputs();
-        renderFlow();
-        generateCode();
+    // Example routines on the homepage, added next to the project's own routines
+    document.querySelectorAll("[data-example]").forEach((btn) => {
+      btn.onclick = () => {
+        const { name, pose, actions: steps } = ExampleRoutines.routine(btn.dataset.example, "example");
+        const already = paths.find((p) => p.name === name);
+        if (already) switchPath(already.id);
+        else addPath(name, pose, steps.map((step) => ({ ...defaultAction(step.type), ...step, id: uid() })));
         showPlannerView();
-        promptMergeAutonCpp();
-        showToast("Loaded Override Match routine into planner!");
+        showToast(already ? `Opened "${name}"` : `Added "${name}" to your routines`);
       };
-    }
-
-    if (btnTplSkills) {
-      btnTplSkills.onclick = () => {
-        paths = [
-          {
-            id: "path_skills_60s",
-            name: "60s Full Field Skills",
-            pose: { x: -60, y: 0, theta: 90 },
-            actions: [
-              { id: "act_sk1", type: "moveToPoint", x: -24, y: 0, timeout: 1800, maxSpeed: 127, minSpeed: 0, earlyExitRange: 0, forwards: true, label: "Clear Alliance Goal", async: false },
-              { id: "act_sk2", type: "clampPiston", state: "true", label: "Clamp Goal", delay: 100 },
-              { id: "act_sk3", type: "moveToPose", x: 0, y: 48, theta: 45, timeout: 3000, maxSpeed: 110, minSpeed: 0, earlyExitRange: 0, forwards: true, label: "Quadrant 1 Clearing", async: false },
-              { id: "act_sk4", type: "moveToPose", x: 48, y: 0, theta: 135, timeout: 3000, maxSpeed: 110, minSpeed: 0, earlyExitRange: 0, forwards: true, label: "Quadrant 2 Rings", async: false },
-              { id: "act_sk5", type: "moveToPose", x: 0, y: -48, theta: 225, timeout: 3000, maxSpeed: 110, minSpeed: 0, earlyExitRange: 0, forwards: true, label: "Quadrant 3 Scoring", async: false },
-              { id: "act_sk6", type: "moveToPose", x: -48, y: -48, theta: 315, timeout: 2500, maxSpeed: 100, minSpeed: 0, earlyExitRange: 0, forwards: true, label: "Corner Parking", async: false }
-            ]
-          }
-        ];
-        activePathId = paths[0].id;
-        bindActive();
-        syncPathSelect();
-        syncStartInputs();
-        renderFlow();
-        generateCode();
-        showPlannerView();
-        promptMergeAutonCpp();
-        showToast("Loaded 60-Second Full Field Skills routine into planner!");
-      };
-    }
-
-    if (btnTplSoloAwp) {
-      btnTplSoloAwp.onclick = () => {
-        paths = [
-          {
-            id: "path_solo_awp",
-            name: "Solo Autonomous Win Point",
-            pose: { x: -60, y: 24, theta: 90 },
-            actions: [
-              { id: "act_awp1", type: "moveToPoint", x: -36, y: 24, timeout: 1500, maxSpeed: 127, minSpeed: 0, earlyExitRange: 0, forwards: true, label: "Cross Line", async: false },
-              { id: "act_awp2", type: "intakeMotor", speed: 127, label: "Score Preload", delay: 400 },
-              { id: "act_awp3", type: "turnToHeading", theta: 180, timeout: 1200, maxSpeed: 110, minSpeed: 0, earlyExitRange: 0, label: "Turn To Ladder", async: false },
-              { id: "act_awp4", type: "moveToPose", x: 0, y: 0, theta: 180, timeout: 2200, maxSpeed: 100, minSpeed: 0, earlyExitRange: 0, forwards: true, label: "Touch Ladder", async: false }
-            ]
-          }
-        ];
-        activePathId = paths[0].id;
-        bindActive();
-        syncPathSelect();
-        syncStartInputs();
-        renderFlow();
-        generateCode();
-        showPlannerView();
-        promptMergeAutonCpp();
-        showToast("Loaded Solo Autonomous Win Point routine into planner!");
-      };
-    }
+    });
 
     // Tools Dropdown wiring
     const btnToolsDropdown = document.getElementById("btnToolsDropdown");
@@ -17051,7 +16813,7 @@ lemlib::ControllerSettings ${currentMode}_controller(
       }
 
       if (statusBadge) {
-        statusBadge.textContent = `● ${replayAnalysis.sampleCount} Telemetry Samples Loaded (${(replayAnalysis.durationMs / 1000).toFixed(1)}s)`;
+        statusBadge.textContent = `${activeScenario ? "Sample run" : "Your log"}: ${replayAnalysis.sampleCount} points, ${(replayAnalysis.durationMs / 1000).toFixed(1)} s`;
       }
 
       if (kpiMax) kpiMax.textContent = `${replayAnalysis.maxErrorInches}"`;
@@ -17433,8 +17195,8 @@ lemlib::ControllerSettings ${currentMode}_controller(
 
     // Sample button
     document.getElementById("btnReplayLoadSample")?.addEventListener("click", () => {
+      scenarioBtns.forEach(b => b.classList.toggle("active", b.getAttribute("data-scenario") === "slip"));
       reloadAnalysis("slip");
-      alert("Loaded official sample VRC match log with acceleration wheel slip!");
     });
 
     // File input
@@ -17457,27 +17219,13 @@ lemlib::ControllerSettings ${currentMode}_controller(
             activeScenario = null;
             scenarioBtns.forEach(b => b.classList.remove("active"));
             reloadAnalysis(null);
-            alert(`Successfully imported ${parsed.length} odometry samples from ${file.name}!`);
+            showToast(`Imported ${parsed.length} points from ${file.name}`);
           } else {
-            alert("Could not parse odometry points from file. Please ensure it has time, x, y, and theta columns.");
+            alert("Couldn't read any positions from that file. It needs time, x, y and theta columns.");
           }
         }
       };
       reader.readAsText(file);
-    });
-
-    // From V5 Brain
-    document.getElementById("btnReplayFromBrain")?.addEventListener("click", async () => {
-      if (window.V5BrainSerial) {
-        if (!window.V5BrainSerial.isConnected) {
-          if (confirm("VEX V5 Brain is not connected. Connect via USB Web Serial now?")) {
-            await window.V5BrainSerial.connect();
-          }
-          if (!window.V5BrainSerial.isConnected) return;
-        }
-        reloadAnalysis("slip");
-        alert("Synced odometry stream from connected VEX V5 Brain USB CDC port!");
-      }
     });
 
     // Export report

@@ -1,18 +1,13 @@
 /**
- * VEX V5 LemLib Path Planner - VRC OVERRIDE (2026-27) Game Engine & Dynamic Element Tracker
- * Official Rules & Terminology Reference:
- * - Game Pieces: PINS (Red Pins, Blue Pins, Yellow Pins). Total 63 pins on field.
- * - Toggles: 4 Field Toggles on perimeter walls. Turned CW or CCW to set Alliance Color.
- * - Loaders: 4 Wall Match Loaders adjacent to alliance stations (always have a pin ready).
- * - Goals: 9 Goals (1 Neutral Tall center, 4 Neutral Quadrant, 2 Red Alliance, 2 Blue Alliance).
- * - Stacking: Pins stacked on goals (track colored vs yellow pins).
- * - Robot Capacity: Exactly ONE pin at a time on the robot.
- * 
- * Comment Trigger Mechanics:
- * - "// pin collected" -> Grabs nearest pin (field or loader), carries on bot. Loader replenishes immediately.
- * - "// pin deposited" -> Drops carried pin into nearest goal, stacks on goal.
- * - "// turn toggle CW" -> Turns nearest wall toggle Clockwise, sets Red alliance.
- * - "// turn toggle CCW" -> Turns nearest wall toggle Counter-Clockwise, sets Blue alliance.
+ * Scores a routine for V5RC Override (2026-27) from the comments on its blocks. Setup and rules are from
+ * game manual 2.0; what each thing is worth is in override-points.js.
+ *
+ * - "// pin collected": picks up the nearest pin on the field, or one from a loader. One pin at a time.
+ * - "// pin deposited": places it on the nearest goal. With nothing collected, it's the preload.
+ * - "// turn toggle CW": turns the nearest toggle clockwise, to red.
+ * - "// turn toggle CCW": turns it counter-clockwise, to blue.
+ *
+ * Cups aren't tracked, so each pin counts once, for the half that shows.
  */
 
 (function (root, factory) {
@@ -51,53 +46,32 @@
     { id: "toggle_south", name: "South Wall Toggle", wall: "south", x: 0.0, y: -70.5, state: "neutral", rotation: 0, label: "South Toggle" },
   ];
 
-  // 9 Official Override Goals
+  // The 9 goals: two red, two blue, four neutral and the tall one in the Midfield
   const DEFAULT_GOALS = [
-    { id: "goal_center", name: "Neutral Tall Goal (Center)", type: "neutral_tall", color: "yellow", x: 0.0, y: 0.0, height: 8.7, radius: 4.2 },
-    { id: "goal_neutral_tl", name: "Neutral Goal (Top-Left)", type: "neutral_short", color: "yellow", x: -24.0, y: 48.0, height: 5.8, radius: 3.6 },
-    { id: "goal_neutral_ml", name: "Neutral Goal (Mid-Left)", type: "neutral_short", color: "yellow", x: -48.0, y: 24.0, height: 5.8, radius: 3.6 },
-    { id: "goal_neutral_mr", name: "Neutral Goal (Mid-Right)", type: "neutral_short", color: "yellow", x: 48.0, y: -24.0, height: 5.8, radius: 3.6 },
-    { id: "goal_neutral_br", name: "Neutral Goal (Bottom-Right)", type: "neutral_short", color: "yellow", x: 24.0, y: -48.0, height: 5.8, radius: 3.6 },
-    { id: "goal_red_1", name: "Red Alliance Goal 1", type: "alliance", color: "red", x: -48.0, y: -24.0, height: 3.25, radius: 3.6 },
-    { id: "goal_red_2", name: "Red Alliance Goal 2", type: "alliance", color: "red", x: -24.0, y: -48.0, height: 3.25, radius: 3.6 },
-    { id: "goal_blue_1", name: "Blue Alliance Goal 1", type: "alliance", color: "blue", x: 48.0, y: 24.0, height: 3.25, radius: 3.6 },
-    { id: "goal_blue_2", name: "Blue Alliance Goal 2", type: "alliance", color: "blue", x: 24.0, y: 48.0, height: 3.25, radius: 3.6 },
+    { id: "goal_center", name: "Midfield Goal", type: "neutral_tall", color: "yellow", x: 0.0, y: 0.0, height: 8.7, radius: 4.2 },
+    { id: "goal_neutral_tl", name: "Neutral Goal (top left)", type: "neutral_short", color: "yellow", x: -24.0, y: 48.0, height: 5.8, radius: 3.6 },
+    { id: "goal_neutral_ml", name: "Neutral Goal (middle left)", type: "neutral_short", color: "yellow", x: -48.0, y: 24.0, height: 5.8, radius: 3.6 },
+    { id: "goal_neutral_mr", name: "Neutral Goal (middle right)", type: "neutral_short", color: "yellow", x: 48.0, y: -24.0, height: 5.8, radius: 3.6 },
+    { id: "goal_neutral_br", name: "Neutral Goal (bottom right)", type: "neutral_short", color: "yellow", x: 24.0, y: -48.0, height: 5.8, radius: 3.6 },
+    { id: "goal_red_1", name: "Red Goal 1", type: "alliance", color: "red", x: -48.0, y: -24.0, height: 3.25, radius: 3.6 },
+    { id: "goal_red_2", name: "Red Goal 2", type: "alliance", color: "red", x: -24.0, y: -48.0, height: 3.25, radius: 3.6 },
+    { id: "goal_blue_1", name: "Blue Goal 1", type: "alliance", color: "blue", x: 48.0, y: 24.0, height: 3.25, radius: 3.6 },
+    { id: "goal_blue_2", name: "Blue Goal 2", type: "alliance", color: "blue", x: 24.0, y: 48.0, height: 3.25, radius: 3.6 },
   ];
 
-  // Starting Field Pins (Red, Blue, and Yellow Pins distributed on tiles)
+  // The 32 pins that start on the tiles (figure FO-2). A pin has two halves: color is the half facing up,
+  // or for the ones lying on the Autonomous Line, the half that isn't yellow. In a match the five neutral
+  // goals start with a yellow pin each as well.
+  const lyingAround = (x, y) => [
+    { color: "blue", x, y: y + 5 }, { color: "blue", x: x + 5, y },
+    { color: "red", x, y: y - 5 }, { color: "red", x: x - 5, y },
+  ];
   const DEFAULT_FIELD_PINS = [
-    // Center Neutral Pins
-    { id: "pin_c_yel_1", color: "yellow", x: -8.0, y: 8.0 },
-    { id: "pin_c_yel_2", color: "yellow", x: 8.0, y: 8.0 },
-    { id: "pin_c_yel_3", color: "yellow", x: -8.0, y: -8.0 },
-    { id: "pin_c_yel_4", color: "yellow", x: 8.0, y: -8.0 },
-    { id: "pin_c_yel_5", color: "yellow", x: 0.0, y: 16.0 },
-    { id: "pin_c_yel_6", color: "yellow", x: 0.0, y: -16.0 },
-    { id: "pin_c_yel_7", color: "yellow", x: -16.0, y: 0.0 },
-    { id: "pin_c_yel_8", color: "yellow", x: 16.0, y: 0.0 },
-
-    // Red Alliance Quadrant Pins
-    { id: "pin_red_1", color: "red", x: -48.0, y: 48.0 },
-    { id: "pin_red_2", color: "red", x: -36.0, y: 36.0 },
-    { id: "pin_red_3", color: "red", x: -48.0, y: -12.0 },
-    { id: "pin_red_4", color: "red", x: -12.0, y: -48.0 },
-    { id: "pin_red_5", color: "red", x: -36.0, y: -36.0 },
-    { id: "pin_red_6", color: "red", x: -60.0, y: 24.0 },
-    { id: "pin_red_7", color: "red", x: -24.0, y: 60.0 },
-    { id: "pin_red_8", color: "red", x: -60.0, y: -24.0 },
-    { id: "pin_red_9", color: "red", x: -24.0, y: -60.0 },
-
-    // Blue Alliance Quadrant Pins
-    { id: "pin_blue_1", color: "blue", x: 48.0, y: -48.0 },
-    { id: "pin_blue_2", color: "blue", x: 36.0, y: -36.0 },
-    { id: "pin_blue_3", color: "blue", x: 48.0, y: 12.0 },
-    { id: "pin_blue_4", color: "blue", x: 12.0, y: 48.0 },
-    { id: "pin_blue_5", color: "blue", x: 36.0, y: 36.0 },
-    { id: "pin_blue_6", color: "blue", x: 60.0, y: -24.0 },
-    { id: "pin_blue_7", color: "blue", x: 24.0, y: -60.0 },
-    { id: "pin_blue_8", color: "blue", x: 60.0, y: 24.0 },
-    { id: "pin_blue_9", color: "blue", x: 24.0, y: 60.0 },
-  ];
+    ...lyingAround(-48, 48), ...lyingAround(-24, 24), ...lyingAround(24, -24), ...lyingAround(48, -48),
+    { color: "red", x: -24, y: 0 }, { color: "red", x: 0, y: -24 }, { color: "blue", x: 0, y: 24 }, { color: "blue", x: 24, y: 0 },
+    ...[[-48, -48], [-24, -24], [24, 24], [48, 48], [-24, 69], [24, 69], [-24, -69], [24, -69], [-69, 24], [-69, -24], [69, 24], [69, -24]]
+      .map(([x, y]) => ({ color: "yellow", x, y })),
+  ].map((pin, i) => ({ id: `pin_${i + 1}`, ...pin }));
 
   // Dynamic State - Default state is OFF (disabled)
   let isEnabled = false;
@@ -106,6 +80,7 @@
   let toggles = [];
   let goals = [];
   let carriedPin = null; // Robot carries exactly ONE pin at a time
+  let placedPins = 0;    // By the routine, not counting the pins that start in goals
   let allianceColor = "red"; // 'red' | 'blue'
   let gameMode = "match15"; // 'match15' | 'skills60'
   let pinCounter = 100;
@@ -144,6 +119,7 @@
 
   function resetFieldElements() {
     carriedPin = null;
+    placedPins = 0;
     executedActionTriggers.clear();
 
     // Initialize Loaders (each with a ready pin)
@@ -160,15 +136,19 @@
       rotationDeg: 0,
     }));
 
-    // Initialize Goals with empty stacked pins
-    goals = DEFAULT_GOALS.map((g) => ({
-      ...g,
-      stackedPins: [],
-      redCount: 0,
-      blueCount: 0,
-      yellowCount: 0,
-      totalCount: 0,
-    }));
+    // In a match the neutral goals start with a yellow pin. In skills every goal starts empty (<RSC4>).
+    goals = DEFAULT_GOALS.map((g) => {
+      const startPins = gameMode !== "skills60" && g.color === "yellow" ? 1 : 0;
+      return {
+        ...g,
+        startPins,
+        stackedPins: startPins ? [{ id: `pin_${g.id}`, color: "yellow" }] : [],
+        redCount: 0,
+        blueCount: 0,
+        yellowCount: startPins,
+        totalCount: startPins,
+      };
+    });
 
     // Initialize Field Pins
     pins = DEFAULT_FIELD_PINS.map((p) => ({
@@ -319,11 +299,8 @@
    */
   function depositCarriedPin(robotX, robotY) {
     if (goals.length === 0) resetFieldElements();
-    // If not holding a pin, auto-collect an alliance pin first so depositing always succeeds
-    if (!carriedPin) {
-      collectNearestPin(robotX, robotY);
-    }
-    if (!carriedPin) return null;
+    // Nothing collected first? Every robot starts with a preload in its own colour
+    if (!carriedPin) carriedPin = { id: `pin_preload_${++pinCounter}`, color: allianceColor, x: robotX, y: robotY, state: "held", goalId: null };
 
     let nearestGoal = null;
     let nearestDist = 9999;
@@ -354,6 +331,7 @@
     else nearestGoal.yellowCount++;
 
     nearestGoal.totalCount = nearestGoal.stackedPins.length;
+    placedPins++;
 
     const deposited = carriedPin;
     carriedPin = null;
@@ -394,7 +372,8 @@
   }
 
   /**
-   * Evaluates the entire routine ahead of time for static projected scoring & visual stacking
+   * Scores the whole routine without playing it. posesList is the start pose, then where the robot is
+   * after each action.
    */
   function evaluateFullRoutine(actionsList, posesList, botConfig) {
     resetFieldElements();
@@ -402,6 +381,7 @@
 
     let curX = (posesList && posesList[0] && !isNaN(posesList[0].x)) ? posesList[0].x : 0;
     let curY = (posesList && posesList[0] && !isNaN(posesList[0].y)) ? posesList[0].y : 0;
+    let curTheta = (posesList && posesList[0] && posesList[0].theta) || 0;
 
     for (let i = 0; i < actionsList.length; i++) {
       const a = actionsList[i];
@@ -413,11 +393,7 @@
         py = posesList[i + 1].y;
         curX = px;
         curY = py;
-      } else if (a.x != null && a.y != null && !isNaN(Number(a.x)) && !isNaN(Number(a.y)) && a.type !== "turnToPoint") {
-        px = Number(a.x);
-        py = Number(a.y);
-        curX = px;
-        curY = py;
+        curTheta = posesList[i + 1].theta || 0;
       }
 
       const triggers = parseOverrideTriggers(a);
@@ -436,7 +412,7 @@
       }
     }
 
-    return calculateScore();
+    return calculateScore({ x: curX, y: curY, theta: curTheta }, botConfig);
   }
 
   /**
@@ -476,16 +452,44 @@
       }
     }
 
-    return calculateScore(robotPose);
+    return calculateScore();
+  }
+
+  // A quadrant is the triangle between two of the diagonal lines: two goals and the toggle on that wall.
+  // The west and south ones are red and hold the red goals. The centre goal is in the Midfield, not a quadrant.
+  function quadrantOf(goal) {
+    if (goal.x === 0 && goal.y === 0) return null;
+    const side = Math.abs(goal.x) > Math.abs(goal.y) ? (goal.x < 0 ? "west" : "east") : (goal.y < 0 ? "south" : "north");
+    return { color: side === "west" || side === "south" ? "red" : "blue", toggle: toggles.find((t) => t.wall === side) };
+  }
+
+  // Is any part of the robot over the Midfield, the diamond that reaches 24" from the centre?
+  function touchesMidfield(robotPose, bot) {
+    const hl = ((bot && bot.robotL) || 14) / 2;
+    const hw = ((bot && bot.robotW) || 14) / 2;
+    const rad = ((robotPose.theta || 0) * Math.PI) / 180;
+    for (let i = -4; i <= 4; i++) {
+      for (let j = -4; j <= 4; j++) {
+        const along = (i / 4) * hl, across = (j / 4) * hw;
+        const x = robotPose.x + along * Math.sin(rad) + across * Math.cos(rad);
+        const y = robotPose.y + along * Math.cos(rad) - across * Math.sin(rad);
+        if (Math.abs(x) + Math.abs(y) <= 24) return true;
+      }
+    }
+    return false;
   }
 
   /**
-   * Computes official VRC Override match score
+   * Scores the field by the Override game manual: <SC3> to <SC7> for the 15 s autonomous period and
+   * <RSC3> for skills. Points come from override-points.js.
+   * endPose is where the robot finishes. Without it (mid-run), the Midfield isn't counted.
    */
-  function calculateScore(robotPose) {
-    let redScore = 0;
-    let blueScore = 0;
-    let totalPinsStacked = 0;
+  function calculateScore(endPose, botConfig) {
+    const skills = gameMode === "skills60";
+    // The Midfield only counts at the end of a match, so never in a 15 s autonomous period
+    const endsInMidfield = skills && !!endPose && touchesMidfield(endPose, botConfig);
+    const red = { pins: 0, yellow: 0, robots: endsInMidfield ? 1 : 0 };
+    const blue = { pins: 0, yellow: 0, robots: 0 };
     let redTogglesOwned = 0;
     let blueTogglesOwned = 0;
 
@@ -495,31 +499,29 @@
     }
 
     for (const goal of goals) {
-      totalPinsStacked += goal.totalCount;
-
-      redScore += goal.redCount * 5;
-      blueScore += goal.blueCount * 5;
-
-      if (redTogglesOwned > 0) {
-        redScore += goal.yellowCount * 10;
-      }
-      if (blueTogglesOwned > 0) {
-        blueScore += goal.yellowCount * 10;
-      }
+      const quadrant = quadrantOf(goal);
+      const owner = quadrant ? quadrant.toggle.state : (endsInMidfield ? "red" : "neutral");
+      // In skills a pin or toggle only counts in a quadrant of its own colour. In a match any goal will do.
+      const counts = (color) => !skills || !quadrant || quadrant.color === color;
+      if (counts("red")) red.pins += goal.redCount;
+      if (counts("blue")) blue.pins += goal.blueCount;
+      if (owner === "red" && counts("red")) red.yellow += goal.yellowCount;
+      if (owner === "blue" && counts("blue")) blue.yellow += goal.yellowCount;
     }
 
-    redScore += redTogglesOwned * 10;
-    blueScore += blueTogglesOwned * 10;
-
-    const myScore = (allianceColor === "blue") ? blueScore : redScore;
+    const redScore = OverrideGame.allianceScore(red);
+    const blueScore = OverrideGame.allianceScore(blue);
+    // A skills run scores pins of both colours
+    const myScore = skills ? redScore + blueScore : allianceColor === "blue" ? blueScore : redScore;
 
     return {
       totalScore: myScore,
       redScore,
       blueScore,
-      totalPinsStacked,
+      totalPinsStacked: placedPins,
       redTogglesOwned,
       blueTogglesOwned,
+      endsInMidfield,
       carriedPin: carriedPin ? { ...carriedPin } : null,
       loaders: loaders.map((l) => ({ ...l })),
       toggles: toggles.map((t) => ({ ...t })),
@@ -587,7 +589,7 @@
 
     // 2. Draw Stacked Pins directly ON the Goals (Clean 3D stacked pins, no text badges)
     for (const goal of goals) {
-      if (!goal.totalCount || goal.totalCount <= 0) continue;
+      if (goal.totalCount === goal.startPins) continue; // nothing added; the field picture shows the first one
 
       const { cx, cy } = fieldToCanvas(goal.x, goal.y);
       const goalR = (goal.radius || GOAL_BASE_RADIUS) * scale;
@@ -683,8 +685,31 @@
     ctx.restore();
   }
 
+  // Fills in the score above the field and in the Scoring panel, which the planner and Team pages both have
+  function showScore(res) {
+    const set = (id, text) => {
+      const el = document.getElementById(id);
+      if (el && el.textContent !== text) el.textContent = text;
+    };
+    const count = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+    const toggled = res.redTogglesOwned + res.blueTogglesOwned;
+    const held = res.carriedPin ? res.carriedPin.color : "";
+
+    set("simHudScore", `${res.totalScore} pts · ${count(res.totalPinsStacked, "pin")} · ${count(toggled, "toggle")}${held ? " · 1 held" : ""}`);
+    set("scoreModalTotalPoints", `${res.totalScore} pts`);
+    set("scoreModalStackedCount", String(res.totalPinsStacked));
+    set("scoreModalTogglesCount", `${res.redTogglesOwned} red, ${res.blueTogglesOwned} blue`);
+    set("scoreModalCarriedPin", held ? `${held[0].toUpperCase()}${held.slice(1)} pin` : "Nothing");
+    const midfield = document.getElementById("scoreModalMidfield");
+    if (midfield) {
+      midfield.hidden = !res.endsInMidfield;
+      midfield.textContent = `Ends in the Midfield (+${OverrideGame.POINTS.midfield})`;
+    }
+  }
+
   return {
     init,
+    showScore,
     setEnabled,
     getIsEnabled,
     setAllianceColor,

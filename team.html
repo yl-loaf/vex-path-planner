@@ -2,26 +2,51 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Plan VEX Autons with Your Team · VEX LemLib</title>
+  <meta name="description" content="Edit VEX V5 autonomous routines together. Create a team, share a join code, and see teammates' changes on the same field. Needs a Google account." />
+  <link rel="canonical" href="https://yl-loaf.github.io/vex-path-planner/team.html" />
+  <meta name="robots" content="max-image-preview:large" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="VEX LemLib" />
+  <meta property="og:title" content="Plan VEX Autons with Your Team" />
+  <meta property="og:description" content="Edit VEX V5 autonomous routines together. Create a team, share a join code, and see teammates' changes on the same field. Needs a Google account." />
+  <meta property="og:url" content="https://yl-loaf.github.io/vex-path-planner/team.html" />
+  <meta property="og:image" content="https://yl-loaf.github.io/vex-path-planner/share.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="An autonomous routine drawn on the VEX Override field in the path planner" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "VEX path planner",
+        "item": "https://yl-loaf.github.io/vex-path-planner/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "Team",
+        "item": "https://yl-loaf.github.io/vex-path-planner/team.html"
+      }
+    ]
+  }
+  </script>
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png" />
   <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
   <link rel="shortcut icon" href="favicon.ico" />
-  <link rel="icon" href="https://yl-loaf.github.io/vex-path-planner/favicon.ico" type="image/x-icon" />
-  <link rel="canonical" href="https://yl-loaf.github.io/vex-path-planner/team.html" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>Real-Time Team Collaboration · VEX V5 LemLib Suite</title>
-  <meta name="description" content="Collaborate in real time with teammates on VEX V5 LemLib autonomous paths. Live multi-user cursor editing, strategy consensus voting, collaborative field pin comments, and up to 500 version history checkpoints." />
-  <meta property="og:title" content="Real-Time Team Collaboration · VEX V5 LemLib Suite" />
-  <meta property="og:description" content="Multi-user real-time path planning, live cursors, strategy voting, and 500-entry version history for VEX robotics teams." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs/editor/editor.main.css" />
-  <link rel="stylesheet" href="style.css?v=20261225.k11" />
+  <link rel="preload" href="fonts/ibm-plex-sans-latin.woff2?v=1" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="style.css?v=20261229.k1" />
   <script>
     (function () {
       try {
@@ -68,16 +93,16 @@
       to { transform: rotate(360deg); }
     }
   </style>
-  <script src="link-preload.js?v=20261225.k11" defer></script>
-  <script src="offline.js?v=20261225.k11" defer></script>
+  <script src="link-preload.js?v=20261229.k1" defer></script>
+  <script src="offline.js?v=20261229.k1" defer></script>
 </head>
 <body class="team-page-body setup-mode" style="min-height:100vh;height:auto;overflow-y:auto;">
   <div id="app" class="team-app-container setup-active" style="min-height:100vh;height:auto;overflow-y:auto;">
     <!-- Top Unified Navigation Bar -->
     <header class="suite-header">
-      <a href="index.html#home" class="suite-brand" title="Home">VEX LemLib</a>
+      <a href="./#home" class="suite-brand" title="Home">VEX LemLib</a>
       <nav class="suite-nav" aria-label="Main">
-        <a href="index.html" class="suite-nav-link">Planner</a>
+        <a href="./" class="suite-nav-link">Planner</a>
         <a href="ide.html" class="suite-nav-link">IDE</a>
         <a href="translator.html" class="suite-nav-link">Translator</a>
         <a href="tools.html" class="suite-nav-link">Tools</a>
@@ -912,11 +937,11 @@
         <div class="modal-body">
           <div class="form-group">
             <label for="txtStratTitle">Strategy Name / Match Target</label>
-            <input type="text" id="txtStratTitle" class="form-input" placeholder="e.g. Plan A: 6-Ring Center Rush &amp; Descore" />
+            <input type="text" id="txtStratTitle" class="form-input" placeholder="e.g. Plan A: win point with a strong partner" />
           </div>
           <div class="form-group">
             <label for="txtStratDesc">Notes for the drive team</label>
-            <textarea id="txtStratDesc" class="form-input" rows="3" placeholder="e.g. Clamp alliance mogo immediately, sweep side rings, driver clears corner zone before 14s..."></textarea>
+            <textarea id="txtStratDesc" class="form-input" rows="3" placeholder="e.g. We take the west quadrant and its toggle. Partner takes the south."></textarea>
           </div>
           <div class="form-group">
             <label for="selStratRoutine">Routine</label>
@@ -1395,7 +1420,7 @@
           <div class="scoring-modal-title-wrap">
             <span class="scoring-badge">Override 2026-27</span>
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-              <h2 id="scoringModalTitle" style="margin:0;">Scoring <span class="badge-beta-text">BETA</span></h2>
+              <h2 id="scoringModalTitle" style="margin:0;">Scoring</h2>
             </div>
           </div>
           <button type="button" id="scoringModalClose" class="modal-close-btn" title="Close (Esc)">&times;</button>
@@ -1403,7 +1428,7 @@
 
         <div class="scoring-modal-body">
           <p class="scoring-modal-desc">
-            Simulates official <strong>VRC Override (2026-27)</strong> field mechanics: <strong>Pins</strong> (63 on field), <strong>4 Wall Loaders</strong> (always ready), <strong>4 Perimeter Toggles</strong> (CW/CCW), and <strong>9 Goals</strong> with live pin stacking. Robot carries exactly <strong>1 Pin at a time</strong>.
+            Adds up the points from the comments on a routine's blocks, using game manual 2.0. The robot starts with its preload and holds one pin at a time. Cups aren't counted.
           </p>
 
           <div class="scoring-master-panel">
@@ -1411,26 +1436,23 @@
               <label class="collision-toggle-switch">
                 <input type="checkbox" id="chkScoringMaster" checked />
                 <span class="collision-slider"></span>
-                <span class="collision-toggle-text"><strong>Track score (beta)</strong></span>
+                <span class="collision-toggle-text"><strong>Track score</strong></span>
               </label>
-              <div class="scoring-status-pill active" id="scoringModalStatusPill">
-                Beta: Active &amp; Tracking
-              </div>
             </div>
 
             <div class="scoring-config-grid">
               <div class="scoring-config-item">
-                <label>Alliance Color</label>
+                <label for="selScoringAlliance">Alliance</label>
                 <select id="selScoringAlliance" class="scoring-select">
-                  <option value="red" selected>Red Alliance</option>
-                  <option value="blue">Blue Alliance</option>
+                  <option value="red" selected>Red</option>
+                  <option value="blue">Blue</option>
                 </select>
               </div>
               <div class="scoring-config-item">
-                <label>Competition Mode</label>
+                <label for="selScoringGameMode">Period</label>
                 <select id="selScoringGameMode" class="scoring-select">
-                  <option value="match15" selected>15s Match Autonomous</option>
-                  <option value="skills60">60s Autonomous Skills</option>
+                  <option value="match15" selected>15 s autonomous</option>
+                  <option value="skills60">60 s skills</option>
                 </select>
               </div>
             </div>
@@ -1439,51 +1461,40 @@
           <div class="scoring-live-scoreboard">
             <div class="score-hero-box">
               <span class="score-hero-label">Score</span>
-              <div class="score-hero-val" id="scoreModalTotalPoints">0 <span class="score-unit">pts</span></div>
-              <span class="score-awp-badge" id="scoreModalAwpBadge">Toggles Owned: 0/4 · Pins Stacked: 0</span>
+              <div class="score-hero-val" id="scoreModalTotalPoints">0 pts</div>
+              <span class="score-extra" id="scoreModalMidfield" hidden></span>
             </div>
 
             <div class="score-breakdown-grid">
               <div class="score-metric-cell">
-                <span class="score-cell-label">Carried Pin</span>
-                <strong class="score-cell-val" id="scoreModalCarriedPin">None (Empty)</strong>
-                <span class="score-cell-sub">Max 1 Pin on Robot</span>
+                <span class="score-cell-label">Pins placed</span>
+                <strong class="score-cell-val" id="scoreModalStackedCount">0</strong>
+                <span class="score-cell-sub">5 points each, or 10 for a yellow pin you own</span>
               </div>
               <div class="score-metric-cell">
-                <span class="score-cell-label">Pins Stacked on Goals</span>
-                <strong class="score-cell-val" id="scoreModalStackedCount">0 Pins</strong>
-                <span class="score-cell-sub">5 pts / color · 10 pts / yellow</span>
+                <span class="score-cell-label">Toggles set</span>
+                <strong class="score-cell-val" id="scoreModalTogglesCount">0 red, 0 blue</strong>
+                <span class="score-cell-sub">Decide who owns the yellow pins</span>
               </div>
               <div class="score-metric-cell">
-                <span class="score-cell-label">Toggles Controlled</span>
-                <strong class="score-cell-val" id="scoreModalTogglesCount">0 Active</strong>
-                <span class="score-cell-sub">CW / CCW wall triggers</span>
-              </div>
-              <div class="score-metric-cell">
-                <span class="score-cell-label">Match Loaders</span>
-                <strong class="score-cell-val" id="scoreModalLoaderStatus">4 Ready</strong>
-                <span class="score-cell-sub">Replenishing Pins</span>
+                <span class="score-cell-label">Holding</span>
+                <strong class="score-cell-val" id="scoreModalCarriedPin">Nothing</strong>
+                <span class="score-cell-sub">One pin at a time</span>
               </div>
             </div>
           </div>
 
-          <div class="scoring-subsystem-bar">
-            <div class="subsystem-status-chip" id="subsystemChipPin">
-              <span class="sub-dot off" id="dotSubPin"></span>
-              <span>Robot Pin: <strong id="lblSubPin">NONE</strong></span>
-            </div>
-            <button type="button" class="btn-sub-quick" id="btnTestCollectPin" title="Trigger pin collection">Collect Pin</button>
-            <button type="button" class="btn-sub-quick" id="btnTestDepositPin" title="Deposit carried pin into nearest goal">Deposit Pin</button>
-            <button type="button" class="btn-sub-quick" id="btnTestToggleCW" title="Turn nearest toggle CW">Toggle CW</button>
-            <button type="button" class="btn-sub-quick" id="btnTestToggleCCW" title="Turn nearest toggle CCW">Toggle CCW</button>
-            <button type="button" class="btn-sub-quick" id="btnResetFieldElements" title="Reset all pins, toggles and goal stacks to initial field state">↺ Reset Field</button>
+          <div class="scoring-hint-box">
+            <strong>Comments it reads</strong>
+            <ul>
+              <li><code>// pin collected</code> picks up the nearest pin on the field or from a loader.</li>
+              <li><code>// pin deposited</code> places it on the nearest goal. With nothing collected, that's the preload.</li>
+              <li><code>// turn toggle CW</code> sets the nearest toggle to red, and <code>// turn toggle CCW</code> to blue.</li>
+            </ul>
           </div>
         </div>
 
         <div class="scoring-modal-footer">
-          <span class="scoring-footer-note">
-            <strong>VRC Override (2026-27):</strong> 63 Pins, 4 Wall Loaders, 4 Perimeter Toggles, 9 Stacking Goals.
-          </span>
           <button type="button" id="scoringModalDoneBtn" class="primary">Done</button>
         </div>
       </div>
@@ -1502,7 +1513,7 @@
 
         <div class="collision-modal-body">
           <p class="collision-modal-desc">
-            Evaluates real-time geometric collisions between your robot's chassis and the field map, including perimeter walls, match loaders, mobile goals, and ladder structure.
+            Evaluates real-time geometric collisions between your robot's chassis and the field map, including perimeter walls, match loaders and goals.
           </p>
 
           <div class="collision-master-panel">
@@ -1524,15 +1535,11 @@
               </label>
               <label class="collision-sub-toggle">
                 <input type="checkbox" id="chkCollisionGoals" checked />
-                <span>Check Mobile Goals (8 Field Mogos)</span>
+                <span>Check Goals (8)</span>
               </label>
               <label class="collision-sub-toggle">
                 <input type="checkbox" id="chkCollisionWalls" checked />
                 <span>Check Field Walls (±70.5")</span>
-              </label>
-              <label class="collision-sub-toggle">
-                <input type="checkbox" id="chkCollisionLadder" checked />
-                <span>Check Center Ladder Structure</span>
               </label>
               <label class="collision-sub-toggle">
                 <input type="checkbox" id="chkCollisionOverlays" checked />
@@ -1615,24 +1622,24 @@
   </div>
 
   <!-- Scripts -->
-  <script src="version.js?v=20261225.k11"></script>
+  <script src="version.js?v=20261229.k1"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script src="firebase-config.js?v=20261225.k11"></script>
-  <script src="analytics-tracker.js?v=20261225.k11"></script>
-  <script src="feedback-replies.js?v=20261225.k11"></script>
-  <script src="theme.js?v=20261225.k11"></script>
-  <script src="cpp-parser.js?v=20261225.k11"></script>
-  <script src="codegen.js?v=20261225.k11"></script>
-  <script src="starter-projects.js?v=20261225.k11"></script>
-  <script src="project-manager.js?v=20261225.k11"></script>
-  <script src="v5-brain-serial.js?v=20261225.k11"></script>
-  <script src="scoring-engine.js?v=20261225.k11"></script>
-  <script src="match-analysis-engine.js?v=20261225.k11"></script>
-  <script src="google-drive-sync.js?v=20261225.k11"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs/loader.min.js"></script>
-  <script src="team-store.js?v=20261225.k11"></script>
-  <script src="team.js?v=20261225.k11"></script>
+  <script src="firebase-config.js?v=20261229.k1"></script>
+  <script src="analytics-tracker.js?v=20261229.k1"></script>
+  <script src="feedback-replies.js?v=20261229.k1"></script>
+  <script src="theme.js?v=20261229.k1"></script>
+  <script src="cpp-parser.js?v=20261229.k1"></script>
+  <script src="codegen.js?v=20261229.k1"></script>
+  <script src="starter-projects.js?v=20261229.k1"></script>
+  <script src="project-manager.js?v=20261229.k1"></script>
+  <script src="v5-brain-serial.js?v=20261229.k1"></script>
+  <script src="override-points.js?v=20261229.k1"></script>
+  <script src="scoring-engine.js?v=20261229.k1"></script>
+  <script src="match-analysis-engine.js?v=20261229.k1"></script>
+  <script src="google-drive-sync.js?v=20261229.k1"></script>
+  <script src="team-store.js?v=20261229.k1"></script>
+  <script src="team.js?v=20261229.k1"></script>
 </body>
 </html>

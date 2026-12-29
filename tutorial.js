@@ -1,14 +1,11 @@
-/**
- * VEX V5 LemLib Suite - Interactive Onboarding Tutorial
- * Handles new user onboarding for fresh browser visits, new IP addresses,
- * and newly authenticated Google accounts, with spotlighting and visual walkthroughs.
- */
+// tutorial.js - The tour of the planner. It never opens by itself: a small notice offers it to people
+// who haven't seen it, and the menu can open it at any time.
 (function (global) {
   "use strict";
 
   const STORAGE_KEY_GLOBAL = "lemlib_tutorial_completed_v1";
   const STORAGE_KEY_PREFIX_USER = "lemlib_tutorial_user_";
-  const STORAGE_KEY_SEEN_MODAL = "lemlib_tutorial_seen_prompt";
+  const STORAGE_KEY_OFFERED = "lemlib_tutorial_seen_prompt"; // offered at most once per visit
 
   const TUTORIAL_STEPS = [
     {
@@ -16,7 +13,7 @@
       badge: "1 of 8",
       targetSelector: ".suite-header",
       content: `
-        <p>This is the path planner. You build a routine from blocks on the left, see it on the field, and export it as C++.</p>
+        <p>In the planner you build a routine from blocks, see it on the field, and export it as C++.</p>
         <p>The field is 144″ square with (0, 0) at the centre. Heading 0° points up and increases clockwise.</p>
       `
     },
@@ -109,88 +106,56 @@
       this.active = false;
       this.modalEl = null;
       this.spotlightEl = null;
+      this.offerEl = null;
       this.init();
     }
 
     init() {
       if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", () => this.checkAutoLaunch());
+        document.addEventListener("DOMContentLoaded", () => this.offerTour());
       } else {
-        setTimeout(() => this.checkAutoLaunch(), 600);
+        this.offerTour();
       }
     }
 
-    /**
-     * Determine if the current visitor should be prompted with the tutorial:
-     * - Brand new visitor / new IP address (localStorage not set)
-     * - Newly signed in Google account that hasn't completed it
-     */
-    checkAutoLaunch() {
+    // Shows "New here?" in the corner of the planner to anyone who hasn't taken or closed it yet
+    offerTour() {
+      if (!document.getElementById("homepageView") || window.location.hash === "#home") return;
       try {
-        const hasCompletedGlobal = localStorage.getItem(STORAGE_KEY_GLOBAL) === "true";
-        const hasSeenPrompt = sessionStorage.getItem(STORAGE_KEY_SEEN_MODAL) === "true";
-
-        // Check if user is logged into Google
-        const userJson = localStorage.getItem("lemlib_saved_google_user");
-        let userUid = null;
-        if (userJson) {
-          try {
-            const parsed = JSON.parse(userJson);
-            if (parsed && parsed.uid) userUid = parsed.uid;
-          } catch (_) {}
-        }
-
-        const userCompleted = userUid ? localStorage.getItem(STORAGE_KEY_PREFIX_USER + userUid) === "true" : false;
-
-        // If neither global nor user has completed, directly launch the full tutorial on first visit:
-        if (!hasCompletedGlobal && !userCompleted && !hasSeenPrompt) {
-          sessionStorage.setItem(STORAGE_KEY_SEEN_MODAL, "true");
-          localStorage.setItem("lemlib_first_visit_done", "true");
-          setTimeout(() => {
-            if (!this.active) {
-              this.start(0);
-            }
-          }, 800);
-        }
+        const account = JSON.parse(localStorage.getItem("lemlib_saved_google_user") || "null");
+        const seen = localStorage.getItem(STORAGE_KEY_GLOBAL) === "true" ||
+          Boolean(account && account.uid && localStorage.getItem(STORAGE_KEY_PREFIX_USER + account.uid) === "true");
+        if (seen || sessionStorage.getItem(STORAGE_KEY_OFFERED) === "true") return;
+        sessionStorage.setItem(STORAGE_KEY_OFFERED, "true");
+        localStorage.setItem("lemlib_first_visit_done", "true");
       } catch (e) {
-        console.warn("Tutorial auto-launch check:", e);
+        console.warn("Couldn't check whether the tour was seen:", e);
+        return;
       }
+      setTimeout(() => { if (!this.active) this.showOffer(); }, 800);
     }
 
-    showWelcomeToast() {
-      if (this.active) return;
-      let toast = document.getElementById("tutWelcomeBanner");
-      if (!toast) {
-        toast = document.createElement("div");
-        toast.id = "tutWelcomeBanner";
-        toast.className = "tut-welcome-banner";
-        toast.innerHTML = `
-          <div class="tut-welcome-content">
-            <div class="tut-welcome-text">
-              <strong>New here?</strong>
-              <span>The tour covers blocks, simulation and export.</span>
-            </div>
-          </div>
-          <div class="tut-welcome-actions">
-            <button type="button" id="btnStartWelcomeTour" class="btn-tut-primary">Start tour</button>
-            <button type="button" id="btnDismissWelcomeTour" class="btn-tut-dismiss">Later</button>
-          </div>
-        `;
-        document.body.appendChild(toast);
-
-        document.getElementById("btnStartWelcomeTour").onclick = () => {
-          toast.remove();
-          this.start(0);
-        };
-        document.getElementById("btnDismissWelcomeTour").onclick = () => {
-          toast.remove();
-        };
-      }
+    showOffer() {
+      if (this.offerEl) return;
+      const box = document.createElement("div");
+      box.id = "tourOffer";
+      box.className = "page-notice";
+      box.setAttribute("role", "status");
+      box.innerHTML = `
+        <span>New here?</span>
+        <button type="button" class="linkish" id="btnTourOfferStart">Take the tour</button>
+        <button type="button" class="modal-close" id="btnTourOfferClose" aria-label="Close">×</button>
+      `;
+      document.body.appendChild(box);
+      this.offerEl = box;
+      box.querySelector("#btnTourOfferStart").onclick = () => this.start(0);
+      box.querySelector("#btnTourOfferClose").onclick = () => this.markCompleted();
     }
 
     start(step = 0) {
       this.currentStep = Math.max(0, Math.min(step, TUTORIAL_STEPS.length - 1));
       this.active = true;
+      this.markCompleted();
       this.render();
       this.highlightTarget();
     }
@@ -226,10 +191,6 @@
           <div class="tut-footer">
             <div class="tut-progress-wrap">
               <div class="tut-dots">${dotsHtml}</div>
-              <label class="tut-dont-show">
-                <input type="checkbox" id="chkDontShowAgain" />
-                <span>Don't show again</span>
-              </label>
             </div>
 
             <div class="tut-buttons">
@@ -331,15 +292,18 @@
     }
 
     finish() {
-      this.markCompleted();
       this.close();
-      if (typeof window.showToast === "function") {
-        window.showToast("Tutorial completed! You can re-open it anytime from Help or Tools menu.");
-      }
+      if (typeof window.showToast === "function") window.showToast("You can open the tour again from the menu.");
     }
 
+    // The offer doesn't come back once someone has taken the tour or closed the offer
     markCompleted() {
+      if (this.offerEl) {
+        this.offerEl.remove();
+        this.offerEl = null;
+      }
       try {
+        if (localStorage.getItem(STORAGE_KEY_GLOBAL) === "true") return;
         localStorage.setItem(STORAGE_KEY_GLOBAL, "true");
         // Also mark for active Google user if present
         const userJson = localStorage.getItem("lemlib_saved_google_user");
@@ -365,10 +329,6 @@
     }
 
     close() {
-      const chk = this.modalEl?.querySelector("#chkDontShowAgain");
-      if (chk && chk.checked) {
-        this.markCompleted();
-      }
       this.active = false;
       if (this.modalEl) this.modalEl.style.display = "none";
       if (this.spotlightEl) this.spotlightEl.style.display = "none";
@@ -383,114 +343,61 @@
     }
   };
 
-  /**
-   * Dedicated Interactive Tutorial Dialog for VRC Override Dynamic Comment Triggers
-   */
+  // The guide to the comments the simulator reads, opened from the field, the Scoring panel and C++ blocks
+  const SCORING_COMMENTS = [
+    ["// pin collected", "Picks up the nearest pin on the field or from a loader. The robot can hold one pin at a time."],
+    ["// pin deposited", "Places the pin on the nearest goal. With nothing collected, that's the robot's preload. A pin in your color is worth 5 points."],
+    ["// turn toggle CW", "Sets the nearest toggle to red. A toggle scores nothing itself, but it decides who owns the yellow pins in its quadrant. Those are worth 10 points each."],
+    ["// turn toggle CCW", "Sets the nearest toggle to blue."],
+  ];
+
   global.openOverrideCommentTutorial = function () {
-    let guideModal = document.getElementById("overrideCommentGuideModal");
-    if (!guideModal) {
-      guideModal = document.createElement("div");
-      guideModal.id = "overrideCommentGuideModal";
-      guideModal.className = "modal tutorial-guide-modal";
-      guideModal.innerHTML = `
-        <div class="modal-card" style="max-width:680px;background:var(--panel);border:1px solid var(--amber-line);border-radius:var(--radius);box-shadow:var(--shadow-pop);color:var(--text-heading);padding:0;overflow:hidden;">
-          <div style="background:var(--amber-soft);padding:16px 20px;border-bottom:1px solid var(--amber-line);display:flex;align-items:center;justify-content:space-between;">
-            <div style="display:flex;align-items:center;gap:10px;">
+    let dialog = document.getElementById("overrideCommentGuideModal");
+    if (!dialog) {
+      dialog = document.createElement("div");
+      dialog.id = "overrideCommentGuideModal";
+      dialog.className = "modal scoring-modal";
+      dialog.innerHTML = `
+        <div class="modal-card scoring-modal-card" role="dialog" aria-labelledby="commentGuideTitle">
+          <div class="scoring-modal-header">
+            <h2 id="commentGuideTitle">Scoring comments</h2>
+            <button type="button" class="modal-close-btn" title="Close" aria-label="Close" data-close>&times;</button>
+          </div>
+          <div class="scoring-modal-body">
+            <p class="scoring-modal-desc">Add one of these to a block's comment, or to the code in a C++ block. The simulator acts on it when the robot reaches that block.</p>
+            <dl class="comment-guide">
+              ${SCORING_COMMENTS.map(([comment, meaning]) => `
               <div>
-                <h3 style="margin:0;font-size:1.15rem;color:var(--amber-text);font-weight:700;">VRC Override Autonomous Comment Guide</h3>
-                <span style="font-size:0.75rem;color:var(--text);">How to use action comments to trigger pin collection, goal deposition, and wall toggles</span>
-              </div>
-            </div>
-            <button type="button" class="modal-close-btn" id="btnCloseCommentGuide" style="background:transparent;border:none;color:var(--muted);font-size:1.2rem;cursor:pointer;">&times;</button>
+                <dt><code>${comment}</code><button type="button" class="toolbar-btn" data-copy="${comment}">Copy</button></dt>
+                <dd>${meaning}</dd>
+              </div>`).join("")}
+            </dl>
+            <p class="scoring-modal-desc">Points are from game manual 2.0. Cups aren't counted.</p>
           </div>
-
-          <div style="padding:20px;max-height:65vh;overflow-y:auto;display:flex;flex-direction:column;gap:16px;font-size:0.85rem;line-height:1.5;">
-
-            <div style="background:var(--panel);border-radius:var(--radius);padding:12px 16px;border-left:4px solid var(--accent);">
-              <strong style="color:var(--accent-text);font-size:0.9rem;">What are Comment Triggers?</strong>
-              <p style="margin:4px 0 0;color:var(--text);">In the path planner, you can write natural C++ comments (in any action's <strong>Comment</strong>, <strong>Label</strong>, or <strong>Custom Code</strong> field). During simulation playback, the engine reads these comments and automatically updates the robot and field!</p>
-            </div>
-
-            <div style="display:grid;grid-template-columns:1fr;gap:12px;">
-
-              <!-- Trigger 1 -->
-              <div style="background:var(--card);border-radius:var(--radius);padding:12px;border:1px solid var(--border);">
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
-                  <span style="font-weight:700;color:var(--red-text);font-size:0.88rem;">1. Collecting a Pin</span>
-                  <code style="background:var(--panel);color:var(--amber-text);padding:2px 8px;border-radius:var(--radius);border:1px solid var(--amber-line);font-family:var(--font-mono);">// pin collected</code>
-                </div>
-                <p style="margin:0 0 8px;color:var(--muted);font-size:0.8rem;">
-                  When the robot reaches this waypoint, it grabs the nearest pin from the foam tile or from a match loader chute. The pin attaches to the robot and moves with it.
-                </p>
-                <div style="display:flex;align-items:center;justify-content:space-between;background:var(--panel);padding:6px 10px;border-radius:var(--radius);">
-                  <span style="color:var(--muted);font-size:0.75rem;">Rule: Robot carries max 1 pin at a time. Match loaders always keep a pin ready.</span>
-                  <button type="button" class="btn-xs-clean" onclick="navigator.clipboard.writeText('// pin collected'); if(window.showToast) window.showToast('✓ Copied // pin collected');" style="color:var(--accent-text);cursor:pointer;">Copy</button>
-                </div>
-              </div>
-
-              <!-- Trigger 2 -->
-              <div style="background:var(--card);border-radius:var(--radius);padding:12px;border:1px solid var(--border);">
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
-                  <span style="font-weight:700;color:var(--accent-text);font-size:0.88rem;">2. Depositing &amp; Stacking on a Goal</span>
-                  <code style="background:var(--panel);color:var(--amber-text);padding:2px 8px;border-radius:var(--radius);border:1px solid var(--amber-line);font-family:var(--font-mono);">// pin deposited</code>
-                </div>
-                <p style="margin:0 0 8px;color:var(--muted);font-size:0.8rem;">
-                  When the robot reaches this waypoint, it drops the carried pin into the nearest goal. The goal stacks the pin and displays the live stack count (e.g. <code>2 1</code>).
-                </p>
-                <div style="display:flex;align-items:center;justify-content:space-between;background:var(--panel);padding:6px 10px;border-radius:var(--radius);">
-                  <span style="color:var(--muted);font-size:0.75rem;">Scoring: +5 pts for alliance pin · +10 pts for yellow pin if toggle owned.</span>
-                  <button type="button" class="btn-xs-clean" onclick="navigator.clipboard.writeText('// pin deposited'); if(window.showToast) window.showToast('✓ Copied // pin deposited');" style="color:var(--accent-text);cursor:pointer;">Copy</button>
-                </div>
-              </div>
-
-              <!-- Trigger 3 -->
-              <div style="background:var(--card);border-radius:var(--radius);padding:12px;border:1px solid var(--border);">
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
-                  <span style="font-weight:700;color:var(--green-text);font-size:0.88rem;">3. Turning Wall Toggles</span>
-                  <div style="display:flex;gap:6px;">
-                    <code style="background:var(--panel);color:var(--red-text);padding:2px 6px;border-radius:var(--radius);font-family:var(--font-mono);">// turn toggle CW</code>
-                    <code style="background:var(--panel);color:var(--accent-text);padding:2px 6px;border-radius:var(--radius);font-family:var(--font-mono);">// turn toggle CCW</code>
-                  </div>
-                </div>
-                <p style="margin:0 0 8px;color:var(--muted);font-size:0.8rem;">
-                  When near any of the 4 perimeter wall toggles (West, East, North, South), this comment rotates the toggle: <strong>CW</strong> sets it to Red Alliance, and <strong>CCW</strong> sets it to Blue Alliance.
-                </p>
-                <div style="display:flex;align-items:center;justify-content:space-between;background:var(--panel);padding:6px 10px;border-radius:var(--radius);">
-                  <span style="color:var(--muted);font-size:0.75rem;">Scoring: +10 pts per controlled toggle · Doubles quadrant yellow pin score!</span>
-                  <button type="button" class="btn-xs-clean" onclick="navigator.clipboard.writeText('// turn toggle CW'); if(window.showToast) window.showToast('✓ Copied // turn toggle CW');" style="color:var(--accent-text);cursor:pointer;">Copy CW</button>
-                </div>
-              </div>
-
-            </div>
-
-            <div style="background:var(--amber-soft);border:1px solid var(--amber-line);border-radius:var(--radius);padding:10px 14px;">
-              <strong style="color:var(--amber-text);">Quick 1-Click Insert:</strong>
-              <p style="margin:2px 0 0;color:var(--text);font-size:0.78rem;">You don't need to type these out manually! Inside any action block in the sidebar, click the quick snippet chips like <strong>[// pin collected]</strong> to insert them instantly into your routine.</p>
-            </div>
-
+          <div class="scoring-modal-footer">
+            <button type="button" class="primary" data-close>Done</button>
           </div>
-
-          <div style="background:var(--card);padding:12px 20px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
-            <span style="font-size:0.75rem;color:var(--muted);">VRC Override 2026-27 Autonomous Rules</span>
-            <button type="button" class="primary" id="btnDoneCommentGuide" style="background:var(--amber);color:#fff;font-weight:700;border:none;padding:6px 16px;border-radius:var(--radius);cursor:pointer;">Got it!</button>
-          </div>
-        </div>
-      `;
-      document.body.appendChild(guideModal);
-
-      const closeBtn = guideModal.querySelector("#btnCloseCommentGuide");
-      const doneBtn = guideModal.querySelector("#btnDoneCommentGuide");
-      const closeFn = () => {
-        guideModal.style.display = "none";
-        guideModal.classList.remove("open");
-      };
-      if (closeBtn) closeBtn.onclick = closeFn;
-      if (doneBtn) doneBtn.onclick = closeFn;
-      guideModal.onclick = (e) => { if (e.target === guideModal) closeFn(); };
+        </div>`;
+      dialog.addEventListener("click", async (e) => {
+        if (e.target === dialog || e.target.closest("[data-close]")) {
+          dialog.hidden = true;
+          dialog.classList.remove("open");
+          return;
+        }
+        const copy = e.target.closest("[data-copy]");
+        if (!copy) return;
+        try {
+          await navigator.clipboard.writeText(copy.dataset.copy);
+          copy.textContent = "Copied";
+        } catch (_) {
+          copy.textContent = "Couldn't copy";
+        }
+        setTimeout(() => { copy.textContent = "Copy"; }, 1500);
+      });
+      document.body.appendChild(dialog);
     }
-
-    guideModal.style.display = "flex";
-    guideModal.classList.add("open");
+    dialog.hidden = false;
+    dialog.classList.add("open");
   };
 
 })(typeof window !== "undefined" ? window : this);

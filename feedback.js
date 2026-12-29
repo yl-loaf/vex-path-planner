@@ -9,7 +9,9 @@
     "": "Planner", "index.html": "Planner", "ide.html": "IDE", "translator.html": "Translator", "tools.html": "Tools",
     "tm.html": "Competition", "team.html": "Team", "admin.html": "Team", "documentation.html": "Docs"
   };
-  const REPLIES_FROM = "20261225.k6"; // browsers on older versions didn't keep the id of what they sent
+  // Versions look like 20261225.k11, and k11 is newer than k6
+  const versionNumber = (build) => { const m = /^(\d{8})\.k(\d+)$/.exec(build); return m ? m[1] * 1000 + Number(m[2]) : 0; };
+  const REPLIES_FROM = versionNumber("20261225.k6"); // browsers on older versions didn't keep the id of what they sent
   const MAX_REPLY = 2000;
   const LAST_SENT = "lemlib_feedback_sent_at";
   const WAIT_MS = 60 * 1000;
@@ -241,7 +243,7 @@
     const details = el("div", "feedback-item-details", `Version ${item.build || "unknown"} · ${item.browser || "unknown browser"}`);
 
     const actions = el("div", "feedback-item-actions");
-    const canReply = String(item.build) >= REPLIES_FROM;
+    const canReply = versionNumber(item.build) >= REPLIES_FROM;
     if (canReply) {
       const write = el("button", "toolbar-btn", item.reply ? "Edit reply" : "Reply");
       write.type = "button";

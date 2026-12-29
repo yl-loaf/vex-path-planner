@@ -20,14 +20,18 @@ const PAGES = [
 ];
 // Files that pages load from script rather than from their HTML
 const EXTRA_FILES = [
-  "field.jpg", "favicon.svg", "favicon.ico", "favicon.png", "apple-touch-icon.png",
+  "field.webp", "favicon.svg", "favicon.ico", "favicon.png", "apple-touch-icon.png",
+  // Asked for by style.css, with the same ?v= as there
+  "fonts/ibm-plex-sans-latin.woff2?v=1", "fonts/ibm-plex-sans-latin-ext.woff2?v=1", "fonts/ibm-plex-sans-greek.woff2?v=1",
+  "fonts/ibm-plex-mono-400.woff2?v=1", "fonts/ibm-plex-mono-500.woff2?v=1", "fonts/ibm-plex-mono-600.woff2?v=1",
+  "fonts/noto-sans-latin.woff2?v=1",
   // The planner loads jsPDF only when someone makes a collision report
   "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js",
 ];
 
-// Other sites the pages load code, styles or fonts from. Nothing else from other sites is saved:
+// Other sites the pages load code from. Nothing else from other sites is saved:
 // sign-in, Firestore and analytics requests always go to the network.
-const SAVED_HOSTS = ["cdnjs.cloudflare.com", "fonts.googleapis.com", "fonts.gstatic.com"];
+const SAVED_HOSTS = ["cdnjs.cloudflare.com"];
 const isSavedCrossOrigin = (url) =>
   SAVED_HOSTS.includes(url.hostname) || (url.hostname === "www.gstatic.com" && url.pathname.startsWith("/firebasejs/"));
 
@@ -152,7 +156,7 @@ async function networkFirst(request, isPage) {
         "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'>" +
           "<title>Offline</title><body style='font-family:system-ui;padding:2rem;max-width:36rem'>" +
           "<h1>You're offline</h1><p>This page hasn't been saved on this device yet. Open it once while " +
-          "you're online and it will work offline after that.</p><p><a href='index.html'>Open the planner</a></p>",
+          "you're online and it will work offline after that.</p><p><a href='./'>Open the planner</a></p>",
         { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } }
       );
     }

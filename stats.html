@@ -2,26 +2,23 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Visitor Statistics · VEX LemLib</title>
+  <meta name="description" content="How many times each page of the VEX LemLib path planner has been opened." />
+  <meta name="robots" content="noindex" />
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png" />
   <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
   <link rel="shortcut icon" href="favicon.ico" />
-  <link rel="icon" href="https://yl-loaf.github.io/vex-path-planner/favicon.ico" type="image/x-icon" />
-  <link rel="canonical" href="https://yl-loaf.github.io/vex-path-planner/" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Website Visitor Statistics · VEX V5 Suite</title>
-  <meta name="description" content="Live visitor statistics and website analytics dashboard for the VEX V5 LemLib Suite." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261225.k11" />
+  <link rel="preload" href="fonts/ibm-plex-sans-latin.woff2?v=1" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="style.css?v=20261229.k1" />
   <!-- Firebase SDK Compat CDN -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script src="firebase-config.js?v=20261225.k11"></script>
-  <script src="analytics-tracker.js?v=20261225.k11"></script>
+  <script src="firebase-config.js?v=20261229.k1"></script>
+  <script src="analytics-tracker.js?v=20261229.k1"></script>
   <script>
     (function () {
       try {
@@ -141,14 +138,14 @@
     input[type="range"] { width: 100%; min-width: 0; }
     .tool-card { min-width: 0; }
   </style>
-  <script src="link-preload.js?v=20261225.k11" defer></script>
-  <script src="offline.js?v=20261225.k11" defer></script>
+  <script src="link-preload.js?v=20261229.k1" defer></script>
+  <script src="offline.js?v=20261229.k1" defer></script>
 </head>
 <body>
   <header class="suite-header">
-      <a href="index.html#home" class="suite-brand" title="Home">VEX LemLib</a>
+      <a href="./#home" class="suite-brand" title="Home">VEX LemLib</a>
       <nav class="suite-nav" aria-label="Main">
-        <a href="index.html" class="suite-nav-link">Planner</a>
+        <a href="./" class="suite-nav-link">Planner</a>
         <a href="ide.html" class="suite-nav-link">IDE</a>
         <a href="translator.html" class="suite-nav-link">Translator</a>
         <a href="tools.html" class="suite-nav-link">Tools</a>
@@ -173,7 +170,7 @@
 
       </div>
     </div>
-  <div class="stats-container">
+  <main class="stats-container">
 
 
     <!-- Overview Cards -->
@@ -222,7 +219,15 @@
         </table>
       </div>
     </div>
-  </div>
+  </main>
+  <footer class="site-footer">
+    <a href="about.html">About</a>
+    <a href="about.html#contact">Contact</a>
+    <a href="privacy.html">Privacy</a>
+    <a href="documentation.html">Docs</a>
+    <a href="feedback.html">Feedback</a>
+    <a href="https://github.com/yl-loaf/vex-path-planner" target="_blank" rel="noopener">GitHub</a>
+  </footer>
 
   <script>
     const PAGE_NAMES = { home: 'Planner', ide: 'IDE', translator: 'Translator', tools: 'Tools', team: 'Team', admin: 'Team admin', documentation: 'Docs', feedback: 'Feedback', stats: 'Site statistics', other: 'Other' };
@@ -271,11 +276,11 @@
       }
 
       if (data) {
-        document.getElementById('valTotalViews').textContent = (data.totalViews || 0).toLocaleString();
+        document.getElementById('valTotalViews').textContent = (Number(data.totalViews) || 0).toLocaleString();
 
         const pages = data.pages || {};
         const ranked = Object.keys(PAGE_NAMES)
-          .map((key) => [PAGE_NAMES[key], pages[key] || 0])
+          .map((key) => [PAGE_NAMES[key], Number(pages[key]) || 0])
           .sort((a, b) => b[1] - a[1]);
         document.getElementById('valTopPage').textContent = ranked[0][1] > 0 ? ranked[0][0] : '–';
         document.getElementById('pageBreakdownBody').innerHTML = ranked
@@ -288,8 +293,9 @@
           tbody.innerHTML = '<tr><td colspan="2" style="text-align: center; color: var(--muted);">No visits recorded yet.</td></tr>';
         } else {
           tbody.innerHTML = visitors.map(v => {
+            // Anyone can write to the public counter, so nothing from it goes into the page as HTML
             const d = new Date(v.timestamp);
-            const dateStr = isNaN(d.getTime()) ? v.timestamp : (d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+            const dateStr = isNaN(d.getTime()) ? 'Unknown' : (d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
             return `
               <tr>
                 <td>${dateStr}</td>
@@ -304,7 +310,7 @@
     fetchStats();
     setInterval(fetchStats, 10000);
   </script>
-  <script src="feedback-replies.js?v=20261225.k11"></script>
-  <script src="theme.js?v=20261225.k11"></script>
+  <script src="feedback-replies.js?v=20261229.k1"></script>
+  <script src="theme.js?v=20261229.k1"></script>
 </body>
 </html>

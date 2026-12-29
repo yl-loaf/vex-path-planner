@@ -13,6 +13,8 @@
   else if (path === '/' || path.endsWith('/vex-path-planner/') || path.endsWith('/vex-path-planner/index.html') || path.endsWith('/index.html')) pageKey = 'home';
 
   async function countVisit() {
+    // Search engines and speed tests open pages too, but they aren't visitors
+    if (/bot|crawl|spider|inspectiontool|lighthouse/i.test(navigator.userAgent)) return;
     try {
       if (typeof firebase !== 'undefined' && firebase.firestore) {
         const db = firebase.firestore();

@@ -12,7 +12,7 @@ const { create, START_PRESETS } = context.FieldCollision;
 
 const config = () => ({
   enabled: true, checkWalls: true, checkLoaders: true, checkGoals: true, checkLadder: true,
-  disabledObstacleIds: {}, clampedObstacleIds: {},
+  disabledObstacleIds: {},
 });
 const fieldFor = (robotW, robotL) => create({ getBot: () => ({ robotW, robotL }), getConfig: config });
 
@@ -52,10 +52,10 @@ test("goals, walls and loaders are each detected", () => {
   assert.equal(field.checkRobotCollisionAtPose(-12, 12, 45).hit, false);
 });
 
-test("disabled checks and carried goals are ignored", () => {
+test("disabled checks and goals are ignored", () => {
   const cfg = config();
   const field = create({ getBot: () => ({ robotW: 14, robotL: 14 }), getConfig: () => cfg });
-  cfg.clampedObstacleIds.goal_center = true;
+  cfg.disabledObstacleIds.goal_center = true;
   assert.equal(field.checkRobotCollisionAtPose(0, 0, 0).hit, false);
   cfg.enabled = false;
   assert.equal(field.checkRobotCollisionAtPose(-66, 0, 0).hit, false);

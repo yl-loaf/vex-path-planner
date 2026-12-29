@@ -124,7 +124,7 @@
 
     const box = document.createElement("div");
     box.id = "feedbackNotice";
-    box.className = "feedback-notice";
+    box.className = "page-notice";
     box.setAttribute("role", "status");
     const link = document.createElement("a");
     link.href = "feedback.html";

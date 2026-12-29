@@ -568,7 +568,7 @@
 
     // Redirect to index.html to render blocks & field immediately
     setTimeout(() => {
-      window.location.href = "index.html";
+      window.location.href = "./";
     }, 450);
   }
 

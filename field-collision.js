@@ -18,7 +18,7 @@
 
   function create({ getBot, getConfig }) {
     // ==========================================================================
-    // FIELD COLLISION DETECTION ENGINE (VEX High Stakes: Walls, Loaders & Mogos)
+    // FIELD COLLISION DETECTION ENGINE (V5RC Override: walls, loaders and goals)
     // ==========================================================================
 
     const FIELD_OBSTACLES = {
@@ -29,7 +29,7 @@
         { id: "wall_south", name: "South Wall (Bottom)", type: "wall", axis: "y", value: -70.5, sign: -1, label: "Bottom Perimeter Wall (-70.5\")" },
         { id: "wall_north", name: "North Wall (Top)", type: "wall", axis: "y", value: 70.5, sign: 1, label: "Top Perimeter Wall (+70.5\")" },
       ],
-      // 2. Wall Match Loaders: 4 official loaders mounted on perimeter walls (calibrated to VEX High Stakes field specs & field.jpg)
+      // 2. Wall Match Loaders: 4 official loaders mounted on perimeter walls (matched to field.jpg)
       loaders: [
         {
           id: "loader_red_tl",
@@ -76,18 +76,18 @@
           label: "Blue Match Loader (Bottom-Right, Y=-58.5\")"
         }
       ],
-      // 3. Mobile Goals: 9 starting field positions (including Middle Goal)
+      // 3. The 9 goals, which are fixed to the field
       // Radius = 3.1 inches (hexagonal base diameter ~6.2 inches) precisely matching field graphic
       goals: [
-        { id: "goal_center", name: "Middle Goal", color: "yellow", x: 0.0, y: 0.0, radius: 3.1, label: "Middle Goal (0\", 0\")" },
-        { id: "goal_red_1", name: "Red Mobile Goal 1", color: "red", x: -48.0, y: -24.0, radius: 3.1, label: "Red Mogo (-48\", -24\")" },
-        { id: "goal_red_2", name: "Red Mobile Goal 2", color: "red", x: -24.0, y: -48.0, radius: 3.1, label: "Red Mogo (-24\", -48\")" },
-        { id: "goal_blue_1", name: "Blue Mobile Goal 1", color: "blue", x: 48.0, y: 24.0, radius: 3.1, label: "Blue Mogo (48\", 24\")" },
-        { id: "goal_blue_2", name: "Blue Mobile Goal 2", color: "blue", x: 24.0, y: 48.0, radius: 3.1, label: "Blue Mogo (24\", 48\")" },
-        { id: "goal_neutral_tl", name: "Neutral Mobile Goal (Top-Left)", color: "yellow", x: -24.0, y: 48.0, radius: 3.1, label: "Neutral Mogo (-24\", 48\")" },
-        { id: "goal_neutral_ml", name: "Neutral Mobile Goal (Mid-Left)", color: "yellow", x: -48.0, y: 24.0, radius: 3.1, label: "Neutral Mogo (-48\", 24\")" },
-        { id: "goal_neutral_mr", name: "Neutral Mobile Goal (Mid-Right)", color: "yellow", x: 48.0, y: -24.0, radius: 3.1, label: "Neutral Mogo (48\", -24\")" },
-        { id: "goal_neutral_br", name: "Neutral Mobile Goal (Bottom-Right)", color: "yellow", x: 24.0, y: -48.0, radius: 3.1, label: "Neutral Mogo (24\", -48\")" }
+        { id: "goal_center", name: "Midfield Goal", color: "yellow", x: 0.0, y: 0.0, radius: 3.1, label: "Midfield Goal (0\", 0\")" },
+        { id: "goal_red_1", name: "Red Goal 1", color: "red", x: -48.0, y: -24.0, radius: 3.1, label: "Red Goal (-48\", -24\")" },
+        { id: "goal_red_2", name: "Red Goal 2", color: "red", x: -24.0, y: -48.0, radius: 3.1, label: "Red Goal (-24\", -48\")" },
+        { id: "goal_blue_1", name: "Blue Goal 1", color: "blue", x: 48.0, y: 24.0, radius: 3.1, label: "Blue Goal (48\", 24\")" },
+        { id: "goal_blue_2", name: "Blue Goal 2", color: "blue", x: 24.0, y: 48.0, radius: 3.1, label: "Blue Goal (24\", 48\")" },
+        { id: "goal_neutral_tl", name: "Neutral Goal (top left)", color: "yellow", x: -24.0, y: 48.0, radius: 3.1, label: "Neutral Goal (-24\", 48\")" },
+        { id: "goal_neutral_ml", name: "Neutral Goal (middle left)", color: "yellow", x: -48.0, y: 24.0, radius: 3.1, label: "Neutral Goal (-48\", 24\")" },
+        { id: "goal_neutral_mr", name: "Neutral Goal (middle right)", color: "yellow", x: 48.0, y: -24.0, radius: 3.1, label: "Neutral Goal (48\", -24\")" },
+        { id: "goal_neutral_br", name: "Neutral Goal (bottom right)", color: "yellow", x: 24.0, y: -48.0, radius: 3.1, label: "Neutral Goal (24\", -48\")" }
       ],
       // 4. Center Ladder Structure
       ladder: []
@@ -213,7 +213,7 @@
     }
 
     /**
-     * Collision check between a circle obstacle (e.g. Mobile Goal) and Robot OBB.
+     * Collision check between a circle obstacle (a goal) and Robot OBB.
      */
     function checkCircleVsOBB(circleX, circleY, radius, robotX, robotY, thetaDeg, buffer = 0) {
       const dx = circleX - robotX;
@@ -276,11 +276,10 @@
         }
       }
 
-      // 3. Mobile Goals
+      // 3. Goals
       if (getConfig().checkGoals) {
         for (const goal of FIELD_OBSTACLES.goals) {
           if (getConfig().disabledObstacleIds[goal.id]) continue;
-          if (getConfig().clampedObstacleIds[goal.id]) continue; // Ignore if clamped/carried
           const res = checkCircleVsOBB(goal.x, goal.y, goal.radius, x, y, thetaDeg, buffer);
           if (res) {
             hits.push({

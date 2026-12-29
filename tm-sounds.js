@@ -100,19 +100,45 @@
   /* ------------------------------------------------------------------------
      Built-in sounds, worked out sample by sample
      ------------------------------------------------------------------------ */
-  function make(seconds, draw) {
+  // Adds up the parts of a sound, [starts at, length, voice]. Stops often, so inSlices can take a break.
+  function* render(seconds, parts) {
     const out = new Float32Array(Math.ceil(seconds * RATE));
-    draw((at, length, voice) => {
+    for (const [at, length, voice] of parts) {
       const from = Math.floor(at * RATE);
       const to = Math.min(out.length, from + Math.ceil(length * RATE));
-      for (let i = from; i < to; i++) out[i] += voice((i - from) / RATE);
-    });
+      for (let i = from; i < to; i++) {
+        out[i] += voice((i - from) / RATE);
+        if (i % 512 === 0) yield;
+      }
+    }
     let peak = 0;
     for (const v of out) peak = Math.max(peak, Math.abs(v));
     // Fade the very ends so a sound never starts or stops with a click
     const edge = Math.floor(0.004 * RATE);
     for (let i = 0; i < out.length; i++) out[i] *= (0.9 / (peak || 1)) * Math.min(1, i / edge, (out.length - 1 - i) / edge);
     return out;
+  }
+
+  function inOneGo(steps) {
+    let step;
+    do step = steps.next(); while (!step.done);
+    return step.value;
+  }
+
+  // The same, a few milliseconds at a time, so the page keeps responding. Messages aren't slowed down
+  // in background tabs, as timers are.
+  async function inSlices(steps) {
+    for (;;) {
+      const until = performance.now() + 8;
+      let step;
+      do step = steps.next(); while (!step.done && performance.now() < until);
+      if (step.done) return step.value;
+      await new Promise((resolve) => {
+        const { port1, port2 } = new MessageChannel();
+        port1.onmessage = () => { port1.close(); resolve(); };
+        port2.postMessage(0);
+      });
+    }
   }
   const TAU = Math.PI * 2;
 
@@ -141,43 +167,50 @@
   };
 
   // An arena buzzer: a low rough chord with a sharp edge on top
-  const buzzer = (hz, length) => (t) => {
-    let v = 0;
-    for (let h = 1; h <= 28; h++) {
-      const f = hz * h;
-      const level = (h === 2 ? 1 : h === 3 || h === 5 ? 0.55 : 0.8 / h) + 0.42 * Math.exp(-(((f - 2450) / 260) ** 2));
-      v += level * (Math.sin(TAU * f * t + h * 1.7) + 0.7 * Math.sin(TAU * f * 1.0061 * t + h));
-    }
-    return Math.tanh(v * 0.55) * Math.min(1, t / 0.02) * Math.min(1, Math.max(0, (length - t) / 0.14));
+  const buzzer = (hz, length) => {
+    const levels = Array.from({ length: 28 }, (_, i) => {
+      const h = i + 1;
+      return (h === 2 ? 1 : h === 3 || h === 5 ? 0.55 : 0.8 / h) + 0.42 * Math.exp(-(((hz * h - 2450) / 260) ** 2));
+    });
+    return (t) => {
+      let v = 0;
+      for (let h = 1; h <= 28; h++) {
+        const f = hz * h;
+        v += levels[h - 1] * (Math.sin(TAU * f * t + h * 1.7) + 0.7 * Math.sin(TAU * f * 1.0061 * t + h));
+      }
+      return Math.tanh(v * 0.55) * Math.min(1, t / 0.02) * Math.min(1, Math.max(0, (length - t) / 0.14));
+    };
   };
 
   const beep = (hz, length, edge = 0.25) => (t) =>
     (Math.sin(TAU * hz * t) + edge * Math.sin(TAU * hz * 3 * t)) * Math.min(1, t / 0.006) * Math.min(1, Math.max(0, (length - t) / 0.03));
 
   // Our own rising call: F F A C, then a held high F
-  const fanfare = () => make(1.5, (play) => {
-    play(0, 0.11, brass(349.23, 0.11));
-    play(0.13, 0.11, brass(349.23, 0.11));
-    play(0.26, 0.13, brass(440, 0.13));
-    play(0.41, 0.17, brass(523.25, 0.17));
-    play(0.62, 0.86, brass(698.46, 0.86, 0.1));
-  });
+  const fanfare = () => [1.5, [
+    [0, 0.11, brass(349.23, 0.11)],
+    [0.13, 0.11, brass(349.23, 0.11)],
+    [0.26, 0.13, brass(440, 0.13)],
+    [0.41, 0.17, brass(523.25, 0.17)],
+    [0.62, 0.86, brass(698.46, 0.86, 0.1)]
+  ]];
 
-  const BUILT_IN = {
-    countdown: () => make(0.18, (play) => play(0, 0.18, beep(740, 0.17))),
+  // What render needs for each sound: its length in seconds and its parts
+  const RECIPES = {
+    countdown: () => [0.18, [[0, 0.18, beep(740, 0.17)]]],
     auton_start: fanfare,
     driver_start: fanfare,
-    auton_end: () => make(1.9, (play) => { for (const at of [0, 0.22, 0.44, 0.66, 0.88]) play(at, 1.9 - at, bell(1320, 0.42)); }),
-    match_end: () => make(2.05, (play) => play(0, 2.05, buzzer(122, 2.03))),
-    warning: () => make(0.9, (play) => { play(0, 0.45, bell(1046.5, 0.22)); play(0.2, 0.7, bell(1046.5, 0.25)); }),
-    endgame: () => make(1.05, (play) => {
-      [784, 988, 1175].forEach((hz, i) => play(i * 0.16, 0.14, beep(hz, 0.13, 0.35)));
-      play(0.48, 0.55, bell(1568, 0.28));
-    }),
-    pause: () => make(0.5, (play) => { play(0, 0.2, beep(587, 0.19)); play(0.22, 0.28, beep(440, 0.27)); }),
-    abort: () => make(1.1, (play) => { for (const at of [0, 0.38, 0.76]) play(at, 0.3, buzzer(98, 0.29)); }),
-    lost: () => make(1.75, (play) => { for (let i = 0; i < 4; i++) { play(i * 0.44, 0.2, beep(1245, 0.2, 0.6)); play(i * 0.44 + 0.21, 0.2, beep(831, 0.2, 0.6)); } })
+    auton_end: () => [1.9, [0, 0.22, 0.44, 0.66, 0.88].map((at) => [at, 1.9 - at, bell(1320, 0.42)])],
+    match_end: () => [2.05, [[0, 2.05, buzzer(122, 2.03)]]],
+    warning: () => [0.9, [[0, 0.45, bell(1046.5, 0.22)], [0.2, 0.7, bell(1046.5, 0.25)]]],
+    endgame: () => [1.05, [
+      ...[784, 988, 1175].map((hz, i) => [i * 0.16, 0.14, beep(hz, 0.13, 0.35)]),
+      [0.48, 0.55, bell(1568, 0.28)]
+    ]],
+    pause: () => [0.5, [[0, 0.2, beep(587, 0.19)], [0.22, 0.28, beep(440, 0.27)]]],
+    abort: () => [1.1, [0, 0.38, 0.76].map((at) => [at, 0.3, buzzer(98, 0.29)])],
+    lost: () => [1.75, [0, 1, 2, 3].flatMap((i) => [[i * 0.44, 0.2, beep(1245, 0.2, 0.6)], [i * 0.44 + 0.21, 0.2, beep(831, 0.2, 0.6)]])]
   };
+  const BUILT_IN = Object.fromEntries(CUE_IDS.map((id) => [id, () => inOneGo(render(...RECIPES[id]()))]));
 
   // Best guess at which sound a file is meant for, from its name
   function guessCue(name) {
@@ -246,7 +279,8 @@
       this.now = options.now || (() => performance.now());
       this.settings = this._read();
       this.fileNames = {};
-      this.buffers = {};
+      this.buffers = {};         // the user's files
+      this.builtIn = {};
       this.ctx = null;
       this.scheduled = [];
       this.lastSeq = null;
@@ -295,13 +329,12 @@
     }
 
     _buffer(id) {
-      if (!this.buffers[id]) {
-        const samples = BUILT_IN[id]();
-        const b = this._offline(1).createBuffer(1, samples.length, RATE);
-        b.copyToChannel(samples, 0);
-        this.buffers[id] = b;
-      }
-      return this.buffers[id];
+      return this.buffers[id] || (this.builtIn[id] ||= this._toBuffer(BUILT_IN[id]()));
+    }
+    _toBuffer(samples) {
+      const b = this._offline(1).createBuffer(1, samples.length, RATE);
+      b.copyToChannel(samples, 0);
+      return b;
     }
     _offline(length) { return new (global.OfflineAudioContext || global.webkitOfflineAudioContext)(1, length, RATE); }
 
@@ -319,9 +352,20 @@
         } catch (_) {}
       }
       this.buffers = buffers;
-      for (const id of CUE_IDS) { try { this._buffer(id); } catch (_) {} }
       this._replan();
       this.onChange();
+      this.preparing ||= this._prepare().catch(() => {}).finally(() => { this.preparing = null; });
+      return this.preparing;
+    }
+
+    // A sound that is needed before its turn here is worked out straight away, by _buffer.
+    async _prepare() {
+      for (const id of CUE_IDS) {
+        if (this.buffers[id] || this.builtIn[id]) continue;
+        const twin = CUE_IDS.find((other) => RECIPES[other] === RECIPES[id] && this.builtIn[other]);
+        const buffer = twin ? this.builtIn[twin] : this._toBuffer(await inSlices(render(...RECIPES[id]())));
+        this.builtIn[id] ||= buffer;
+      }
     }
 
     _decode(data) {

@@ -36,6 +36,8 @@
   let currentUser = null; // { email, displayName, uid, photoURL, role }
   let activeRoutineIndex = 0;
   let activePaths = [];
+  // What a team without a routine starts with, the same as the planner
+  const blankRoutine = () => ({ id: "p_default", name: "Red Left", pose: { x: -60, y: 40, theta: 90 }, actions: [] });
   let selectedActionId = null;
   let selectedVersionForRestore = null;
   let isDraggingWaypoint = false;
@@ -53,10 +55,14 @@
   const FIELD_HALF = 72;
 
   const fieldImg = new Image();
-  fieldImg.src = "field.jpg";
+  fieldImg.src = "field.webp";
   let fieldImgLoaded = false;
   fieldImg.onload = () => { fieldImgLoaded = true; if (typeof drawField === "function") drawField(); };
-  fieldImg.onerror = () => { fieldImgLoaded = false; if (typeof drawField === "function") drawField(); };
+  fieldImg.onerror = () => {
+    if (fieldImg.src.endsWith(".webp")) { fieldImg.src = "field.jpg"; return; } // browsers from before 2020
+    fieldImgLoaded = false;
+    if (typeof drawField === "function") drawField();
+  };
 
   // DOM Elements
   const canvas = document.getElementById("teamFieldCanvas");
@@ -1174,8 +1180,7 @@
     showObstacleOverlays: true,
     showSafeClearanceZones: false,
     stopSimOnCollision: false,
-    disabledObstacleIds: {},
-    clampedObstacleIds: {}
+    disabledObstacleIds: {}
   };
 
   const FIELD_OBSTACLES = {
@@ -1232,15 +1237,15 @@
       }
     ],
     goals: [
-      { id: "goal_center", name: "Middle Goal", color: "yellow", x: 0.0, y: 0.0, radius: 3.1, label: "Middle Goal (0\", 0\")" },
-      { id: "goal_red_1", name: "Red Mobile Goal 1", color: "red", x: -48.0, y: -24.0, radius: 3.1, label: "Red Mogo (-48\", -24\")" },
-      { id: "goal_red_2", name: "Red Mobile Goal 2", color: "red", x: -24.0, y: -48.0, radius: 3.1, label: "Red Mogo (-24\", -48\")" },
-      { id: "goal_blue_1", name: "Blue Mobile Goal 1", color: "blue", x: 48.0, y: 24.0, radius: 3.1, label: "Blue Mogo (48\", 24\")" },
-      { id: "goal_blue_2", name: "Blue Mobile Goal 2", color: "blue", x: 24.0, y: 48.0, radius: 3.1, label: "Blue Mogo (24\", 48\")" },
-      { id: "goal_neutral_tl", name: "Neutral Mobile Goal (Top-Left)", color: "yellow", x: -24.0, y: 48.0, radius: 3.1, label: "Neutral Mogo (-24\", 48\")" },
-      { id: "goal_neutral_ml", name: "Neutral Mobile Goal (Mid-Left)", color: "yellow", x: -48.0, y: 24.0, radius: 3.1, label: "Neutral Mogo (-48\", 24\")" },
-      { id: "goal_neutral_mr", name: "Neutral Mobile Goal (Mid-Right)", color: "yellow", x: 48.0, y: -24.0, radius: 3.1, label: "Neutral Mogo (48\", -24\")" },
-      { id: "goal_neutral_br", name: "Neutral Mobile Goal (Bottom-Right)", color: "yellow", x: 24.0, y: -48.0, radius: 3.1, label: "Neutral Mogo (24\", -48\")" }
+      { id: "goal_center", name: "Midfield Goal", color: "yellow", x: 0.0, y: 0.0, radius: 3.1, label: "Midfield Goal (0\", 0\")" },
+      { id: "goal_red_1", name: "Red Goal 1", color: "red", x: -48.0, y: -24.0, radius: 3.1, label: "Red Goal (-48\", -24\")" },
+      { id: "goal_red_2", name: "Red Goal 2", color: "red", x: -24.0, y: -48.0, radius: 3.1, label: "Red Goal (-24\", -48\")" },
+      { id: "goal_blue_1", name: "Blue Goal 1", color: "blue", x: 48.0, y: 24.0, radius: 3.1, label: "Blue Goal (48\", 24\")" },
+      { id: "goal_blue_2", name: "Blue Goal 2", color: "blue", x: 24.0, y: 48.0, radius: 3.1, label: "Blue Goal (24\", 48\")" },
+      { id: "goal_neutral_tl", name: "Neutral Goal (top left)", color: "yellow", x: -24.0, y: 48.0, radius: 3.1, label: "Neutral Goal (-24\", 48\")" },
+      { id: "goal_neutral_ml", name: "Neutral Goal (middle left)", color: "yellow", x: -48.0, y: 24.0, radius: 3.1, label: "Neutral Goal (-48\", 24\")" },
+      { id: "goal_neutral_mr", name: "Neutral Goal (middle right)", color: "yellow", x: 48.0, y: -24.0, radius: 3.1, label: "Neutral Goal (48\", -24\")" },
+      { id: "goal_neutral_br", name: "Neutral Goal (bottom right)", color: "yellow", x: 24.0, y: -48.0, radius: 3.1, label: "Neutral Goal (24\", -48\")" }
     ],
     ladder: []
   };
@@ -1532,7 +1537,6 @@
       });
     }
 
-    initMonaco();
   }
 
   function updateLineNumbers() {
@@ -1599,7 +1603,9 @@
     return result;
   }
 
-  let monacoInitAttempts = 0;
+  // The code editor is several megabytes, so it loads when someone first opens the code view
+  const MONACO_URL = "https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/";
+  let monacoLoader = null;
   function initMonaco() {
     const container = document.getElementById("monacoEditorContainer");
     if (!container) return;
@@ -1613,13 +1619,13 @@
     if (window.require && typeof window.require === "function") {
       try {
         window.require.config({
-          paths: { vs: "https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs" }
+          paths: { vs: MONACO_URL + "vs" }
         });
         window.MonacoEnvironment = {
           getWorkerUrl: function() {
             const proxyCode = `
-              self.MonacoEnvironment = { baseUrl: 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/' };
-              importScripts('https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs/base/worker/workerMain.js');
+              self.MonacoEnvironment = { baseUrl: '${MONACO_URL}' };
+              importScripts('${MONACO_URL}vs/base/worker/workerMain.js');
             `;
             return "data:text/javascript;charset=utf-8," + encodeURIComponent(proxyCode);
           }
@@ -1638,11 +1644,13 @@
       }
     }
 
-    // If require/monaco not yet loaded, retry up to 25 times (~5s)
-    if (monacoInitAttempts < 25) {
-      monacoInitAttempts++;
-      setTimeout(initMonaco, 200);
-    }
+    if (monacoLoader) return;
+    monacoLoader = document.createElement("script");
+    monacoLoader.src = MONACO_URL + "vs/loader.min.js";
+    monacoLoader.onload = initMonaco;
+    // Without internet the plain editor stays, and opening the code view again tries once more
+    monacoLoader.onerror = () => { monacoLoader = null; };
+    document.head.appendChild(monacoLoader);
   }
 
   function setupMonacoEngine(container) {
@@ -1667,7 +1675,7 @@
         "editor.background": "#15181a",
         "editor.foreground": "#d6dade",
         "editor.lineHighlightBackground": "#202428",
-        "editorLineNumber.foreground": "#656d75",
+        "editorLineNumber.foreground": "#848c94",
         "editorLineNumber.activeForeground": "#84b4f3",
         "editorGutter.background": "#15181a",
         "editorCursor.foreground": "#84b4f3",
@@ -1705,7 +1713,7 @@
         "editor.background": "#ffffff",
         "editor.foreground": "#1c2126",
         "editor.lineHighlightBackground": "#f1f2f3",
-        "editorLineNumber.foreground": "#8d959d",
+        "editorLineNumber.foreground": "#66707a",
         "editorLineNumber.activeForeground": "#2462b8",
         "editorGutter.background": "#ffffff",
         "editorCursor.foreground": "#2462b8",
@@ -1907,7 +1915,6 @@
     if (collisionConfig.checkGoals) {
       for (const goal of FIELD_OBSTACLES.goals) {
         if (collisionConfig.disabledObstacleIds[goal.id]) continue;
-        if (collisionConfig.clampedObstacleIds[goal.id]) continue;
         const res = checkCircleVsOBB(goal.x, goal.y, goal.radius, x, y, thetaDeg, buffer);
         if (res) {
           hits.push({
@@ -2116,14 +2123,12 @@
     if (collisionConfig.checkGoals) {
       for (const goal of FIELD_OBSTACLES.goals) {
         if (collisionConfig.disabledObstacleIds[goal.id]) continue;
-        const isClamped = !!collisionConfig.clampedObstacleIds[goal.id];
         const isHit = activeCollidingObstacleIds.has(goal.id);
         const cx = inchToPx(goal.x, canvas.width);
         const cy = inchToPx(goal.y, canvas.height, true);
         const r = goal.radius * scale;
 
         ctx.save();
-        if (isClamped) ctx.globalAlpha = 0.45;
         if (isHit) {
           ctx.shadowColor = "#ef4444";
           ctx.shadowBlur = 18;
@@ -2176,35 +2181,7 @@
   // SCORING ENGINE INTEGRATION HELPERS
   // --------------------------------------------------------------------------
   function updateScoringHUD() {
-    if (typeof ScoringEngine === "undefined") return;
-    const score = calculateAutonScore();
-
-    const hPoints = document.getElementById("scoreModalTotalPoints");
-    const hBadge = document.getElementById("scoreModalAwpBadge");
-    const hCarried = document.getElementById("scoreModalCarriedPin");
-    const hStacked = document.getElementById("scoreModalStackedCount");
-    const hToggles = document.getElementById("scoreModalTogglesCount");
-    const hLoader = document.getElementById("scoreModalLoaderStatus");
-
-    if (hPoints) hPoints.innerHTML = `${score.points} <span class="score-unit">pts</span>`;
-    if (hBadge) hBadge.textContent = `Toggles Owned: ${score.toggles}/4 · Pins Stacked: ${score.pins}`;
-
-    const carried = ScoringEngine.getCarriedPin ? ScoringEngine.getCarriedPin() : null;
-    if (hCarried) hCarried.textContent = carried ? `${carried.color.toUpperCase()} Pin` : "None (Empty)";
-    if (hStacked) hStacked.textContent = `${score.pins} Pins`;
-    if (hToggles) hToggles.textContent = `${score.toggles} Active`;
-
-    const dotPin = document.getElementById("dotSubPin");
-    const lblPin = document.getElementById("lblSubPin");
-    if (dotPin && lblPin) {
-      if (carried) {
-        dotPin.className = "sub-dot on";
-        lblPin.textContent = carried.color.toUpperCase();
-      } else {
-        dotPin.className = "sub-dot off";
-        lblPin.textContent = "NONE";
-      }
-    }
+    ScoringEngine.showScore(scoreRoutine());
   }
 
   // --------------------------------------------------------------------------
@@ -2330,13 +2307,9 @@
     const chkMaster = document.getElementById("chkScoringMaster");
     const selAlliance = document.getElementById("selScoringAlliance");
     const selGameMode = document.getElementById("selScoringGameMode");
-    const btnTestCollect = document.getElementById("btnTestCollectPin");
-    const btnTestDeposit = document.getElementById("btnTestDepositPin");
-    const btnTestCW = document.getElementById("btnTestToggleCW");
-    const btnTestCCW = document.getElementById("btnTestToggleCCW");
-    const btnResetField = document.getElementById("btnResetFieldElements");
 
     if (!modal) return;
+    ScoringEngine.init();
 
     function openModal() {
       if (typeof ScoringEngine !== "undefined") {
@@ -2361,7 +2334,7 @@
     if (chkMaster && typeof ScoringEngine !== "undefined") {
       chkMaster.addEventListener("change", (e) => {
         ScoringEngine.setEnabled(e.target.checked);
-        showToast(e.target.checked ? "Beta: Override Field Engine Enabled!" : "Beta: Override Field Engine Disabled");
+        showToast(e.target.checked ? "Score tracking on" : "Score tracking off");
         drawField();
         updateScoringHUD();
       });
@@ -2380,63 +2353,6 @@
         ScoringEngine.setGameMode(e.target.value);
         drawField();
         updateScoringHUD();
-      });
-    }
-
-    if (btnTestCollect && typeof ScoringEngine !== "undefined") {
-      btnTestCollect.addEventListener("click", () => {
-        const routine = activePaths[activeRoutineIndex] || activePaths[0];
-        const p = routine ? routine.pose : { x: -60, y: -60 };
-        ScoringEngine.collectNearestPin(p.x, p.y);
-        showToast("Pin collected by robot (1 pin max).");
-        updateScoringHUD();
-        drawField();
-      });
-    }
-
-    if (btnTestDeposit && typeof ScoringEngine !== "undefined") {
-      btnTestDeposit.addEventListener("click", () => {
-        const routine = activePaths[activeRoutineIndex] || activePaths[0];
-        const p = routine ? routine.pose : { x: -60, y: -60 };
-        const res = ScoringEngine.depositCarriedPin(p.x, p.y);
-        if (res && res.goal) {
-          showToast(`Deposited pin into ${res.goal.name}!`);
-        } else {
-          showToast("No pin carried by robot to deposit.");
-        }
-        updateScoringHUD();
-        drawField();
-      });
-    }
-
-    if (btnTestCW && typeof ScoringEngine !== "undefined") {
-      btnTestCW.addEventListener("click", () => {
-        const routine = activePaths[activeRoutineIndex] || activePaths[0];
-        const p = routine ? routine.pose : { x: -60, y: -60 };
-        const tog = ScoringEngine.turnToggle(p.x, p.y, "CW");
-        if (tog) showToast(`Turned ${tog.name} CW (${tog.state.toUpperCase()})!`);
-        updateScoringHUD();
-        drawField();
-      });
-    }
-
-    if (btnTestCCW && typeof ScoringEngine !== "undefined") {
-      btnTestCCW.addEventListener("click", () => {
-        const routine = activePaths[activeRoutineIndex] || activePaths[0];
-        const p = routine ? routine.pose : { x: -60, y: -60 };
-        const tog = ScoringEngine.turnToggle(p.x, p.y, "CCW");
-        if (tog) showToast(`Turned ${tog.name} CCW (${tog.state.toUpperCase()})!`);
-        updateScoringHUD();
-        drawField();
-      });
-    }
-
-    if (btnResetField && typeof ScoringEngine !== "undefined") {
-      btnResetField.addEventListener("click", () => {
-        ScoringEngine.resetFieldElements();
-        showToast("↺ Reset all field pins, loaders, toggles, and goals.");
-        updateScoringHUD();
-        drawField();
       });
     }
 
@@ -4532,17 +4448,7 @@
     if (currentTeam.pathPayload && Array.isArray(currentTeam.pathPayload.paths) && currentTeam.pathPayload.paths.length > 0) {
       activePaths = currentTeam.pathPayload.paths;
     } else {
-      activePaths = [
-        {
-          id: "p_default",
-          name: "Red Left Mogo Rush",
-          pose: { x: -60, y: -60, theta: 0 },
-          actions: [
-            { id: "a_1", type: "moveToPoint", x: -24, y: -24, timeout: 2000, maxSpeed: 115, earlyExitRange: 2, comment: "Rush alliance goal" },
-            { id: "a_2", type: "moveToPose", x: 0, y: 48, theta: 90, timeout: 2500, lead: 0.6, comment: "Score preload in corner" }
-          ]
-        }
-      ];
+      activePaths = [blankRoutine()];
     }
 
     renderRoutinesSelector();
@@ -4995,15 +4901,7 @@
       routine = activePaths[0];
     }
     if (!routine) {
-      routine = {
-        id: "p_default",
-        name: "Red Left Mogo Rush",
-        pose: { x: -60, y: -60, theta: 0 },
-        actions: [
-          { id: "a_1", type: "moveToPoint", x: -24, y: -24, timeout: 2000, maxSpeed: 115, earlyExitRange: 2, comment: "Rush alliance goal" },
-          { id: "a_2", type: "moveToPose", x: 0, y: 48, theta: 90, timeout: 2500, lead: 0.6, comment: "Score preload in corner" }
-        ]
-      };
+      routine = blankRoutine();
     }
 
     const simRes = simulateRoutine(routine, botConfig);
@@ -5331,7 +5229,6 @@
     const chipSpeed = document.getElementById("simHudSpeed");
     const chipCoords = document.getElementById("simHudCoords");
     const chipCol = document.getElementById("simHudCollision");
-    const chipScore = document.getElementById("simHudScore");
 
     const tCur = (curTimeMs / 1000).toFixed(2);
     const tTot = (totalMs / 1000).toFixed(2);
@@ -5354,25 +5251,14 @@
     const hudStatus = document.getElementById("hudCollisionStatus");
     if (hudStatus) hudStatus.textContent = colResult.isColliding ? "Impact!" : "Clear";
 
-    if (chipScore) {
-      const score = calculateAutonScore();
-      chipScore.textContent = `${score.points} pts · ${score.toggles} Toggles · ${score.pins} Pins`;
-    }
+    updateScoringHUD();
   }
 
-  function calculateAutonScore() {
+  // Scored from the "pin collected", "pin deposited" and "turn toggle" comments, as in the planner
+  function scoreRoutine() {
     const routine = activePaths[activeRoutineIndex] || activePaths[0];
-    let points = 0;
-    let pins = 0;
-    let toggles = 0;
-    if (routine && routine.actions) {
-      routine.actions.forEach(a => {
-        if (a.comment && a.comment.toLowerCase().includes("clamp")) pins += 1;
-        if (a.comment && a.comment.toLowerCase().includes("toggle")) toggles += 1;
-        if (a.type === "moveToPoint" || a.type === "moveToPose" || a.type === "bezierCurve") points += 3;
-      });
-    }
-    return { points: points + pins * 5 + toggles * 5, pins, toggles };
+    const poses = simulateRoutine(routine).segments.map((s) => s.endPose);
+    return ScoringEngine.evaluateFullRoutine(routine?.actions, [routine?.pose, ...poses], bot);
   }
 
   function renderCanvasPinMarkers(w, h) {
@@ -5577,7 +5463,7 @@
   }
 
   async function promptAddPinComment(x, y) {
-    const text = prompt(`Drop Strategy Comment at (${x.toFixed(1)}", ${y.toFixed(1)}"):\ne.g. "Watch for center mogo rush collision; delay intake 300ms"`);
+    const text = prompt(`Comment at (${x.toFixed(1)}", ${y.toFixed(1)}"), for example "Wait for our partner to leave this goal":`);
     if (!text || text.trim() === "") return;
 
     const normEmail = (currentUser?.email || "").toLowerCase();
@@ -6894,19 +6780,7 @@
           const team = await Store.create({
             teamName: name,
             vexTeamNumber: vexNum,
-            pathPayload: pathsData || {
-              paths: [
-                {
-                  id: "p_default",
-                  name: "Red Left Mogo Rush",
-                  pose: { x: -60, y: -60, theta: 0 },
-                  actions: [
-                    { id: "a_1", type: "moveToPoint", x: -24, y: -24, timeout: 2000, maxSpeed: 115, earlyExitRange: 2, comment: "Rush alliance goal" },
-                    { id: "a_2", type: "moveToPose", x: 0, y: 48, theta: 90, timeout: 2500, lead: 0.6, comment: "Score preload in corner" }
-                  ]
-                }
-              ]
-            },
+            pathPayload: pathsData || { paths: [blankRoutine()] },
             project: projectData || null,
             versionHistory: [{
               id: "v_" + now + "_init",

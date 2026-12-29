@@ -2009,16 +2009,16 @@
   }
 
   const SAMPLE_ROUTINES = {
-    preload_rush: `// Autonomous: 4-Ring Alliance Stake & Mogo Rush
+    preload_rush: `// Autonomous: preload and goal rush
 void autonomous() {
   // Set robot starting pose touching alliance wall
   chassis.setPose(-60, -60, 0);
 
-  // Spin intake to grab preload ring
+  // Spin the intake to hold the preload
   intake.move(127); // spin intake full
   chassis.moveToPoint(-24, -24, 2000, {.maxSpeed = 110, .earlyExitRange = 2});
 
-  // Rush center mobile goal in reverse
+  // Reverse to the goal
   chassis.moveToPose(0, 48, 90, 2500, {.forwards = false, .lead = 0.5}); // back into the goal
   chassis.waitUntilDone();
 
@@ -2026,9 +2026,9 @@ void autonomous() {
   clamp_piston.set_value(true); // grab goal
   pros::delay(200);
 
-  // Turn and score alliance stake
-  chassis.turnToHeading(180, 1500, {.maxSpeed = 90}); // face stake
-  chassis.moveToPoint(24, 48, 2000); // score stack
+  // Turn and drive to the next goal
+  chassis.turnToHeading(180, 1500, {.maxSpeed = 90}); // face the next goal
+  chassis.moveToPoint(24, 48, 2000); // score
 }`,
 
     multitask_subsystems: `// Autonomous: Concurrent Subsystems & Async Movement
@@ -2040,14 +2040,14 @@ void redLeftAuton() {
     intake.move(127);
   }); // async intake task
 
-  // Drive forward to first stack with async enabled
+  // Drive to the first pin without waiting
   chassis.moveToPoint(-24, -24, 2000, {.maxSpeed = 120}, true); // drive async
 
   // Raise lift while chassis is in motion
   lift.move_absolute(1200, 100);
   chassis.waitUntilDone(); // sync barrier
 
-  // Deploy pneumatic clamp on mogo
+  // Close the clamp on the goal
   clamp_piston.set_value(true);
   pros::delay(150);
 
@@ -2059,7 +2059,7 @@ void redLeftAuton() {
 void skillsAuton() {
   chassis.setPose(0, -60, 0);
 
-  // Boomerang curve to mogo
+  // Boomerang curve to a goal
   chassis.moveToPose(24, -24, 45, 2500, {.lead = 0.65}); // curved approach
 
   // Swing turn around obstacle
@@ -2067,7 +2067,7 @@ void skillsAuton() {
 
   // Turn directly to alliance wall
   chassis.turnToHeading(180, 1400); // turn to wall
-  chassis.moveToPoint(48, -48, 2000, {.forwards = false, .maxSpeed = 100}); // reverse to stake
+  chassis.moveToPoint(48, -48, 2000, {.forwards = false, .maxSpeed = 100}); // reverse to the wall
 }`,
 
     conditional_scratch: `// Autonomous: If / Else
@@ -2096,14 +2096,14 @@ void autonomous() {
       conditional_scratch: SAMPLE_ROUTINES.conditional_scratch,
     },
     ez_template: {
-      preload_rush: `// Autonomous: EZ-Template Odom & Chaining Mogo Rush
+      preload_rush: `// Autonomous: EZ-Template odom and chaining
 void autonomous() {
   // Set robot starting pose touching alliance wall
   chassis.odom_xyt_set(-60_in, -60_in, 0_deg);
 
   // Spin intake and drive to center coordinate with quick chain
   intake.move(127);
-  chassis.pid_odom_set({{-24_in, -24_in}, ez::fwd, 110}); // rush mogo
+  chassis.pid_odom_set({{-24_in, -24_in}, ez::fwd, 110}); // drive to the goal
   chassis.pid_wait_quick_chain();
 
   // Reverse with target pose heading to clamp goal
@@ -2112,7 +2112,7 @@ void autonomous() {
   clamp_piston.set_value(true); // grab goal
   chassis.pid_wait();
 
-  // Turn to corner stack and drive forward
+  // Turn and drive forward
   chassis.pid_turn_set(180_deg, 90);
   chassis.pid_wait();
   chassis.pid_drive_set(24_in, 110);
@@ -2146,21 +2146,21 @@ void ezSkillsAuton() {
 }`,
     },
     rw_template: {
-      preload_rush: `// Autonomous: RW-Template VEXcode Mogo Rush
+      preload_rush: `// Autonomous: RW-Template goal rush
 void autonomous() {
   // Initialize odometry pose (X, Y, Heading)
   setPose(-60, -60, 0);
 
   // Spin intake while driving to center point
   intake.spin(fwd, 12, volt);
-  moveToPoint(-24, -24, 1, 2000); // approach mogo
+  moveToPoint(-24, -24, 1, 2000); // approach the goal
 
   // Back into the goal, ending at 90 degrees
   boomerang(0, 48, -1, 90, 0.5, 2400);
   clamp_piston.set(true);
   wait(200, msec);
 
-  // Turn and drive forward to stake
+  // Turn and drive forward
   turnToAngle(180, 1400);
   driveTo(24, 1500);
 }`,
@@ -2185,7 +2185,7 @@ void rwSkills() {
 }`,
     },
     jar_template: {
-      preload_rush: `// Autonomous: JAR-Template VEXcode Mogo Rush
+      preload_rush: `// Autonomous: JAR-Template goal rush
 void autonomous() {
   // Set field coordinates & heading
   chassis.set_coordinates(-60, -60, 0);

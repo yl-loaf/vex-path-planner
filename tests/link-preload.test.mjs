@@ -97,7 +97,7 @@ test("browsers without speculation rules fetch on hover instead", () => {
 });
 
 // Runs analytics-tracker.js on a page that is (or isn't) being built ahead, and counts its visits
-function trackerOn({ prerendering }) {
+function trackerOn({ prerendering = false, userAgent = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/604.1" }) {
   const listeners = {};
   let counted = 0;
   const document = {
@@ -108,7 +108,7 @@ function trackerOn({ prerendering }) {
   const transaction = { get: async () => ({ exists: false }), set: () => { counted++; } };
   const firebase = { firestore: () => ({ collection: () => ({ doc: () => ({}) }), runTransaction: (fn) => fn(transaction) }) };
   const window = { location: new URL(SITE + "documentation.html"), addEventListener: (type, fn) => { listeners[type] = fn; } };
-  vm.runInNewContext(TRACKER, { window, document, firebase, console });
+  vm.runInNewContext(TRACKER, { window, document, firebase, console, navigator: { userAgent } });
   return { listeners, document, counted: () => counted };
 }
 
@@ -128,4 +128,17 @@ test("a page opened normally counts its visit as before", async () => {
   page.listeners.DOMContentLoaded();
   await new Promise((r) => setTimeout(r, 0));
   assert.equal(page.counted(), 1);
+});
+
+test("search engines and speed tests aren't counted as visitors", async () => {
+  for (const userAgent of [
+    "Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X) Chrome/131.0 Mobile Safari/537.36 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+    "Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)",
+    "Mozilla/5.0 (Linux; Android 11) Chrome/131.0 Mobile Safari/537.36 Chrome-Lighthouse"
+  ]) {
+    const page = trackerOn({ userAgent });
+    page.listeners.DOMContentLoaded();
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(page.counted(), 0, userAgent);
+  }
 });

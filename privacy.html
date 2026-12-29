@@ -2,19 +2,48 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy · VEX LemLib</title>
+  <meta name="description" content="What the VEX LemLib path planner saves on your device and in the cloud, which outside services its pages use, and the choices you have." />
+  <link rel="canonical" href="https://yl-loaf.github.io/vex-path-planner/privacy.html" />
+  <meta name="robots" content="max-image-preview:large" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="VEX LemLib" />
+  <meta property="og:title" content="Privacy" />
+  <meta property="og:description" content="What the VEX LemLib path planner saves on your device and in the cloud, which outside services its pages use, and the choices you have." />
+  <meta property="og:url" content="https://yl-loaf.github.io/vex-path-planner/privacy.html" />
+  <meta property="og:image" content="https://yl-loaf.github.io/vex-path-planner/share.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="An autonomous routine drawn on the VEX Override field in the path planner" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "VEX path planner",
+        "item": "https://yl-loaf.github.io/vex-path-planner/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "Privacy",
+        "item": "https://yl-loaf.github.io/vex-path-planner/privacy.html"
+      }
+    ]
+  }
+  </script>
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png" />
   <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
   <link rel="shortcut icon" href="favicon.ico" />
-  <link rel="canonical" href="https://yl-loaf.github.io/vex-path-planner/privacy.html" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Privacy · VEX LemLib</title>
-  <meta name="description" content="What the VEX LemLib suite stores on your device and in the cloud, and what it does not." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261225.k11" />
+  <link rel="preload" href="fonts/ibm-plex-sans-latin.woff2?v=1" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="style.css?v=20261229.k1" />
   <script>
     (function () {
       try {
@@ -23,14 +52,14 @@
       } catch (e) {}
     })();
   </script>
-  <script src="link-preload.js?v=20261225.k11" defer></script>
-  <script src="offline.js?v=20261225.k11" defer></script>
+  <script src="link-preload.js?v=20261229.k1" defer></script>
+  <script src="offline.js?v=20261229.k1" defer></script>
 </head>
 <body>
   <header class="suite-header">
-    <a href="index.html#home" class="suite-brand" title="Home">VEX LemLib</a>
+    <a href="./#home" class="suite-brand" title="Home">VEX LemLib</a>
     <nav class="suite-nav" aria-label="Main">
-      <a href="index.html" class="suite-nav-link">Planner</a>
+      <a href="./" class="suite-nav-link">Planner</a>
       <a href="ide.html" class="suite-nav-link">IDE</a>
       <a href="translator.html" class="suite-nav-link">Translator</a>
       <a href="tools.html" class="suite-nav-link">Tools</a>
@@ -54,7 +83,7 @@
 
   <main class="feedback-page info-page">
     <section class="feedback-panel">
-      <p class="feedback-hint">Last updated 25 December 2026. This page describes what the VEX LemLib suite stores and where.</p>
+      <p class="feedback-hint">Last updated 29 December 2026. This page describes what the VEX LemLib suite stores and where.</p>
       <h2>On your device</h2>
       <p>Your routines, robot settings, IDE files and preferences are saved in your browser on this device. You can use every tool without an account.</p>
       <p>The site also keeps a copy of its own pages and code on your device so it opens without internet. That copy holds the site's files, not your data.</p>
@@ -85,7 +114,7 @@
 
     <section class="feedback-panel">
       <h2>Other services the pages load</h2>
-      <p>Pages load fonts from Google Fonts, code libraries from cdnjs (Cloudflare) and Firebase's code from Google. Like any website, those services receive the usual details of each request, such as your IP address and browser. The site is hosted on GitHub Pages.</p>
+      <p>Pages load code libraries from cdnjs (Cloudflare) and Firebase's code from Google. Like any website, those services receive the usual details of each request, such as your IP address and browser. The site is hosted on GitHub Pages.</p>
       <p>The site shows no ads and uses no advertising cookies. Your data isn't sold.</p>
     </section>
 
@@ -94,7 +123,15 @@
       <p>You can use the suite without signing in, and sign out at any time. Clearing this site's data in your browser removes everything saved on this device. For questions about the data stored with your account or team, email <a href="mailto:smashyblocks7@gmail.com">smashyblocks7@gmail.com</a>.</p>
     </section>
   </main>
-  <script src="version.js?v=20261225.k11"></script>
-  <script src="theme.js?v=20261225.k11"></script>
+  <footer class="site-footer">
+    <a href="about.html">About</a>
+    <a href="about.html#contact">Contact</a>
+    <a href="privacy.html">Privacy</a>
+    <a href="documentation.html">Docs</a>
+    <a href="feedback.html">Feedback</a>
+    <a href="https://github.com/yl-loaf/vex-path-planner" target="_blank" rel="noopener">GitHub</a>
+  </footer>
+  <script src="version.js?v=20261229.k1"></script>
+  <script src="theme.js?v=20261229.k1"></script>
 </body>
 </html>

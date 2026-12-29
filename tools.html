@@ -2,21 +2,48 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VEX V5 Calculators: Speed, PID, Pneumatics · VEX LemLib</title>
+  <meta name="description" content="Free VEX V5 calculators for drivetrain speed, PID response, turn speed, pure pursuit lookahead, pneumatics, battery sag, field coordinates and Override score." />
+  <link rel="canonical" href="https://yl-loaf.github.io/vex-path-planner/tools.html" />
+  <meta name="robots" content="max-image-preview:large" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="VEX LemLib" />
+  <meta property="og:title" content="VEX V5 Calculators: Speed, PID, Pneumatics" />
+  <meta property="og:description" content="Free VEX V5 calculators for drivetrain speed, PID response, turn speed, pure pursuit lookahead, pneumatics, battery sag, field coordinates and Override score." />
+  <meta property="og:url" content="https://yl-loaf.github.io/vex-path-planner/tools.html" />
+  <meta property="og:image" content="https://yl-loaf.github.io/vex-path-planner/share.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="An autonomous routine drawn on the VEX Override field in the path planner" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "VEX path planner",
+        "item": "https://yl-loaf.github.io/vex-path-planner/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "Tools",
+        "item": "https://yl-loaf.github.io/vex-path-planner/tools.html"
+      }
+    ]
+  }
+  </script>
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png" />
   <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
   <link rel="shortcut icon" href="favicon.ico" />
-  <link rel="canonical" href="https://yl-loaf.github.io/vex-path-planner/tools.html" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Engineering Tools Suite · VEX V5 LemLib Suite</title>
-  <meta name="description" content="All-in-one VEX V5 robotics and LemLib engineering tools suite: Drivetrain Dyno, PID Tuner, Velocity Bottleneck Analyzer, Alliance Mirroring, Pneumatics Budget, and more." />
-  <meta property="og:title" content="Engineering Tools Suite · VEX V5 LemLib Suite" />
-  <meta property="og:description" content="Complete suite of robotics engineering tools for VEX V5 LemLib autonomous routines." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261225.k11" />
+  <link rel="preload" href="fonts/ibm-plex-sans-latin.woff2?v=1" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="style.css?v=20261229.k1" />
   <script>
     (function () {
       try {
@@ -347,7 +374,7 @@
     .tool-title-info {
       flex: 1;
     }
-    .tool-title-info h3 {
+    .tool-title-info h2 {
       font-size: 0.95rem;
       font-family: var(--font-sans);
       font-weight: 700;
@@ -355,7 +382,7 @@
       color: var(--text-heading);
     }
     .tool-tagline {
-      font-size: 0.72rem;
+      font-size: 0.8rem;
       color: var(--muted);
       margin: 3px 0 0;
       line-height: 1.4;
@@ -393,7 +420,7 @@
       flex-direction: column;
       gap: 4px;
     }
-    .tool-field label {
+    .tool-field label, .tool-caption {
       font-size: 0.75rem;
       font-weight: 600;
       color: var(--muted);
@@ -471,7 +498,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-top: 6px;
+      margin-top: auto;
       padding-top: 10px;
       border-top: 1px solid var(--border);
     }
@@ -585,17 +612,20 @@
     .tools-links li > span { color: var(--muted); }
     input[type="range"] { width: 100%; min-width: 0; }
     .tool-card { min-width: 0; }
+    .tools-intro { margin: 0 0 14px; font-size: 0.9rem; color: var(--muted); }
+    .tool-note { margin: 0; font-size: 0.75rem; line-height: 1.5; color: var(--muted); }
+    .tool-note a { color: var(--accent-text); }
   </style>
-  <script src="link-preload.js?v=20261225.k11" defer></script>
-  <script src="offline.js?v=20261225.k11" defer></script>
+  <script src="link-preload.js?v=20261229.k1" defer></script>
+  <script src="offline.js?v=20261229.k1" defer></script>
 </head>
 <body class="tools-page-body">
 
   <!-- Sticky Top Navigation Header -->
   <header class="suite-header">
-      <a href="index.html#home" class="suite-brand" title="Home">VEX LemLib</a>
+      <a href="./#home" class="suite-brand" title="Home">VEX LemLib</a>
       <nav class="suite-nav" aria-label="Main">
-        <a href="index.html" class="suite-nav-link">Planner</a>
+        <a href="./" class="suite-nav-link">Planner</a>
         <a href="ide.html" class="suite-nav-link">IDE</a>
         <a href="translator.html" class="suite-nav-link">Translator</a>
         <a href="tools.html" class="suite-nav-link active" aria-current="page">Tools</a>
@@ -613,8 +643,7 @@
     </header>
     <div class="page-toolbar">
       <div class="page-toolbar-left">
-        <h1 class="page-title">Tools</h1>
-
+        <h1 class="page-title">VEX V5 tools and calculators</h1>
       </div>
       <div class="page-toolbar-right">
         <button type="button" id="btnToggleFullscreen" class="toolbar-btn"><span id="fsBtnText">Fullscreen</span></button>
@@ -622,14 +651,13 @@
     </div>
 
   <!-- Main Container -->
-  <div class="tools-container">
-
-
+  <main class="tools-container">
+    <p class="tools-intro">Ten free calculators for VEX V5 drivetrains, tuning and autonomous. They run in your browser, with no account needed.</p>
 
     <!-- Filter & Search Toolbar -->
     <div class="tools-toolbar">
       <div class="tools-search-wrap">
-        <input type="text" id="toolSearchInput" class="tools-search-input" placeholder="Search tools" />
+        <input type="text" id="toolSearchInput" class="tools-search-input" placeholder="Search tools" aria-label="Search tools" />
       </div>
 
       <div class="tools-filter-pills" id="toolsFilterPills">
@@ -648,14 +676,14 @@
       <article id="dyno" class="tool-card" data-category="motion" data-keywords="drivetrain dyno speed calculator rpm gear ratio wheel size top speed travel time acceleration">
         <div class="tool-card-header">
           <div class="tool-title-info">
-            <h3>Drivetrain speed</h3>
-            <p class="tool-tagline">Free and loaded speed for a wheel, cartridge and gear ratio.</p>
+            <h2>Drivetrain speed calculator</h2>
+            <p class="tool-tagline">Top speed for your wheels, motor cartridge and gear ratio.</p>
           </div>
         </div>
         <div class="tool-body">
           <div class="tool-form-grid cols-3">
             <div class="tool-field">
-              <label>Wheel Diam (in)</label>
+              <label for="dynoWheelDiam">Wheel Diam (in)</label>
               <select id="dynoWheelDiam">
                 <option value="2.75" selected>2.75" Omni</option>
                 <option value="3.25">3.25" Omni</option>
@@ -664,7 +692,7 @@
               </select>
             </div>
             <div class="tool-field">
-              <label>Motor Cartridge</label>
+              <label for="dynoCartridge">Motor Cartridge</label>
               <select id="dynoCartridge">
                 <option value="600" selected>Blue (600 RPM)</option>
                 <option value="200">Green (200 RPM)</option>
@@ -672,7 +700,7 @@
               </select>
             </div>
             <div class="tool-field">
-              <label>External Ratio</label>
+              <label for="dynoRatio">External Ratio</label>
               <select id="dynoRatio">
                 <option value="0.75" selected>36:48 (450 RPM)</option>
                 <option value="0.6">36:60 (360 RPM)</option>
@@ -685,7 +713,7 @@
 
           <div class="tool-form-grid">
             <div class="tool-field">
-              <label>Drive Motor Count</label>
+              <label for="dynoMotors">Drive Motor Count</label>
               <select id="dynoMotors">
                 <option value="4">4 Motors (44W)</option>
                 <option value="6" selected>6 Motors (66W)</option>
@@ -693,7 +721,7 @@
               </select>
             </div>
             <div class="tool-field">
-              <label>Robot Weight (lbs)</label>
+              <label for="dynoWeight">Robot Weight (lbs)</label>
               <input type="number" id="dynoWeight" value="14.5" step="0.5" min="5" max="30" />
             </div>
           </div>
@@ -717,10 +745,12 @@
             </div>
           </div>
 
+          <p class="tool-note">Free speed is wheel RPM ÷ 60 × wheel circumference. Loaded speed is an estimate from the robot's weight and motor count, so measure your own robot too.</p>
+
           <div class="tool-actions-row">
             <span style="font-size:0.75rem; color:var(--muted);" id="dynoRecommendation">Recommended defaultMaxSpeed: 115</span>
             <button type="button" class="btn-tool-action primary" id="btnApplyDynoToBot">
-              Save to Bot Config
+              Use in the planner
             </button>
           </div>
         </div>
@@ -730,8 +760,8 @@
       <article id="pid" class="tool-card" data-category="tuning" data-keywords="pid tuning gain controller step response lemlib kp ki kd slew overshoot settling time">
         <div class="tool-card-header">
           <div class="tool-title-info">
-            <h3>PID step response</h3>
-            <p class="tool-tagline">See how kP, kI and kD change overshoot and settling.</p>
+            <h2>PID tuning simulator</h2>
+            <p class="tool-tagline">See how kP, kD and slew change overshoot and settling time.</p>
           </div>
         </div>
         <div class="tool-body">
@@ -741,15 +771,15 @@
 
           <div class="tool-form-grid cols-3">
             <div class="tool-field">
-              <label>kP: <span id="lblKp" style="color:var(--accent-text);">7.5</span></label>
+              <label for="sliderKp">kP: <span id="lblKp" style="color:var(--accent-text);">7.5</span></label>
               <input type="range" id="sliderKp" min="1" max="25" step="0.5" value="7.5" />
             </div>
             <div class="tool-field">
-              <label>kD: <span id="lblKd" style="color:var(--green-text);">22.0</span></label>
+              <label for="sliderKd">kD: <span id="lblKd" style="color:var(--green-text);">22.0</span></label>
               <input type="range" id="sliderKd" min="0" max="60" step="1" value="22" />
             </div>
             <div class="tool-field">
-              <label>Slew: <span id="lblSlew" style="color:var(--amber-text);">18.0</span></label>
+              <label for="sliderSlew">Slew: <span id="lblSlew" style="color:var(--amber-text);">18.0</span></label>
               <input type="range" id="sliderSlew" min="5" max="40" step="1" value="18" />
             </div>
           </div>
@@ -769,6 +799,8 @@
             </div>
           </div>
 
+          <p class="tool-note">Simulates a 24 inch move. Use it to see what each gain does, then <a href="documentation.html#section-pid-tuning">tune the real robot</a> on the field.</p>
+
           <div class="tool-actions-row">
             <button type="button" class="btn-tool-action primary" id="btnCopyPidCode">
               Copy LemLib code
@@ -784,22 +816,22 @@
       <article id="sharp-turns" class="tool-card" data-category="motion" data-keywords="sharp turn centripetal acceleration tipping friction swing turn radius curvature">
         <div class="tool-card-header">
           <div class="tool-title-info">
-            <h3>Turn speed limit</h3>
-            <p class="tool-tagline">Fastest speed for a turn radius before the wheels slip.</p>
+            <h2>Turn speed calculator</h2>
+            <p class="tool-tagline">The fastest speed around a curve before the wheels slip or the robot tips.</p>
           </div>
         </div>
         <div class="tool-body">
           <div class="tool-form-grid cols-3">
             <div class="tool-field">
-              <label>Turn Radius R (in)</label>
+              <label for="turnRadius">Turn Radius R (in)</label>
               <input type="number" id="turnRadius" value="18" min="4" max="72" step="1" />
             </div>
             <div class="tool-field">
-              <label>Track Width W (in)</label>
+              <label for="turnWidth">Track Width W (in)</label>
               <input type="number" id="turnWidth" value="13.5" min="8" max="20" step="0.5" />
             </div>
             <div class="tool-field">
-              <label>CG Height (in)</label>
+              <label for="turnCgHeight">CG Height (in)</label>
               <input type="number" id="turnCgHeight" value="5.5" min="2" max="12" step="0.5" />
             </div>
           </div>
@@ -819,9 +851,7 @@
             </div>
           </div>
 
-          <div style="font-size:0.75rem; color:var(--muted); line-height:1.4;">
-            v = 0.88 × √(μ · g · R), where μ is tile grip and R the turn radius.
-          </div>
+          <p class="tool-note">The recommended cap is 88% of the lower limit: slipping at √(μ·g·R) with a tile grip (μ) of 0.75, or tipping at √(g·R·W ÷ 2h).</p>
 
           <div class="tool-actions-row">
             <span style="font-size:0.75rem; color:var(--cyan);">Suggested maxSpeed: 85</span>
@@ -836,14 +866,14 @@
       <article id="mirror" class="tool-card" data-category="routines" data-keywords="mirror mirroring alliance red left red right blue symmetry coordinates transform">
         <div class="tool-card-header">
           <div class="tool-title-info">
-            <h3>Mirror a routine</h3>
+            <h2>Autonomous mirror</h2>
             <p class="tool-tagline">Flip points and headings for the other side or alliance.</p>
           </div>
         </div>
         <div class="tool-body">
           <div class="tool-form-grid">
             <div class="tool-field">
-              <label>Mirror</label>
+              <label for="mirrorModeSelect">Mirror</label>
               <select id="mirrorModeSelect">
                 <option value="x_flip" selected>Left ↔ right (flip X)</option>
                 <option value="rot_180">Red ↔ blue (rotate 180°)</option>
@@ -852,16 +882,18 @@
           </div>
 
           <div class="tool-field">
-            <label>Points or commands</label>
+            <label for="mirrorInputText">Points or commands</label>
             <textarea id="mirrorInputText" rows="3" style="font-family:var(--font-mono); font-size:0.72rem;">chassis.moveToPoint(24, 48, 2000);
 chassis.turnToHeading(90, 1000);</textarea>
           </div>
 
           <div class="tool-field">
-            <label>Mirrored output</label>
+            <span class="tool-caption">Mirrored output</span>
             <div class="tool-code-preview" id="mirrorOutputText">chassis.moveToPoint(-24, 48, 2000);
 chassis.turnToHeading(270, 1000);</div>
           </div>
+
+          <p class="tool-note">Reads LemLib commands, or plain lines of x, y and heading.</p>
 
           <div class="tool-actions-row">
             <button type="button" class="btn-tool-action primary" id="btnExecuteMirror">
@@ -878,18 +910,18 @@ chassis.turnToHeading(270, 1000);</div>
       <article id="pure-pursuit" class="tool-card" data-category="motion" data-keywords="pure pursuit lookahead carrot lead distance radius tracking spline path following">
         <div class="tool-card-header">
           <div class="tool-title-info">
-            <h3>Pure pursuit lookahead</h3>
-            <p class="tool-tagline">Lookahead distance for a path speed and curve.</p>
+            <h2>Pure pursuit lookahead calculator</h2>
+            <p class="tool-tagline">A starting lookahead distance for your path speed and curves.</p>
           </div>
         </div>
         <div class="tool-body">
           <div class="tool-form-grid cols-3">
             <div class="tool-field">
-              <label>Path Speed (in/s)</label>
+              <label for="ppSpeed">Path Speed (in/s)</label>
               <input type="number" id="ppSpeed" value="55" min="20" max="100" step="5" />
             </div>
             <div class="tool-field">
-              <label>Curve Tightness</label>
+              <label for="ppCurve">Curve Tightness</label>
               <select id="ppCurve">
                 <option value="tight">Tight (< 18" radius)</option>
                 <option value="moderate" selected>Moderate (18" – 36")</option>
@@ -897,7 +929,7 @@ chassis.turnToHeading(270, 1000);</div>
               </select>
             </div>
             <div class="tool-field">
-              <label>Track Width (in)</label>
+              <label for="ppWidth">Track Width (in)</label>
               <input type="number" id="ppWidth" value="13.5" min="10" max="18" step="0.5" />
             </div>
           </div>
@@ -917,9 +949,7 @@ chassis.turnToHeading(270, 1000);</div>
             </div>
           </div>
 
-          <div style="font-size:0.75rem; color:var(--muted); line-height:1.4;">
-            Shorter lookahead tracks tight curves more closely. Longer lookahead is steadier on straights.
-          </div>
+          <p class="tool-note">A shorter lookahead follows tight curves more closely. A longer one is steadier on straights.</p>
 
           <div class="tool-actions-row">
             <button type="button" class="btn-tool-action primary" id="btnCopyPurePursuitCode">
@@ -933,22 +963,22 @@ chassis.turnToHeading(270, 1000);</div>
       <article id="bezier" class="tool-card" data-category="motion" data-keywords="bezier curve spline control points cp1 cp2 tangent lead curvature continuous momentum arc">
         <div class="tool-card-header">
           <div class="tool-title-info">
-            <h3>Bezier curve</h3>
-            <p class="tool-tagline">Control points, tightest radius and time saved over stop-and-turn.</p>
+            <h2>Bezier curve calculator</h2>
+            <p class="tool-tagline">Control points, length and tightest radius of a curve between two positions.</p>
           </div>
         </div>
         <div class="tool-body">
           <div class="tool-form-grid cols-3">
             <div class="tool-field">
-              <label>Start Pose (X₀, Y₀, θ₀)</label>
+              <label for="bezStartPose">Start Pose (X₀, Y₀, θ₀)</label>
               <input type="text" id="bezStartPose" value="0, 0, 0" placeholder="x, y, theta" />
             </div>
             <div class="tool-field">
-              <label>Target Pose (X₁, Y₁, θ₁)</label>
+              <label for="bezEndPose">Target Pose (X₁, Y₁, θ₁)</label>
               <input type="text" id="bezEndPose" value="36, 36, 90" placeholder="x, y, theta" />
             </div>
             <div class="tool-field">
-              <label>Lead Factors (Lead1, Lead2 in)</label>
+              <label for="bezLead">Lead Factors (Lead1, Lead2 in)</label>
               <input type="number" id="bezLead" value="18" min="4" max="48" step="2" />
             </div>
           </div>
@@ -969,10 +999,12 @@ chassis.turnToHeading(270, 1000);</div>
           </div>
 
           <div class="tool-field" style="margin-top:8px;">
-            <label>Control points and code</label>
+            <span class="tool-caption">Control points and code</span>
             <div class="tool-code-preview" id="bezCodePreview">// CP1: (0.0, 18.0) · CP2: (18.0, 36.0)
 chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
           </div>
+
+          <p class="tool-note">Time saved is a rough estimate against driving straight, stopping and turning.</p>
 
           <div class="tool-actions-row">
             <button type="button" class="btn-tool-action primary" id="btnCopyBezCode">
@@ -986,21 +1018,21 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
       <article id="pneumatics" class="tool-card" data-category="hardware" data-keywords="pneumatics air tank pressure psi cylinder clamp intake drop actuations">
         <div class="tool-card-header">
           <div class="tool-title-info">
-            <h3>Air budget</h3>
+            <h2>Pneumatics air calculator</h2>
             <p class="tool-tagline">Tank pressure left after autonomous and driver control.</p>
           </div>
         </div>
         <div class="tool-body">
           <div class="tool-form-grid cols-3">
             <div class="tool-field">
-              <label>Air Tanks</label>
+              <label for="pneuTanks">Air Tanks</label>
               <select id="pneuTanks">
                 <option value="1">1 Tank (100 psi)</option>
                 <option value="2" selected>2 Tanks (100 psi)</option>
               </select>
             </div>
             <div class="tool-field">
-              <label>Cylinders In Use</label>
+              <label for="pneuCylinders">Cylinders In Use</label>
               <select id="pneuCylinders">
                 <option value="1">1 Cylinder</option>
                 <option value="2" selected>2 Cylinders</option>
@@ -1009,7 +1041,7 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
               </select>
             </div>
             <div class="tool-field">
-              <label>Auton Actuations</label>
+              <label for="pneuActuations">Movements in autonomous</label>
               <input type="number" id="pneuActuations" value="6" min="1" max="30" step="1" />
             </div>
           </div>
@@ -1029,14 +1061,12 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
             </div>
           </div>
 
-          <div style="font-size:0.75rem; color:var(--muted); line-height:1.4;">
-            Assumes 0.038 L per 50 mm double-acting stroke from 100 psi.
-          </div>
+          <p class="tool-note">Assumes each cylinder takes about 3.6 psi from one tank every time it moves, starting from 100 psi.</p>
 
           <div class="tool-actions-row">
             <span style="font-size:0.75rem; color:var(--green);" id="pneuStatusText">Above 55 psi at the end of the run</span>
             <button type="button" class="btn-tool-action" id="btnTestPneu15Cycles">
-              Try 15 actuations
+              Try 15 movements
             </button>
           </div>
         </div>
@@ -1046,18 +1076,18 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
       <article id="battery" class="tool-card" data-category="hardware" data-keywords="battery voltage sag internal resistance brownout v5 brain current amp draw">
         <div class="tool-card-header">
           <div class="tool-title-info">
-            <h3>Battery sag</h3>
-            <p class="tool-tagline">Voltage left at the terminals under a motor load.</p>
+            <h2>Battery voltage sag calculator</h2>
+            <p class="tool-tagline">Voltage left while the motors are under load.</p>
           </div>
         </div>
         <div class="tool-body">
           <div class="tool-form-grid cols-3">
             <div class="tool-field">
-              <label>Resting Voltage</label>
+              <label for="battRestVolt">Resting Voltage</label>
               <input type="number" id="battRestVolt" value="12.8" min="10.5" max="13.4" step="0.1" />
             </div>
             <div class="tool-field">
-              <label>Motor Count</label>
+              <label for="battMotors">Motor Count</label>
               <select id="battMotors">
                 <option value="4">4 Motors</option>
                 <option value="6">6 Motors</option>
@@ -1065,7 +1095,7 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
               </select>
             </div>
             <div class="tool-field">
-              <label>Burst Load Type</label>
+              <label for="battLoad">Burst Load Type</label>
               <select id="battLoad">
                 <option value="cruising">Cruising (12A total)</option>
                 <option value="accel" selected>Hard Accel (28A total)</option>
@@ -1089,8 +1119,9 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
             </div>
           </div>
 
+          <p class="tool-note">Assumes 0.10 Ω of battery resistance. A worn battery sags more.</p>
+
           <div class="tool-actions-row">
-            <span style="font-size:0.75rem; color:var(--muted);">Assumes 0.10 Ω internal resistance.</span>
             <button type="button" class="btn-tool-action" id="btnSimulateStallPeak">
               Try a stall
             </button>
@@ -1102,22 +1133,22 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
       <article id="coordinates" class="tool-card" data-category="motion" data-keywords="coordinate coordinates resolution precision pointer odometry units inches millimeters tiles snap convert high-precision">
         <div class="tool-card-header">
           <div class="tool-title-info">
-            <h3>Coordinate converter</h3>
-            <p class="tool-tagline">Field position in inches, millimetres and tiles.</p>
+            <h2>Field coordinate converter</h2>
+            <p class="tool-tagline">A field position in inches, millimeters and tiles.</p>
           </div>
         </div>
         <div class="tool-body">
           <div class="tool-form-grid cols-3">
             <div class="tool-field">
-              <label>X Coordinate (inches)</label>
+              <label for="coordInputX">X Coordinate (inches)</label>
               <input type="number" id="coordInputX" value="24.125" step="0.001" />
             </div>
             <div class="tool-field">
-              <label>Y Coordinate (inches)</label>
+              <label for="coordInputY">Y Coordinate (inches)</label>
               <input type="number" id="coordInputY" value="-36.875" step="0.001" />
             </div>
             <div class="tool-field">
-              <label>Round to</label>
+              <label for="coordResSelect">Round to</label>
               <select id="coordResSelect">
                 <option value="0.0001">0.0001″</option>
                 <option value="0.0005">0.0005″</option>
@@ -1146,12 +1177,14 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
           </div>
 
           <div class="tool-field" style="margin-top:8px;">
-            <label>LemLib code</label>
+            <span class="tool-caption">LemLib code</span>
             <div class="tool-code-preview" id="coordLemLibCode">chassis.moveToPoint(24.125, -36.875, 2000);</div>
           </div>
 
+          <p class="tool-note">(0, 0) is the center of the field, and one tile is 24 inches.</p>
+
           <div class="tool-actions-row">
-            <a href="index.html" class="btn-tool-action primary" id="btnApplyCoordToPlanner">
+            <a href="./" class="btn-tool-action primary" id="btnApplyCoordToPlanner">
               Open planner
             </a>
             <button type="button" class="btn-tool-action" id="btnCopyCoordCode">
@@ -1162,46 +1195,49 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
       </article>
 
       <!-- TOOL 14: VRC Override Game Engine & Dynamic Pin Tracker (BETA) -->
-      <article id="scoring" class="tool-card" data-category="routines" data-keywords="override scoring score points pins toggles loaders goals stacking autonomous win point beta cw ccw">
+      <article id="scoring" class="tool-card" data-category="routines" data-keywords="override scoring score points pins yellow toggles midfield autonomous bonus goals calculator">
         <div class="tool-card-header">
           <div class="tool-title-info">
-            <h3>Override score</h3>
-            <p class="tool-tagline">Points for pins in goals and wall toggles owned.</p>
+            <h2>Override score calculator</h2>
+            <p class="tool-tagline">One alliance's points at the end of a match.</p>
           </div>
         </div>
         <div class="tool-body">
-          <div class="tool-form-grid cols-3">
+          <div class="tool-form-grid cols-2">
             <div class="tool-field">
-              <label>Alliance pins in goals</label>
-              <input type="number" id="calcScoreMogos" value="4" min="0" max="40" step="1" />
+              <label for="calcScorePins">Pins in your color</label>
+              <input type="number" id="calcScorePins" value="4" min="0" max="50" step="1" />
             </div>
             <div class="tool-field">
-              <label>Yellow pins in goals</label>
-              <input type="number" id="calcScoreStakes" value="2" min="0" max="23" step="1" />
+              <label for="calcScoreYellow">Yellow pins you own</label>
+              <input type="number" id="calcScoreYellow" value="2" min="0" max="80" step="1" />
             </div>
             <div class="tool-field">
-              <label>Toggles owned</label>
-              <input type="number" id="calcScoreCorners" value="2" min="0" max="4" step="1" />
+              <label for="calcScoreMidfield">Robots ending in the Midfield</label>
+              <input type="number" id="calcScoreMidfield" value="1" min="0" max="2" step="1" />
+            </div>
+            <div class="tool-field">
+              <label for="calcScoreAuton">Autonomous bonus</label>
+              <select id="calcScoreAuton">
+                <option value="none">Lost or no autonomous</option>
+                <option value="won">Won</option>
+                <option value="tie">Tied</option>
+              </select>
             </div>
           </div>
 
           <div class="tool-result-strip">
             <div class="result-cell">
               <span class="result-label">Score</span>
-              <strong class="result-val amber" id="calcScoreTotal">60 pts</strong>
-            </div>
-            <div class="result-cell">
-              <span class="result-label">Toggles</span>
-              <strong class="result-val green" id="calcScoreAwp">2 / 4 Toggles</strong>
+              <strong class="result-val amber" id="calcScoreTotal">48 pts</strong>
             </div>
           </div>
 
-          <div style="font-size:0.75rem; color:var(--muted); line-height:1.4;">
-            Alliance pin 5, yellow pin 10 if you own a toggle, toggle 10.
-          </div>
+          <p class="tool-note">Count each half of a pin you can see: 5 points in your color, 10 for a yellow one you own. Toggles score nothing themselves, but the alliance whose color shows owns the yellow pins in that quadrant. A robot in the Midfield is worth 8, and winning autonomous 12 (6 each for a tie).</p>
+          <p class="tool-note">From <a href="https://www.vexrobotics.com/override-manual" target="_blank" rel="noopener">game manual</a> 2.0, September 2026. VEX can change these during the season.</p>
 
           <div class="tool-actions-row">
-            <a href="index.html#scoring" class="btn-tool-action primary" id="btnLaunchScoringPlanner">
+            <a href="./#scoring" class="btn-tool-action primary" id="btnLaunchScoringPlanner">
               Score a routine in the planner
             </a>
           </div>
@@ -1213,14 +1249,22 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
     <section class="tools-links">
       <h2>In the planner</h2>
       <ul>
-        <li><a href="index.html#replay">Match replay</a><span>Overlay logged odometry on the planned path.</span></li>
-        <li><a href="index.html#bottlenecks">Velocity bottlenecks</a><span>Target against actual speed over a 15 s run.</span></li>
-        <li><a href="index.html#collisions">Collision check</a><span>Find where the robot hits walls, goals or loaders.</span></li>
-        <li><a href="index.html#video">Video export</a><span>Save the simulation as a 60 fps video.</span></li>
-        <li><a href="index.html#brain">V5 Brain</a><span>Ports, battery and program slots over USB. <span id="serialSupportStatus"></span></span></li>
+        <li><a href="./#replay">Match replay</a><span>Overlay logged odometry on the planned path.</span></li>
+        <li><a href="./#bottlenecks">Velocity bottlenecks</a><span>Target against actual speed over a 15 s run.</span></li>
+        <li><a href="./#collisions">Collision check</a><span>Find where the robot hits walls, goals or loaders.</span></li>
+        <li><a href="./#video">Video export</a><span>Save the simulation as a 60 fps video.</span></li>
+        <li><a href="./#brain">V5 Brain</a><span>Ports, battery and program slots over USB. <span id="serialSupportStatus"></span></span></li>
       </ul>
     </section>
-  </div>
+  </main>
+  <footer class="site-footer">
+    <a href="about.html">About</a>
+    <a href="about.html#contact">Contact</a>
+    <a href="privacy.html">Privacy</a>
+    <a href="documentation.html">Docs</a>
+    <a href="feedback.html">Feedback</a>
+    <a href="https://github.com/yl-loaf/vex-path-planner" target="_blank" rel="noopener">GitHub</a>
+  </footer>
 
   <!-- Toast Notification element -->
   <div class="tools-toast" id="toolsToast">
@@ -1228,14 +1272,10 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
   </div>
 
   <!-- Scripts -->
-  <script src="version.js?v=20261225.k11"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script src="firebase-config.js?v=20261225.k11"></script>
-  <script src="analytics-tracker.js?v=20261225.k11"></script>
-  <script src="feedback-replies.js?v=20261225.k11"></script>
-  <script src="theme.js?v=20261225.k11"></script>
+  <script src="version.js?v=20261229.k1"></script>
+  <script src="site-services.js?v=20261229.k1"></script>
+  <script src="theme.js?v=20261229.k1"></script>
+  <script src="override-points.js?v=20261229.k1"></script>
   <script>
     // =========================================================================
     // Tools Suite Main Interactivity Engine
@@ -1284,7 +1324,7 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
         toolCards.forEach((card) => {
           const cat = card.getAttribute("data-category") || "";
           const kw = (card.getAttribute("data-keywords") || "").toLowerCase();
-          const title = (card.querySelector("h3")?.textContent || "").toLowerCase();
+          const title = (card.querySelector("h2")?.textContent || "").toLowerCase();
           const desc = (card.querySelector(".tool-tagline")?.textContent || "").toLowerCase();
 
           const matchesCat = activeFilter === "all" || cat.split(" ").includes(activeFilter);
@@ -1704,7 +1744,7 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
         btnTestPneu15Cycles.addEventListener("click", () => {
           if (pneuActuations) pneuActuations.value = "15";
           updatePneumatics();
-          showToast("Tested 15-Actuation rapid rush sequence.");
+          showToast("Set to 15 movements.");
         });
       }
 
@@ -1761,7 +1801,7 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
         btnSimulateStallPeak.addEventListener("click", () => {
           if (battLoad) battLoad.value = "stall";
           updateBatterySag();
-          showToast("Simulating heavy goal clamp motor stall condition.");
+          showToast("Set to stalled motors.");
         });
       }
 
@@ -1833,27 +1873,18 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
         });
       }
       // 15. Scoring Calculator (Tool 14)
-      const calcScoreMogos = document.getElementById("calcScoreMogos");
-      const calcScoreStakes = document.getElementById("calcScoreStakes");
-      const calcScoreCorners = document.getElementById("calcScoreCorners");
-      const calcScoreTotal = document.getElementById("calcScoreTotal");
-      const calcScoreAwp = document.getElementById("calcScoreAwp");
-
+      const scoreField = (id) => document.getElementById(`calcScore${id}`);
+      const count = (id) => Math.max(0, parseInt(scoreField(id).value, 10) || 0);
       function updateToolScoring() {
-        const colorPins = parseInt(calcScoreMogos?.value || "0", 10);
-        const yellowPins = parseInt(calcScoreStakes?.value || "0", 10);
-        const togglesOwned = parseInt(calcScoreCorners?.value || "0", 10);
-
-        // Same rules as scoring-engine.js: yellow pins only count for an alliance that owns a toggle
-        const total = colorPins * 5 + (togglesOwned > 0 ? yellowPins * 10 : 0) + togglesOwned * 10;
-        if (calcScoreTotal) calcScoreTotal.textContent = `${total} pts`;
-        if (calcScoreAwp) calcScoreAwp.textContent = `${togglesOwned} / 4`;
+        const total = OverrideGame.allianceScore({
+          pins: count("Pins"),
+          yellow: count("Yellow"),
+          robots: Math.min(2, count("Midfield")),
+          auton: scoreField("Auton").value,
+        });
+        scoreField("Total").textContent = `${total} pts`;
       }
-
-      [calcScoreMogos, calcScoreStakes, calcScoreCorners].forEach((el) => {
-        if (el) el.addEventListener("input", updateToolScoring);
-        if (el) el.addEventListener("change", updateToolScoring);
-      });
+      ["Pins", "Yellow", "Midfield", "Auton"].forEach((id) => scoreField(id).addEventListener("input", updateToolScoring));
       updateToolScoring();
 
       // 16. Bezier Curve Spline Calculator (Tool 6B)

@@ -2,51 +2,53 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VEX V5 Path Planner and Auton Simulator for LemLib</title>
+  <meta name="description" content="Plan a VEX V5 autonomous on the Override field, simulate it with your robot's size and speed, and copy C++ for LemLib, EZ-Template, RW-Template or JAR-Template." />
+  <link rel="canonical" href="https://yl-loaf.github.io/vex-path-planner/" />
+  <meta name="robots" content="max-image-preview:large" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="VEX LemLib" />
+  <meta property="og:title" content="VEX V5 Path Planner and Auton Simulator for LemLib" />
+  <meta property="og:description" content="Plan a VEX V5 autonomous on the Override field, simulate it with your robot's size and speed, and copy C++ for LemLib, EZ-Template, RW-Template or JAR-Template." />
+  <meta property="og:url" content="https://yl-loaf.github.io/vex-path-planner/" />
+  <meta property="og:image" content="https://yl-loaf.github.io/vex-path-planner/share.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="An autonomous routine drawn on the VEX Override field in the path planner" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "VEX LemLib path planner",
+    "url": "https://yl-loaf.github.io/vex-path-planner/",
+    "description": "Plan a VEX V5 autonomous on the Override field, simulate it with your robot's size and speed, and copy C++ for LemLib, EZ-Template, RW-Template or JAR-Template.",
+    "image": "https://yl-loaf.github.io/vex-path-planner/share.png",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "browserRequirements": "A current version of Chrome, Edge, Firefox or Safari",
+    "isAccessibleForFree": true,
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    },
+    "license": "https://github.com/yl-loaf/vex-path-planner/blob/main/LICENSE",
+    "sameAs": "https://github.com/yl-loaf/vex-path-planner"
+  }
+  </script>
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png" />
   <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
   <link rel="shortcut icon" href="favicon.ico" />
-  <link rel="icon" href="https://yl-loaf.github.io/vex-path-planner/favicon.ico" type="image/x-icon" />
-  <link rel="canonical" href="https://yl-loaf.github.io/vex-path-planner/" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>VEX V5 LemLib Path Planner</title>
-  <meta name="description" content="Plan, simulate, and export VEX V5 autonomous routines for LemLib and PROS C++. Draw 2D odometry paths, tune PID gains, translate raw C++ into visual blocks, and flash directly to your V5 Brain over USB." />
-  <meta name="keywords" content="VEX Robotics, VRC, VRC Override, LemLib, PROS C++, Path Planner, VEX V5, Pure Pursuit, Boomerang Controller, PID Tuning, Odometry Simulation, V5 Brain, Autonomous Coding" />
-  <meta name="robots" content="index, follow" />
-  <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://yl-loaf.github.io/vex-path-planner/" />
-  <meta property="og:title" content="VEX V5 LemLib Path Planner" />
-  <meta property="og:description" content="Plan, simulate, and export VEX V5 autonomous routines for LemLib and PROS C++. Draw 2D odometry paths, tune PID gains, translate raw C++ into visual blocks, and flash directly to your V5 Brain over USB." />
-  <meta property="og:site_name" content="VEX V5 LemLib Suite" />
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="VEX V5 LemLib Path Planner" />
-  <meta name="twitter:description" content="Plan, simulate, and export VEX V5 autonomous routines for LemLib and PROS C++. Draw 2D odometry paths, tune PID gains, translate raw C++ into visual blocks, and flash directly to your V5 Brain over USB." />
 
-  <!-- Structured Data (JSON-LD) for Search Engine Rich Snippets -->
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "WebApplication",
-    "name": "VEX V5 LemLib Path Planner",
-    "url": "https://yl-loaf.github.io/vex-path-planner/",
-    "description": "Interactive autonomous path planner and simulator for VEX V5 robotics using LemLib on the Override field.",
-    "applicationCategory": "EducationalApplication",
-    "operatingSystem": "All modern browsers",
-    "offers": {
-      "@type": "Offer",
-      "price": "0",
-      "priceCurrency": "USD"
-    }
-  }
-  </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261225.k11" />
+  <link rel="preload" href="fonts/ibm-plex-sans-latin.woff2?v=1" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="style.css?v=20261229.k1" />
   <script>
     (function () {
       try {
@@ -55,8 +57,8 @@
       } catch (e) {}
     })();
   </script>
-  <script src="link-preload.js?v=20261225.k11" defer></script>
-  <script src="offline.js?v=20261225.k11" defer></script>
+  <script src="link-preload.js?v=20261229.k1" defer></script>
+  <script src="offline.js?v=20261229.k1" defer></script>
 </head>
 <body>
   <!-- =================================================================
@@ -65,9 +67,9 @@
        ================================================================= -->
   <div id="homepageView" class="homepage-container" style="display:none;">
     <header class="suite-header">
-      <a href="index.html#home" class="suite-brand" aria-current="page">VEX LemLib</a>
+      <a href="./#home" class="suite-brand" aria-current="page">VEX LemLib</a>
       <nav class="suite-nav" aria-label="Main">
-        <a href="index.html" id="btnLaunchPlannerDirect" class="suite-nav-link">Planner</a>
+        <a href="./" id="btnLaunchPlannerDirect" class="suite-nav-link">Planner</a>
         <a href="ide.html" class="suite-nav-link">IDE</a>
         <a href="translator.html" class="suite-nav-link">Translator</a>
         <a href="tools.html" class="suite-nav-link">Tools</a>
@@ -119,9 +121,9 @@
       <section class="home-section">
         <h2>Example routines</h2>
         <ul class="home-list">
-          <li><button type="button" id="btnTplOverride">Override match</button><span>15 s. Centre goal, then the alliance goal.</span></li>
-          <li><button type="button" id="btnTplSkills">Programming skills</button><span>60 s. A lap of all four quadrants.</span></li>
-          <li><button type="button" id="btnTplSoloAwp">Solo win point</button><span>15 s. Clear the line and finish at the ladder.</span></li>
+          <li><button type="button" data-example="goals">Two red goals</button><span>15 s. Scores the preload, then a second red pin.</span></li>
+          <li><button type="button" data-example="toggle">Preload and toggle</button><span>15 s. Scores the preload, then turns the toggle to claim a yellow pin.</span></li>
+          <li><button type="button" data-example="skills">Skills lap</button><span>60 s. A pin in every quadrant, ending in the Midfield.</span></li>
         </ul>
       </section>
 
@@ -223,9 +225,8 @@
       </section>
 
       <footer class="home-footer">
-        <a href="#homeAbout">About</a>
-        <a href="#homePrivacy">Privacy and ads</a>
-        <a href="#homeContact">Contact</a>
+        <a href="about.html">About</a>
+        <a href="privacy.html">Privacy</a>
         <a href="feedback.html">Feedback</a>
         <a href="documentation.html">Docs</a>
         <a href="stats.html">Site statistics</a>
@@ -240,9 +241,9 @@
        ================================================================= -->
   <div id="app">
     <header class="suite-header">
-      <a href="index.html#home" id="btnReturnHomeHub" class="suite-brand" title="Home">VEX LemLib</a>
+      <a href="./#home" id="btnReturnHomeHub" class="suite-brand" title="Home">VEX LemLib</a>
       <nav class="suite-nav" aria-label="Main">
-        <a href="index.html" class="suite-nav-link active" aria-current="page">Planner</a>
+        <a href="./" class="suite-nav-link active" aria-current="page">Planner</a>
         <a href="ide.html" class="suite-nav-link">IDE</a>
         <a href="translator.html" class="suite-nav-link">Translator</a>
         <a href="tools.html" class="suite-nav-link">Tools</a>
@@ -269,7 +270,7 @@
     <!-- Streamlined Project Status Ribbon -->
     <div class="page-toolbar" id="projectBanner">
       <div class="page-toolbar-left">
-        <h1 class="page-title">Path planner</h1>
+        <h1 class="page-title">VEX V5 path planner</h1>
         <button type="button" class="toolbar-project" id="headerProjectBadge" title="Open the project manager"><span id="bannerProjectName">Override_LemLib_Bot</span></button>
         <label class="toolbar-field" for="bannerLibrarySelect">Library <select id="bannerLibrarySelect" title="Switch active VEX C++ autonomous library">
             <option value="lemlib">LemLib (PROS)</option>
@@ -340,7 +341,7 @@
       <!-- Flowchart / Action Editor -->
       <aside class="panel flowchart-panel">
         <!-- Modern Segmented Tabs for Clean, Uncluttered Navigation -->
-        <div class="planner-tab-bar" id="plannerTabBar" role="tablist">
+        <div class="planner-tab-bar" id="plannerTabBar" role="group" aria-label="Planner sections">
           <button type="button" class="planner-tab-btn active" data-tab="flowchart" id="tabBtnFlowchart">
             Routine (<span id="tabActionCount" class="tabular-nums">0</span>)
           </button>
@@ -450,7 +451,7 @@
           </div>
 
           <div class="add-bar">
-            <select id="newType">
+            <select id="newType" aria-label="Block type">
               <option value="moveToPoint">moveToPoint</option>
               <option value="moveToPose">moveToPose</option>
               <option value="bezierCurve">bezierCurve (Spline Arc)</option>
@@ -952,7 +953,7 @@
                 Reset
               </button>
               <div class="sim-hud-speed-ctrl" title="Simulation Animation Speed Multiplier">
-                <input type="range" id="simSpeedField" min="0.25" max="3" step="0.25" value="1" />
+                <input type="range" id="simSpeedField" aria-label="Simulation speed" min="0.25" max="3" step="0.25" value="1" />
                 <span id="speedLabelField" class="hud-speed-val font-mono tabular-nums">1×</span>
               </div>
             </div>
@@ -988,13 +989,13 @@
             <div class="hud-action-btns">
               <button type="button" id="btnToolBezier" class="hud-tool-btn bezier-tool-btn" title="Toggle Bezier Curve Path Tool (Hotkey: B)">Bezier <kbd>B</kbd></button>
               <button type="button" id="btnHudCollisionModal" class="hud-tool-btn" title="Open Field Collision Detection & Obstacles Manager">Collisions: <span id="hudCollisionStatus" class="hud-collision-badge clean">Clear</span></button>
-              <button type="button" id="btnScoringBeta" class="hud-tool-btn beta-pill-btn" title="Toggle Override Field Scoring Tracker">Scoring</button>
+              <button type="button" id="btnScoringBeta" class="hud-tool-btn beta-pill-btn" title="Score this routine">Scoring</button>
               <button type="button" id="btnHudPhysicsModal" class="hud-tool-btn" title="Open Real-Time Drive Dyno & Telemetry Inspector">Dyno</button>
-              <button type="button" id="btnQuickCommentGuide" class="hud-tool-btn" title="Open autonomous comment trigger syntax guide">Syntax</button>
+              <button type="button" id="btnQuickCommentGuide" class="hud-tool-btn" title="Comments the simulator reads">Comment guide</button>
             </div>
 
             <div class="hud-right-tools">
-              <div class="sim-hud-chip chip-score font-mono tabular-nums" id="simHudScore" title="Live Autonomous Score & Override Tracker. Click to open Scoring panel" style="display:none; cursor:pointer;">
+              <div class="sim-hud-chip chip-score font-mono tabular-nums" id="simHudScore" title="Open the Scoring panel" style="display:none; cursor:pointer;">
                 0 pts · 0/4 Toggles · 0 Pins
               </div>
               <button type="button" class="hud-tool-btn hud-telemetry-toggle" id="btnToggleHudTelemetry" title="Toggle detailed physics readouts (accel, battery sag, traction, sharp turns)">
@@ -1061,7 +1062,7 @@
           <span class="coord-delta-info" id="coordDeltaVal">Δ: 0.0" · θ: 0.0°</span>
           <div class="coord-precision-wrapper">
             <button type="button" id="btnCyclePrecision" class="btn-coord-precision" title="Current pointer resolution: 0.1″ (Tenth Inch Grid, Default). Click to cycle resolutions">0.1″</button>
-            <button type="button" id="btnPrecisionDropdownToggle" class="btn-coord-prec-dropdown" title="Open Resolution &amp; Snap Menu">▾</button>
+            <button type="button" id="btnPrecisionDropdownToggle" class="btn-coord-prec-dropdown" title="Rounding and snapping" aria-label="Rounding and snapping">▾</button>
             <div id="precisionMenuDropdown" class="precision-menu-dropdown" hidden>
               <div class="precision-menu-header">Resolution &amp; Snap</div>
               <button type="button" class="precision-menu-item active" data-step="0.1"><span>0.1″</span> <span class="prec-sub">Tenth Inch (Default)</span></button>
@@ -1351,6 +1352,12 @@
         </div>
       </aside>
     </div>
+
+    <section class="planner-about" aria-labelledby="plannerAboutTitle">
+      <h2 id="plannerAboutTitle">A free path planner for VEX V5 autonomous</h2>
+      <p>Draw a routine on the Override field, simulate it with your robot's size, speed and PID settings, then copy the C++ for LemLib, EZ-Template, RW-Template or JAR-Template. It runs in your browser and saves on your device, so you don't need an account.</p>
+      <p><a href="./#home">Everything that's included</a><a href="documentation.html">C++ examples</a><a href="tools.html">Calculators</a><a href="tm.html">Match timer</a></p>
+    </section>
   </div>
 
   <footer id="buildFooter" class="build-footer">
@@ -1423,7 +1430,7 @@
             <option value="jar_template">JAR-Template (VEXcode)</option>
           </select>
           <span class="cpp-presets-label" style="margin-left:6px;">Sample Routines:</span>
-          <button type="button" class="btn-cpp-sample" data-sample="preload_rush">Preload &amp; Mogo Rush</button>
+          <button type="button" class="btn-cpp-sample" data-sample="preload_rush">Preload &amp; Goal Rush</button>
           <button type="button" class="btn-cpp-sample" data-sample="multitask_subsystems">Concurrent Intake &amp; Subsystems</button>
           <button type="button" class="btn-cpp-sample" data-sample="boomerang_swings">Swings &amp; Curves</button>
           <button type="button" class="btn-cpp-sample" data-sample="clear">Clear</button>
@@ -2018,24 +2025,14 @@ void autonomous() {
     </div>
   </div>
 
-  <!-- Planner Workspace Footer Bar -->
-  <footer class="planner-sub-footer" style="padding: 12px 18px; border-top: 1px solid var(--border-subtle); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 0.78rem; color: var(--muted); font-family: var(--font-sans);">
-    <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
-      <span><strong>VEX V5 LemLib Suite</strong> (Override 2026-27)</span>
-      <span>·</span>
-      <a href="about.html" id="linkFootAbout" style="color: var(--text-muted); text-decoration: none;">About</a>
-      <span>·</span>
-      <a href="privacy.html" id="linkFootPrivacy" style="color: var(--text-muted); text-decoration: none;">Privacy</a>
-      <span>·</span>
-      <a href="about.html#contact" id="linkFootContact" style="color: var(--text-muted); text-decoration: none;">Contact</a>
-      <span>·</span>
-      <a href="documentation.html" style="color: var(--text-muted); text-decoration: none;">Docs</a>
-      <span>·</span>
-      <a href="stats.html" style="color: var(--text-muted); text-decoration: none;">Analytics</a>
-    </div>
-    <div style="font-family: var(--font-mono); font-size: 0.75rem;">
-      Inquiries: <a href="mailto:smashyblocks7@gmail.com" style="color: var(--accent-text); text-decoration: none;">smashyblocks7@gmail.com</a>
-    </div>
+  <footer class="site-footer">
+    <a href="about.html">About</a>
+    <a href="about.html#contact">Contact</a>
+    <a href="privacy.html">Privacy</a>
+    <a href="documentation.html">Docs</a>
+    <a href="feedback.html">Feedback</a>
+    <a href="stats.html">Site statistics</a>
+    <a href="https://github.com/yl-loaf/vex-path-planner" target="_blank" rel="noopener">GitHub</a>
   </footer>
 
   <!-- Keyboard Command Palette Modal (Ctrl+K) -->
@@ -2250,7 +2247,7 @@ void autonomous() {
               <ul>
                 <li><strong>Exact Field Scaling:</strong> <code>scale = canvas.width / 144.0</code>. A 14" × 14" robot is scaled to exactly 14/144 of the canvas width pixels.</li>
                 <li><strong>Front Orientation &amp; Rotation:</strong> Align your robot's intake/front using the orientation selector or 90° quick-rotate buttons.</li>
-                <li><strong>Collision &amp; Clearance Check:</strong> Move your robot along the simulated path to inspect real bumper clearances against goal stakes, ladders, and field walls.</li>
+                <li><strong>Collision &amp; Clearance Check:</strong> Move your robot along the simulated path to inspect real bumper clearances against goals, match loaders and field walls.</li>
                 <li><strong>Aspect Ratio Lock:</strong> Automatically matches physical Length and Width inputs to the natural aspect ratio of your robot photo.</li>
               </ul>
             </div>
@@ -2933,7 +2930,7 @@ void autonomous() {
           <span class="scoring-badge">Override 2026-27</span>
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
             <h2 id="scoringModalTitle" style="margin:0;">Scoring</h2>
-            <button type="button" class="btn-xs-clean" id="btnLaunchCommentGuideFromModal" style="background:var(--accent-soft);border:1px solid var(--accent-line);color:var(--accent-text);font-size:0.75rem;padding:3px 10px;border-radius: var(--radius);cursor:pointer;">Comment Syntax</button>
+            <button type="button" class="btn-xs-clean" id="btnLaunchCommentGuideFromModal" style="background:var(--accent-soft);border:1px solid var(--accent-line);color:var(--accent-text);font-size:0.75rem;padding:3px 10px;border-radius: var(--radius);cursor:pointer;">Comment guide</button>
           </div>
         </div>
         <button type="button" id="scoringModalClose" class="modal-close-btn" title="Close (Esc)">&times;</button>
@@ -2941,7 +2938,7 @@ void autonomous() {
 
       <div class="scoring-modal-body">
         <p class="scoring-modal-desc">
-          Simulates official <strong>VRC Override (2026-27)</strong> field mechanics: <strong>Pins</strong> (63 on field), <strong>4 Wall Loaders</strong> (always ready), <strong>4 Perimeter Toggles</strong> (CW/CCW), and <strong>9 Goals</strong> with live pin stacking. Robot carries exactly <strong>1 Pin at a time</strong>.
+          Adds up the points from the comments on a routine's blocks, using game manual 2.0. The robot starts with its preload and holds one pin at a time. Cups aren't counted.
         </p>
 
         <!-- Top Master Controls -->
@@ -2952,24 +2949,21 @@ void autonomous() {
               <span class="collision-slider"></span>
               <span class="collision-toggle-text"><strong>Track score</strong></span>
             </label>
-            <div class="scoring-status-pill active" id="scoringModalStatusPill">
-              Active &amp; Tracking
-            </div>
           </div>
 
           <div class="scoring-config-grid">
             <div class="scoring-config-item">
-              <label>Alliance Color</label>
+              <label for="selScoringAlliance">Alliance</label>
               <select id="selScoringAlliance" class="scoring-select">
-                <option value="red" selected>Red Alliance</option>
-                <option value="blue">Blue Alliance</option>
+                <option value="red" selected>Red</option>
+                <option value="blue">Blue</option>
               </select>
             </div>
             <div class="scoring-config-item">
-              <label>Competition Mode</label>
+              <label for="selScoringGameMode">Period</label>
               <select id="selScoringGameMode" class="scoring-select">
-                <option value="match15" selected>15s Match Autonomous</option>
-                <option value="skills60">60s Autonomous Skills</option>
+                <option value="match15" selected>15 s autonomous</option>
+                <option value="skills60">60 s skills</option>
               </select>
             </div>
           </div>
@@ -2979,59 +2973,40 @@ void autonomous() {
         <div class="scoring-live-scoreboard">
           <div class="score-hero-box">
             <span class="score-hero-label">Score</span>
-            <div class="score-hero-val" id="scoreModalTotalPoints">0 <span class="score-unit">pts</span></div>
-            <span class="score-awp-badge" id="scoreModalAwpBadge">Toggles Owned: 0/4 · Pins Stacked: 0</span>
+            <div class="score-hero-val" id="scoreModalTotalPoints">0 pts</div>
+            <span class="score-extra" id="scoreModalMidfield" hidden></span>
           </div>
 
           <div class="score-breakdown-grid">
             <div class="score-metric-cell">
-              <span class="score-cell-label">Carried Pin</span>
-              <strong class="score-cell-val" id="scoreModalCarriedPin">None (Empty)</strong>
-              <span class="score-cell-sub">Max 1 Pin on Robot</span>
+              <span class="score-cell-label">Pins placed</span>
+              <strong class="score-cell-val" id="scoreModalStackedCount">0</strong>
+              <span class="score-cell-sub">5 points each, or 10 for a yellow pin you own</span>
             </div>
             <div class="score-metric-cell">
-              <span class="score-cell-label">Pins Stacked on Goals</span>
-              <strong class="score-cell-val" id="scoreModalStackedCount">0 Pins</strong>
-              <span class="score-cell-sub">5 pts / color · 10 pts / yellow</span>
+              <span class="score-cell-label">Toggles set</span>
+              <strong class="score-cell-val" id="scoreModalTogglesCount">0 red, 0 blue</strong>
+              <span class="score-cell-sub">Decide who owns the yellow pins</span>
             </div>
             <div class="score-metric-cell">
-              <span class="score-cell-label">Toggles Controlled</span>
-              <strong class="score-cell-val" id="scoreModalTogglesCount">0 Active</strong>
-              <span class="score-cell-sub">CW / CCW wall triggers</span>
-            </div>
-            <div class="score-metric-cell">
-              <span class="score-cell-label">Match Loaders</span>
-              <strong class="score-cell-val" id="scoreModalLoaderStatus">4 Ready</strong>
-              <span class="score-cell-sub">Replenishing Pins</span>
+              <span class="score-cell-label">Holding</span>
+              <strong class="score-cell-val" id="scoreModalCarriedPin">Nothing</strong>
+              <span class="score-cell-sub">One pin at a time</span>
             </div>
           </div>
-        </div>
-
-        <!-- Quick Trigger Actions & Subsystem Bar -->
-        <div class="scoring-subsystem-bar">
-          <div class="subsystem-status-chip" id="subsystemChipPin">
-            <span class="sub-dot off" id="dotSubPin"></span>
-            <span>Robot Pin: <strong id="lblSubPin">NONE</strong></span>
-          </div>
-          <button type="button" class="btn-sub-quick" id="btnTestCollectPin" title="Trigger pin collection">Collect Pin</button>
-          <button type="button" class="btn-sub-quick" id="btnTestDepositPin" title="Deposit carried pin into nearest goal">Deposit Pin</button>
-          <button type="button" class="btn-sub-quick" id="btnTestToggleCW" title="Turn nearest toggle CW">Toggle CW</button>
-          <button type="button" class="btn-sub-quick" id="btnTestToggleCCW" title="Turn nearest toggle CCW">Toggle CCW</button>
-          <button type="button" class="btn-sub-quick" id="btnResetFieldElements" title="Reset all pins, toggles and goal stacks to initial field state">↺ Reset Field</button>
         </div>
 
         <div class="scoring-hint-box">
-          <strong>VRC Override Autonomous Comment Triggers:</strong><br/>
-          • <code>// pin collected</code> — Robot grabs nearest pin (from field or wall loader) and carries it (1 pin max).<br/>
-          • <code>// pin deposited</code> — Drops carried pin into nearest goal and stacks it (tracks color &amp; yellow pins).<br/>
-          • <code>// turn toggle CW</code> / <code>// turn toggle CCW</code> — Turns nearest wall toggle and changes its alliance color!
+          <strong>Comments it reads</strong>
+          <ul>
+            <li><code>// pin collected</code> picks up the nearest pin on the field or from a loader.</li>
+            <li><code>// pin deposited</code> places it on the nearest goal. With nothing collected, that's the preload.</li>
+            <li><code>// turn toggle CW</code> sets the nearest toggle to red, and <code>// turn toggle CCW</code> to blue.</li>
+          </ul>
         </div>
       </div>
 
       <div class="scoring-modal-footer">
-        <span class="scoring-footer-note">
-          <strong>VRC Override (2026-27):</strong> 63 Pins, 4 Wall Loaders, 4 Perimeter Toggles, 9 Stacking Goals.
-        </span>
         <button type="button" id="scoringModalDoneBtn" class="primary">Done</button>
       </div>
     </div>
@@ -3050,7 +3025,7 @@ void autonomous() {
 
       <div class="collision-modal-body">
         <p class="collision-modal-desc">
-          Evaluates real-time geometric collisions between your robot's chassis and the Override field map, including <strong>perimeter walls</strong>, <strong>wall match loaders</strong>, <strong>mobile goals</strong>, and the <strong>center ladder</strong>.
+          Evaluates real-time geometric collisions between your robot's chassis and the Override field map, including <strong>perimeter walls</strong>, <strong>wall match loaders</strong> and <strong>goals</strong>.
         </p>
 
         <!-- Top Master Controls -->
@@ -3073,15 +3048,11 @@ void autonomous() {
             </label>
             <label class="collision-sub-toggle">
               <input type="checkbox" id="chkCollisionGoals" checked />
-              <span>Check Mobile Goals (8 Field Mogos)</span>
+              <span>Check Goals (8)</span>
             </label>
             <label class="collision-sub-toggle">
               <input type="checkbox" id="chkCollisionWalls" checked />
               <span>Check Field Walls (±70.5")</span>
-            </label>
-            <label class="collision-sub-toggle">
-              <input type="checkbox" id="chkCollisionLadder" checked />
-              <span>Check Center Ladder Structure</span>
             </label>
             <label class="collision-sub-toggle">
               <input type="checkbox" id="chkCollisionOverlays" checked />
@@ -3169,10 +3140,9 @@ void autonomous() {
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:6px;">
-          <button type="button" class="btn-xs-clean" id="btnReplayLoadSample" style="background:var(--accent);color:#fff;font-size:0.72rem;padding:5px 10px;border-radius: var(--radius);font-weight:700;cursor:pointer;">Load Sample Log</button>
-          <button type="button" class="btn-xs-clean" id="btnReplayImportFile" style="background:var(--card);border:1px solid var(--border);color:var(--text);font-size:0.72rem;padding:5px 10px;border-radius: var(--radius);font-weight:600;cursor:pointer;">Import CSV/Log</button>
+          <button type="button" class="btn-xs-clean" id="btnReplayLoadSample" style="background:var(--accent);color:#fff;font-size:0.72rem;padding:5px 10px;border-radius: var(--radius);font-weight:700;cursor:pointer;">Load sample</button>
+          <button type="button" class="btn-xs-clean" id="btnReplayImportFile" style="background:var(--card);border:1px solid var(--border);color:var(--text);font-size:0.72rem;padding:5px 10px;border-radius: var(--radius);font-weight:600;cursor:pointer;">Import CSV</button>
           <input type="file" id="replayFileInput" accept=".csv,.txt,.log,.json" style="display:none;" />
-          <button type="button" class="btn-xs-clean" id="btnReplayFromBrain" style="background:var(--amber);color:#fff;font-size:0.72rem;padding:5px 10px;border-radius: var(--radius);font-weight:700;cursor:pointer;">From V5 Brain</button>
           <button type="button" id="matchReplayModalClose" class="modal-close-btn" title="Close (Esc)">&times;</button>
         </div>
       </div>
@@ -3190,7 +3160,7 @@ void autonomous() {
             </div>
           </div>
           <div style="display:flex;align-items:center;gap:8px;">
-            <span id="replayLogStatusBadge" style="font-size:0.75rem;color:var(--green-text);background:var(--green-soft);padding:2px 8px;border-radius: var(--radius);border:1px solid var(--green-line);">● 301 Telemetry Samples Loaded</span>
+            <span id="replayLogStatusBadge" style="font-size:0.75rem;color:var(--green-text);background:var(--green-soft);padding:2px 8px;border-radius: var(--radius);border:1px solid var(--green-line);"></span>
           </div>
         </div>
 
@@ -3292,28 +3262,30 @@ void autonomous() {
     </div>
   </div>
 
-  <script src="version.js?v=20261225.k11"></script>
+  <script src="version.js?v=20261229.k1"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script src="firebase-config.js?v=20261225.k11"></script>
-  <script src="analytics-tracker.js?v=20261225.k11"></script>
-  <script src="google-drive-sync.js?v=20261225.k11"></script>
-  <script src="session-guard.js?v=20261225.k11"></script>
-  <script src="feedback-replies.js?v=20261225.k11"></script>
-  <script src="theme.js?v=20261225.k11"></script>
-  <script src="v5-brain-serial.js?v=20261225.k11"></script>
-  <script src="codegen.js?v=20261225.k11"></script>
-  <script src="starter-projects.js?v=20261225.k11"></script>
-  <script src="project-manager.js?v=20261225.k11"></script>
-  <script src="cpp-parser.js?v=20261225.k11"></script>
-  <script src="scoring-engine.js?v=20261225.k11"></script>
-  <script src="match-analysis-engine.js?v=20261225.k11"></script>
-  <script src="field-collision.js?v=20261225.k11"></script>
-  <script src="simulator.js?v=20261225.k11"></script>
-  <script src="app.js?v=20261225.k11"></script>
-  <script src="tutorial.js?v=20261225.k11"></script>
+  <script src="firebase-config.js?v=20261229.k1"></script>
+  <script src="analytics-tracker.js?v=20261229.k1"></script>
+  <script src="google-drive-sync.js?v=20261229.k1"></script>
+  <script src="session-guard.js?v=20261229.k1"></script>
+  <script src="feedback-replies.js?v=20261229.k1"></script>
+  <script src="theme.js?v=20261229.k1"></script>
+  <script src="v5-brain-serial.js?v=20261229.k1"></script>
+  <script src="codegen.js?v=20261229.k1"></script>
+  <script src="starter-projects.js?v=20261229.k1"></script>
+  <script src="project-manager.js?v=20261229.k1"></script>
+  <script src="cpp-parser.js?v=20261229.k1"></script>
+  <script src="override-points.js?v=20261229.k1"></script>
+  <script src="scoring-engine.js?v=20261229.k1"></script>
+  <script src="example-routines.js?v=20261229.k1"></script>
+  <script src="match-analysis-engine.js?v=20261229.k1"></script>
+  <script src="field-collision.js?v=20261229.k1"></script>
+  <script src="simulator.js?v=20261229.k1"></script>
+  <script src="app.js?v=20261229.k1"></script>
+  <script src="tutorial.js?v=20261229.k1"></script>
   <script>
     (function () {
       if (window.history && window.history.replaceState && window.location.search.includes("reload=")) {

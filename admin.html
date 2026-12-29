@@ -3,28 +3,31 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VEX Team Admin &amp; Permissions Dashboard | LemLib Suite</title>
+  <title>Team Admin · VEX LemLib</title>
   <meta name="description" content="Invite teammates, set roles and permissions, and remove members of your VEX team." />
-  <link rel="icon" type="image/x-icon" href="favicon.ico" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261225.k11" />
+  <meta name="robots" content="noindex" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+  <link rel="shortcut icon" href="favicon.ico" />
+  <link rel="preload" href="fonts/ibm-plex-sans-latin.woff2?v=1" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="style.css?v=20261229.k1" />
   <style>
     @keyframes team-spin {
       from { transform: rotate(0deg); }
       to { transform: rotate(360deg); }
     }
   </style>
-  <script src="link-preload.js?v=20261225.k11" defer></script>
+  <script src="link-preload.js?v=20261229.k1" defer></script>
 </head>
 <body class="team-page-body" style="overflow-y:auto;height:auto;min-height:100vh;">
   <div id="app" class="team-app-container setup-active" style="height:auto;min-height:100vh;overflow-y:visible;">
     <!-- Top Unified Navigation Bar -->
     <header class="suite-header">
-      <a href="index.html#home" class="suite-brand" title="Home">VEX LemLib</a>
+      <a href="./#home" class="suite-brand" title="Home">VEX LemLib</a>
       <nav class="suite-nav" aria-label="Main">
-        <a href="index.html" class="suite-nav-link">Planner</a>
+        <a href="./" class="suite-nav-link">Planner</a>
         <a href="ide.html" class="suite-nav-link">IDE</a>
         <a href="translator.html" class="suite-nav-link">Translator</a>
         <a href="tools.html" class="suite-nav-link">Tools</a>
@@ -69,7 +72,7 @@
           <a href="team.html" class="btn-team-secondary" style="text-decoration:none;padding:8px 18px;font-size:0.82rem;border-radius: var(--radius);">
             Back to team
           </a>
-          <a href="index.html" class="btn-team-secondary" style="text-decoration:none;padding:8px 18px;font-size:0.82rem;border-radius: var(--radius);">
+          <a href="./" class="btn-team-secondary" style="text-decoration:none;padding:8px 18px;font-size:0.82rem;border-radius: var(--radius);">
             Open Path Planner
           </a>
         </div>
@@ -179,15 +182,15 @@
   </div>
 
   <!-- Scripts -->
-  <script src="version.js?v=20261225.k11"></script>
+  <script src="version.js?v=20261229.k1"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script src="firebase-config.js?v=20261225.k11"></script>
-  <script src="analytics-tracker.js?v=20261225.k11"></script>
-  <script src="feedback-replies.js?v=20261225.k11"></script>
-  <script src="theme.js?v=20261225.k11"></script>
-  <script src="team-store.js?v=20261225.k11"></script>
-  <script src="admin.js?v=20261225.k11"></script>
+  <script src="firebase-config.js?v=20261229.k1"></script>
+  <script src="analytics-tracker.js?v=20261229.k1"></script>
+  <script src="feedback-replies.js?v=20261229.k1"></script>
+  <script src="theme.js?v=20261229.k1"></script>
+  <script src="team-store.js?v=20261229.k1"></script>
+  <script src="admin.js?v=20261229.k1"></script>
 </body>
 </html>

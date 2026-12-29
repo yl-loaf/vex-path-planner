@@ -622,7 +622,7 @@
         "editor.background": "#15181a",
         "editor.foreground": "#d6dade",
         "editor.lineHighlightBackground": "#202428",
-        "editorLineNumber.foreground": "#656d75",
+        "editorLineNumber.foreground": "#848c94",
         "editorLineNumber.activeForeground": "#84b4f3",
         "editorGutter.background": "#15181a",
         "editorCursor.foreground": "#84b4f3",
@@ -660,7 +660,7 @@
         "editor.background": "#ffffff",
         "editor.foreground": "#1c2126",
         "editor.lineHighlightBackground": "#f1f2f3",
-        "editorLineNumber.foreground": "#8d959d",
+        "editorLineNumber.foreground": "#66707a",
         "editorLineNumber.activeForeground": "#2462b8",
         "editorGutter.background": "#ffffff",
         "editorCursor.foreground": "#2462b8",
@@ -4430,7 +4430,7 @@
         await window.ProjectManager.saveLocal();
         window.ProjectManager.markDirty(false);
       }
-      window.location.href = "index.html";
+      window.location.href = "./";
     };
 
     if (btnBackPlanner) {
@@ -4467,7 +4467,7 @@
     if (btnNavGuardDiscard) {
       btnNavGuardDiscard.addEventListener("click", () => {
         ProjectManager.markDirty(false);
-        window.location.href = pendingNavigationUrl || "index.html";
+        window.location.href = pendingNavigationUrl || "./";
       });
     }
 
@@ -4488,7 +4488,7 @@
           await ProjectManager.saveWithProgress(onProgress);
         }
         ProjectManager.markDirty(false);
-        window.location.href = pendingNavigationUrl || "index.html";
+        window.location.href = pendingNavigationUrl || "./";
       });
     }
 

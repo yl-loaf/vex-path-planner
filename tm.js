@@ -312,12 +312,12 @@
 
     // Score first 6 matches with realistic Override data
     const sampleScores = [
-      { redPins: 5, redYellowPins: 2, redToggles: 2, redBonus: 0, bluePins: 4, blueYellowPins: 1, blueToggles: 1, blueBonus: 0, autonWinner: "red", redAwp: true, blueAwp: false },
-      { redPins: 3, redYellowPins: 1, redToggles: 1, redBonus: 0, bluePins: 6, blueYellowPins: 2, blueToggles: 2, blueBonus: 0, autonWinner: "blue", redAwp: false, blueAwp: true },
-      { redPins: 4, redYellowPins: 2, redToggles: 1, redBonus: 5, bluePins: 4, blueYellowPins: 1, blueToggles: 2, blueBonus: 0, autonWinner: "tie", redAwp: true, blueAwp: true },
-      { redPins: 7, redYellowPins: 3, redToggles: 2, redBonus: 0, bluePins: 3, blueYellowPins: 0, blueToggles: 1, blueBonus: 0, autonWinner: "red", redAwp: true, blueAwp: false },
-      { redPins: 2, redYellowPins: 1, redToggles: 1, redBonus: 0, bluePins: 5, blueYellowPins: 3, blueToggles: 3, blueBonus: 0, autonWinner: "blue", redAwp: false, blueAwp: true },
-      { redPins: 5, redYellowPins: 1, redToggles: 2, redBonus: 0, bluePins: 5, blueYellowPins: 1, blueToggles: 2, blueBonus: 0, autonWinner: "red", redAwp: false, blueAwp: false }
+      { redPins: 5, redYellowPins: 2, redMidfield: 1, redBonus: 0, bluePins: 4, blueYellowPins: 1, blueMidfield: 0, blueBonus: 0, autonWinner: "red", redAwp: true, blueAwp: false },
+      { redPins: 3, redYellowPins: 1, redMidfield: 0, redBonus: 0, bluePins: 6, blueYellowPins: 2, blueMidfield: 1, blueBonus: 0, autonWinner: "blue", redAwp: false, blueAwp: true },
+      { redPins: 4, redYellowPins: 2, redMidfield: 0, redBonus: 0, bluePins: 4, blueYellowPins: 1, blueMidfield: 1, blueBonus: 0, autonWinner: "tie", redAwp: true, blueAwp: true },
+      { redPins: 7, redYellowPins: 3, redMidfield: 1, redBonus: 0, bluePins: 3, blueYellowPins: 0, blueMidfield: 0, blueBonus: 0, autonWinner: "red", redAwp: true, blueAwp: false },
+      { redPins: 2, redYellowPins: 1, redMidfield: 0, redBonus: 0, bluePins: 5, blueYellowPins: 3, blueMidfield: 2, blueBonus: 0, autonWinner: "blue", redAwp: false, blueAwp: true },
+      { redPins: 5, redYellowPins: 1, redMidfield: 1, redBonus: 0, bluePins: 5, blueYellowPins: 1, blueMidfield: 1, blueBonus: 0, autonWinner: "red", redAwp: false, blueAwp: false }
     ];
 
     sampleScores.forEach((sc, i) => {
@@ -431,31 +431,16 @@
     }
   }
 
+  // Points come from override-points.js. Yellow pins are the ones the alliance owns.
   function computeOverrideBreakdown(b) {
-    const rPins = Math.max(0, Number(b.redPins) || 0);
-    const rYel = Math.max(0, Number(b.redYellowPins) || 0);
-    const rTog = Math.max(0, Number(b.redToggles) || 0);
-    const rBonus = Math.max(0, Number(b.redBonus) || 0);
-
-    const bPins = Math.max(0, Number(b.bluePins) || 0);
-    const bYel = Math.max(0, Number(b.blueYellowPins) || 0);
-    const bTog = Math.max(0, Number(b.blueToggles) || 0);
-    const bBonus = Math.max(0, Number(b.blueBonus) || 0);
-
-    let redScore = rPins * 5 + rTog * 10 + (rTog > 0 ? rYel * 10 : 0) + rBonus;
-    let blueScore = bPins * 5 + bTog * 10 + (bTog > 0 ? bYel * 10 : 0) + bBonus;
-
-    if (b.autonWinner === "red") redScore += 10;
-    else if (b.autonWinner === "blue") blueScore += 10;
-    else if (b.autonWinner === "tie") {
-      redScore += 5;
-      blueScore += 5;
-    }
-
-    if (b.redDq) redScore = 0;
-    if (b.blueDq) blueScore = 0;
-
-    return { redScore, blueScore };
+    const count = (key) => Math.max(0, Number(b[key]) || 0);
+    const score = (side) => b[`${side}Dq`] ? 0 : count(`${side}Bonus`) + OverrideGame.allianceScore({
+      pins: count(`${side}Pins`),
+      yellow: count(`${side}YellowPins`),
+      robots: count(`${side}Midfield`),
+      auton: b.autonWinner === "tie" ? "tie" : b.autonWinner === side ? "won" : "none"
+    });
+    return { redScore: score("red"), blueScore: score("blue") };
   }
 
   /* ------------------------------------------------------------------------
@@ -914,12 +899,13 @@
 
     const b = m.breakdown || {};
     setVal("skRedPins", b.redPins ?? 0);
-    setVal("skRedYellowPins", b.redYellowPins ?? 0);
-    setVal("skRedToggles", b.redToggles ?? 0);
+    // Older scores counted toggles, and yellow pins only scored for an alliance that had one
+    setVal("skRedYellowPins", b.redToggles === 0 ? 0 : b.redYellowPins ?? 0);
+    setVal("skRedMidfield", b.redMidfield ?? 0);
     setVal("skRedBonus", b.redBonus ?? 0);
     setVal("skBluePins", b.bluePins ?? 0);
-    setVal("skBlueYellowPins", b.blueYellowPins ?? 0);
-    setVal("skBlueToggles", b.blueToggles ?? 0);
+    setVal("skBlueYellowPins", b.blueToggles === 0 ? 0 : b.blueYellowPins ?? 0);
+    setVal("skBlueMidfield", b.blueMidfield ?? 0);
     setVal("skBlueBonus", b.blueBonus ?? 0);
     setVal("skRedManualScore", m.redScore ?? 0);
     setVal("skBlueManualScore", m.blueScore ?? 0);
@@ -963,11 +949,11 @@
       mode,
       redPins: numVal("skRedPins"),
       redYellowPins: numVal("skRedYellowPins"),
-      redToggles: numVal("skRedToggles"),
+      redMidfield: numVal("skRedMidfield"),
       redBonus: numVal("skRedBonus"),
       bluePins: numVal("skBluePins"),
       blueYellowPins: numVal("skBlueYellowPins"),
-      blueToggles: numVal("skBlueToggles"),
+      blueMidfield: numVal("skBlueMidfield"),
       blueBonus: numVal("skBlueBonus"),
       autonWinner,
       redDq,
@@ -1507,10 +1493,10 @@
         const idMap = {
           redPins: "skRedPins",
           redYellowPins: "skRedYellowPins",
-          redToggles: "skRedToggles",
+          redMidfield: "skRedMidfield",
           bluePins: "skBluePins",
           blueYellowPins: "skBlueYellowPins",
-          blueToggles: "skBlueToggles"
+          blueMidfield: "skBlueMidfield"
         };
         const input = document.getElementById(idMap[key]);
         if (input) {
@@ -1645,13 +1631,13 @@
     });
     document.getElementById("tmSkAutonWinner")?.addEventListener("change", recalcScoreSheetPreview);
 
-    ["skRedPins", "skRedYellowPins", "skRedToggles", "skRedBonus", "skBluePins", "skBlueYellowPins", "skBlueToggles", "skBlueBonus", "skRedManualScore", "skBlueManualScore", "skRedAwp", "skBlueAwp", "skRedDq", "skBlueDq"].forEach((id) => {
+    ["skRedPins", "skRedYellowPins", "skRedMidfield", "skRedBonus", "skBluePins", "skBlueYellowPins", "skBlueMidfield", "skBlueBonus", "skRedManualScore", "skBlueManualScore", "skRedAwp", "skBlueAwp", "skRedDq", "skBlueDq"].forEach((id) => {
       document.getElementById(id)?.addEventListener("input", recalcScoreSheetPreview);
       document.getElementById(id)?.addEventListener("change", recalcScoreSheetPreview);
     });
 
     document.getElementById("btnTmSkResetInputs")?.addEventListener("click", () => {
-      ["skRedPins", "skRedYellowPins", "skRedToggles", "skRedBonus", "skBluePins", "skBlueYellowPins", "skBlueToggles", "skBlueBonus", "skRedManualScore", "skBlueManualScore"].forEach((id) => setVal(id, 0));
+      ["skRedPins", "skRedYellowPins", "skRedMidfield", "skRedBonus", "skBluePins", "skBlueYellowPins", "skBlueMidfield", "skBlueBonus", "skRedManualScore", "skBlueManualScore"].forEach((id) => setVal(id, 0));
       setVal("tmSkAutonWinner", "none");
       ["skRedAwp", "skBlueAwp", "skRedDq", "skBlueDq"].forEach((id) => setChecked(id, false));
       recalcScoreSheetPreview();
