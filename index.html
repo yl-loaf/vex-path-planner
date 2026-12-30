@@ -48,7 +48,7 @@
   <meta http-equiv="Expires" content="0" />
 
   <link rel="preload" href="fonts/ibm-plex-sans-latin.woff2?v=1" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="style.css?v=20261230.k2" />
+  <link rel="stylesheet" href="style.css?v=20261230.k3" />
   <script>
     (function () {
       try {
@@ -57,8 +57,8 @@
       } catch (e) {}
     })();
   </script>
-  <script src="link-preload.js?v=20261230.k2" defer></script>
-  <script src="offline.js?v=20261230.k2" defer></script>
+  <script src="link-preload.js?v=20261230.k3" defer></script>
+  <script src="offline.js?v=20261230.k3" defer></script>
 </head>
 <body>
   <!-- =================================================================
@@ -652,9 +652,9 @@
                 <label title="Number of drivetrain drive motors">Motors
                   <select id="botMotorCount" style="font-size:0.72rem;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius: var(--radius);">
                     <option value="4">4 × 11W (44W)</option>
-                    <option value="5">4 × 11W + 2 × 5.5W (55W)</option>
-                    <option value="6" selected>6 × 11W (66W, VEX U or AI only)</option>
-                    <option value="8">8 × 11W (88W, VEX U or AI only)</option>
+                    <option value="5" selected>4 × 11W + 2 × 5.5W (55W)</option>
+                    <option value="6">6 × 11W (66W, over the V5RC limit)</option>
+                    <option value="8">8 × 11W (88W, over the V5RC limit)</option>
                   </select>
                 </label>
                 <label title="Total robot weight including battery and mechanisms">Weight (lbs)
@@ -665,7 +665,7 @@
                 <label title="Friction coefficient between drive wheels and foam field tiles">Traction (µ)
                   <select id="botWheelTraction" style="font-size:0.72rem;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius: var(--radius);">
                     <option value="0.85" selected>0.85 µ (Omni on Foam)</option>
-                    <option value="1.10">1.10 µ (Traction Wheels)</option>
+                    <option value="1.1">1.10 µ (Traction Wheels)</option>
                     <option value="0.65">0.65 µ (Worn Rollers)</option>
                   </select>
                 </label>
@@ -1900,7 +1900,7 @@ void autonomous() {
             <span class="presets-label">Drivetrain Presets:</span>
             <button type="button" class="btn-physics-preset" data-preset="55w_speed">55W 600 RPM (14 lbs)</button>
             <button type="button" class="btn-physics-preset" data-preset="55w_balanced">55W 450 RPM (15 lbs)</button>
-            <button type="button" class="btn-physics-preset" data-preset="8m_heavy">88W 360 RPM (18 lbs, VEX U or AI only)</button>
+            <button type="button" class="btn-physics-preset" data-preset="8m_heavy">88W 360 RPM (18 lbs, over the V5RC limit)</button>
             <button type="button" class="btn-physics-preset" data-preset="4m_starter">44W 200 RPM (12 lbs)</button>
           </div>
           <div class="physics-period-toggle">
@@ -1921,9 +1921,9 @@ void autonomous() {
               <label>Drive Motor Count
                 <select id="physMotorCount">
                   <option value="4">4 × 11W (44W)</option>
-                  <option value="5">4 × 11W + 2 × 5.5W (55W, the V5RC limit)</option>
-                  <option value="6" selected>6 × 11W (66W, VEX U or AI only)</option>
-                  <option value="8">8 × 11W (88W, VEX U or AI only)</option>
+                  <option value="5" selected>4 × 11W + 2 × 5.5W (55W, the V5RC limit)</option>
+                  <option value="6">6 × 11W (66W, over the V5RC limit)</option>
+                  <option value="8">8 × 11W (88W, over the V5RC limit)</option>
                 </select>
               </label>
             </div>
@@ -1942,7 +1942,7 @@ void autonomous() {
               <label>Tile grip
                 <select id="physTractionSelect">
                   <option value="0.85" selected>0.85 µ — Standard VEX Omni Wheels on Foam</option>
-                  <option value="1.10">1.10 µ — High Traction / Rubber Wheels</option>
+                  <option value="1.1">1.10 µ — High Traction / Rubber Wheels</option>
                   <option value="0.65">0.65 µ — Worn Rollers / Dusty Tile Slip</option>
                 </select>
               </label>
@@ -3273,30 +3273,30 @@ void autonomous() {
     </div>
   </div>
 
-  <script src="version.js?v=20261230.k2"></script>
+  <script src="version.js?v=20261230.k3"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script src="firebase-config.js?v=20261230.k2"></script>
-  <script src="analytics-tracker.js?v=20261230.k2"></script>
-  <script src="google-drive-sync.js?v=20261230.k2"></script>
-  <script src="session-guard.js?v=20261230.k2"></script>
-  <script src="feedback-replies.js?v=20261230.k2"></script>
-  <script src="theme.js?v=20261230.k2"></script>
-  <script src="v5-brain-serial.js?v=20261230.k2"></script>
-  <script src="codegen.js?v=20261230.k2"></script>
-  <script src="starter-projects.js?v=20261230.k2"></script>
-  <script src="project-manager.js?v=20261230.k2"></script>
-  <script src="cpp-parser.js?v=20261230.k2"></script>
-  <script src="override-points.js?v=20261230.k2"></script>
-  <script src="scoring-engine.js?v=20261230.k2"></script>
-  <script src="example-routines.js?v=20261230.k2"></script>
-  <script src="match-analysis-engine.js?v=20261230.k2"></script>
-  <script src="field-collision.js?v=20261230.k2"></script>
-  <script src="simulator.js?v=20261230.k2"></script>
-  <script src="app.js?v=20261230.k2"></script>
-  <script src="tutorial.js?v=20261230.k2"></script>
+  <script src="firebase-config.js?v=20261230.k3"></script>
+  <script src="analytics-tracker.js?v=20261230.k3"></script>
+  <script src="google-drive-sync.js?v=20261230.k3"></script>
+  <script src="session-guard.js?v=20261230.k3"></script>
+  <script src="feedback-replies.js?v=20261230.k3"></script>
+  <script src="theme.js?v=20261230.k3"></script>
+  <script src="v5-brain-serial.js?v=20261230.k3"></script>
+  <script src="codegen.js?v=20261230.k3"></script>
+  <script src="starter-projects.js?v=20261230.k3"></script>
+  <script src="project-manager.js?v=20261230.k3"></script>
+  <script src="cpp-parser.js?v=20261230.k3"></script>
+  <script src="override-points.js?v=20261230.k3"></script>
+  <script src="scoring-engine.js?v=20261230.k3"></script>
+  <script src="example-routines.js?v=20261230.k3"></script>
+  <script src="match-analysis-engine.js?v=20261230.k3"></script>
+  <script src="field-collision.js?v=20261230.k3"></script>
+  <script src="simulator.js?v=20261230.k3"></script>
+  <script src="app.js?v=20261230.k3"></script>
+  <script src="tutorial.js?v=20261230.k3"></script>
   <script>
     (function () {
       if (window.history && window.history.replaceState && window.location.search.includes("reload=")) {

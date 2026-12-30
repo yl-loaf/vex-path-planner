@@ -47,7 +47,7 @@
     turnDrift: 1.0,
     defaultLead: 0.6,
     // Real-Time Drive Physics & Auton Clock
-    motorCount: 6, // how many 11 W motors the drive is worth: two 5.5 W motors count as one
+    motorCount: 5, // how many 11 W motors the drive is worth: two 5.5 W motors count as one
     robotWeightLbs: 15.0,
     wheelTraction: 0.85,
     batteryVolts: 12.8,
@@ -1446,12 +1446,19 @@
     return typeof value === "string" && !TEXT_FIELD.test(key) ? value.replace(/[<>"'`&]/g, "") : value;
   }
 
+  // Robots saved before the planner asked for a motor count were simulated with six 11 W motors, so
+  // they keep that. PID gains tell those from what the Tools page and the translator save, which
+  // is only part of a robot and gets a new robot's motors.
+  function savedBot(saved) {
+    return saved.lateralKp != null && saved.motorCount == null ? { ...saved, motorCount: 6 } : saved;
+  }
+
   function restoreState(snapshotStr) {
     if (!snapshotStr) return;
     isHistoryApplying = true;
     try {
       const data = JSON.parse(snapshotStr);
-      if (data.bot) bot = { ...bot, ...data.bot };
+      if (data.bot) bot = { ...bot, ...savedBot(data.bot) };
       if (Array.isArray(data.paths) && data.paths.length) {
         paths = data.paths.map((p) => ({
           id: p.id || uidPath(),
@@ -1592,7 +1599,7 @@
         return;
       }
       const data = JSON.parse(raw, cleanField);
-      if (data.bot) bot = { ...bot, ...data.bot };
+      if (data.bot) bot = { ...bot, ...savedBot(data.bot) };
       bot.library = normalizeLibraryId(data.bot?.library || data.library || localStorage.getItem("vex_active_library") || "lemlib");
       if (Array.isArray(data.conditions) && data.conditions.length) {
         conditions = data.conditions;
@@ -1689,7 +1696,7 @@
         } else {
           throw new Error("Invalid .vpath");
         }
-        if (data.bot) bot = { ...bot, ...data.bot };
+        if (data.bot) bot = { ...bot, ...savedBot(data.bot) };
         if (Array.isArray(data.conditions)) conditions = data.conditions;
         bot.library = normalizeLibraryId(data.bot?.library || data.library || "lemlib");
         if (!paths.some((p) => p.id === activePathId)) activePathId = paths[0].id;
@@ -8860,6 +8867,10 @@
     if (el("driveRpmPreset")) el("driveRpmPreset").value = String(bot.driveRpm != null ? bot.driveRpm : 600);
     if (el("defaultMaxSpeed")) el("defaultMaxSpeed").value = bot.defaultMaxSpeed != null ? bot.defaultMaxSpeed : 127;
     if (el("defaultMinSpeed")) el("defaultMinSpeed").value = bot.defaultMinSpeed != null ? bot.defaultMinSpeed : 0;
+    if (el("botMotorCount")) el("botMotorCount").value = String(bot.motorCount || 6);
+    if (el("botRobotWeight")) el("botRobotWeight").value = bot.robotWeightLbs || 15;
+    if (el("botWheelTraction")) el("botWheelTraction").value = String(bot.wheelTraction || 0.85);
+    if (el("botBatteryVolts")) el("botBatteryVolts").value = String(bot.batteryVolts || 12.8);
     if (el("botLateralDrift")) el("botLateralDrift").value = bot.lateralDrift != null ? bot.lateralDrift : 1.0;
     if (el("botTurnDrift")) el("botTurnDrift").value = bot.turnDrift != null ? bot.turnDrift : 1.0;
     if (el("botDefaultLead")) el("botDefaultLead").value = bot.defaultLead != null ? bot.defaultLead : 0.6;
@@ -8910,6 +8921,11 @@
       driveRpm: "driveRpm",
       defaultMaxSpeed: "defaultMaxSpeed",
       defaultMinSpeed: "defaultMinSpeed",
+      // Weight and grip, the same settings as in Drive physics
+      motorCount: "botMotorCount",
+      robotWeightLbs: "botRobotWeight",
+      wheelTraction: "botWheelTraction",
+      batteryVolts: "botBatteryVolts",
       lateralDrift: "botLateralDrift",
       turnDrift: "botTurnDrift",
       defaultLead: "botDefaultLead",
@@ -8946,6 +8962,10 @@
         let v = Number(el.value);
         if (key === "defaultMaxSpeed" || key === "defaultMinSpeed") {
           v = Math.max(0, Math.min(127, isNaN(v) ? bot[key] : v));
+          el.value = v;
+        }
+        if (key === "robotWeightLbs") {
+          v = Math.max(8, Math.min(30, v || bot[key]));
           el.value = v;
         }
         if (key === "defaultLead") {
@@ -9142,7 +9162,7 @@
     data = JSON.parse(JSON.stringify(data), cleanField);
     cloudApplying = true;
     try {
-      if (data.bot) bot = { ...bot, ...data.bot };
+      if (data.bot) bot = { ...bot, ...savedBot(data.bot) };
       bot.library = normalizeLibraryId(data.bot?.library || data.library || bot.library || "lemlib");
       if (Array.isArray(data.paths) && data.paths.length) {
         paths = data.paths;

@@ -165,6 +165,17 @@
   let monacoEditor = null;
   let lastLineCount = -1;
 
+  // The motors of the robot saved in the planner, so routines take as long here as there.
+  // Without one, or with one from before the planner asked for motors, this follows app.js.
+  function savedMotorCount() {
+    try {
+      const saved = JSON.parse(localStorage.getItem("vex-lemlib-path-v1"))?.bot || {};
+      return Number(saved.motorCount) || (saved.lateralKp != null ? 6 : 5);
+    } catch (_) {
+      return 5;
+    }
+  }
+
   // Robot Drive specs & collision configurations (matching app.js)
   let bot = {
     trackWidth: 12.0,
@@ -177,7 +188,7 @@
     lateralDrift: 1.0,
     turnDrift: 1.0,
     defaultLead: 0.6,
-    motorCount: 6,
+    motorCount: savedMotorCount(),
     robotWeightLbs: 15.0,
     wheelTraction: 0.85,
     batteryVolts: 12.8,

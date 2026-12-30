@@ -10,7 +10,7 @@ const context = { console, localStorage: { getItem: () => null, setItem() {} } }
 context.window = context;
 for (const file of ["override-points.js", "scoring-engine.js", "simulator.js", "field-collision.js", "example-routines.js", "codegen.js"]) vm.runInNewContext(read(file), context);
 
-const bot = { trackWidth: 12, wheelDiam: 3.25, driveRpm: 600, robotW: 14, robotL: 14, motorCount: 6, robotWeightLbs: 15, wheelTraction: 0.85, batteryVolts: 12.8 };
+const bot = { trackWidth: 12, wheelDiam: 3.25, driveRpm: 600, robotW: 14, robotL: 14, motorCount: 5, robotWeightLbs: 15, wheelTraction: 0.85, batteryVolts: 12.8 };
 const sim = context.Simulator.create({ getBot: () => bot });
 const field = context.FieldCollision.create({
   getBot: () => bot,
