@@ -164,11 +164,12 @@
     <section class="feedback-panel">
       <h2>Use the result</h2>
       <p><strong>In LemLib:</strong> the drivetrain needs the wheel's RPM, not the motor's. For this setup:</p>
-      <pre class="guide-code"><code id="speedCode">lemlib::Drivetrain drivetrain(&amp;left_motors, &amp;right_motors,
-                              12.5, // track width in inches: measure yours
-                              lemlib::Omniwheel::NEW_325,
-                              360, // wheel RPM
-                              2); // horizontal drift</code></pre>
+      <pre class="guide-code"><code id="speedCode">lemlib::Drivetrain drivetrain(
+    &amp;left_motors, &amp;right_motors,
+    12.5, // track width in inches: measure yours
+    lemlib::Omniwheel::NEW_325,
+    360, // wheel RPM
+    2); // horizontal drift</code></pre>
       <p><strong>In the planner:</strong> press <strong>Use in the planner</strong> above, and the <a href="./">path planner</a> simulates your routine with this drivetrain. More calculators are on the <a href="tools.html">Tools page</a>.</p>
       <p><strong>In CAD:</strong> <a href="https://yl-loaf.github.io/forgecad-site/vex-drivetrain-cad.html">How to CAD a VEX drivetrain</a> builds the 36T to 60T drive part by part.</p>
     </section>
