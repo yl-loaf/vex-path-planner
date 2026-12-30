@@ -46,7 +46,7 @@
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <link rel="preload" href="fonts/ibm-plex-sans-latin.woff2?v=1" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="style.css?v=20261229.k1" />
+  <link rel="stylesheet" href="style.css?v=20261230.k1" />
   <script>
     (function () {
       try {
@@ -450,8 +450,8 @@
     .doc-section p a, .doc-section li a { color: var(--accent-text); }
     .doc-section ul, .doc-section ol { font-size: 0.92rem; line-height: 1.7; margin: 0 0 18px; padding-left: 20px; }
   </style>
-  <script src="link-preload.js?v=20261229.k1" defer></script>
-  <script src="offline.js?v=20261229.k1" defer></script>
+  <script src="link-preload.js?v=20261230.k1" defer></script>
+  <script src="offline.js?v=20261230.k1" defer></script>
 </head>
 <body class="docs-page-body">
 
@@ -557,6 +557,12 @@
           <li><a href="tools.html">Calculators</a>: drivetrain speed, PID response, pneumatics, battery sag and more.</li>
           <li><a href="tm.html">Competition manager</a>: a match timer with sounds and field control for practice.</li>
           <li><a href="team.html">Team</a>: edit the same routines together and restore earlier versions.</li>
+        </ul>
+        <h3 class="doc-subhead">Guides</h3>
+        <ul>
+          <li><a href="what-is-odometry-in-vex.html">What is odometry in VEX?</a> How a robot tracks its own position, with examples.</li>
+          <li><a href="lemlib-boomerang-controller.html">LemLib boomerang controller</a>: how <code>moveToPose</code> curves to a target.</li>
+          <li><a href="vex-drivetrain-speed-calculator.html">VEX drivetrain speed calculator</a>: top speed for your wheels, motors and gears.</li>
         </ul>
         <div class="doc-callout">Work is saved in this browser as you go. Sign in to keep a copy in your account.</div>
       </section>
@@ -830,7 +836,7 @@
           <h2>LemLib moveToPose() and the boomerang controller</h2>
         </div>
         <p class="doc-p">
-          Drives along a curve so the robot arrives at (X, Y) already facing heading θ. LemLib's <strong>boomerang controller</strong> aims at a "carrot" point placed behind the target, which pulls the robot into an arc.
+          Drives along a curve so the robot arrives at (X, Y) already facing heading θ. LemLib's <strong>boomerang controller</strong> aims at a "carrot" point placed behind the target, which pulls the robot into an arc. See it move in the <a href="lemlib-boomerang-controller.html">boomerang controller guide</a>.
         </p>
 
         <div class="code-container">
@@ -990,7 +996,7 @@ clamp_piston.<span class="code-fn">set_value</span>(<span class="code-kw">true</
           <h2>LemLib setPose() and odometry</h2>
         </div>
         <p class="doc-p">
-          Tell LemLib where the robot starts before any other motion. Line the robot up with a wall or tile edge you can repeat, and set those coordinates first in <code>autonomous()</code>:
+          Tell LemLib where the robot starts before any other motion. Line the robot up with a wall or tile edge you can repeat, and set those coordinates first in <code>autonomous()</code>. New to this? Read <a href="what-is-odometry-in-vex.html">What is odometry in VEX?</a>
         </p>
         <div class="code-container">
           <div class="code-header">
@@ -1578,9 +1584,9 @@ clamp_piston.<span class="code-fn">set_value</span>(<span class="code-kw">true</
   </footer>
 
   <!-- Scripts -->
-  <script src="version.js?v=20261229.k1"></script>
-  <script src="site-services.js?v=20261229.k1"></script>
-  <script src="theme.js?v=20261229.k1"></script>
+  <script src="version.js?v=20261230.k1"></script>
+  <script src="site-services.js?v=20261230.k1"></script>
+  <script src="theme.js?v=20261230.k1"></script>
   <script>
     document.addEventListener("DOMContentLoaded", () => {
       // 1. Display Current App Build Version

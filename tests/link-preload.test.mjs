@@ -8,21 +8,48 @@ import vm from "node:vm";
 const PRELOAD = readFileSync(new URL("../link-preload.js", import.meta.url), "utf8");
 const TRACKER = readFileSync(new URL("../analytics-tracker.js", import.meta.url), "utf8");
 
-// Runs link-preload.js as if on pageUrl and gives the speculation rules it adds, or null if none.
-function rulesOn(pageUrl, { speculationRules = true } = {}) {
+// Runs link-preload.js as if on pageUrl. Gives the speculation rules it adds (or null), the pages it
+// fetches, and ways to point at, tap or scroll to a link.
+function rulesOn(pageUrl, { speculationRules = true, safari = false, touch = false, saveData = false, links = [] } = {}) {
   const added = [];
   const listeners = {};
+  const fetched = [];
+  const timers = [];
+  let inView = null;
+  class Element {
+    constructor(link) { Object.assign(this, link); this.href = new URL(link.href, pageUrl).href; }
+    closest() { return this; }
+    matches() { return Boolean(this.skip); }
+  }
+  const elements = links.map((link) => new Element(link));
   const document = {
     head: { appendChild: (el) => added.push(el) },
     createElement: (tag) => ({ tag }),
-    addEventListener: (type, fn) => { listeners[type] = fn; }
+    addEventListener: (type, fn) => { listeners[type] = fn; },
+    querySelectorAll: () => elements,
+    readyState: "complete"
   };
+  if (!safari) document.prerendering = false;
   const HTMLScriptElement = { supports: (type) => speculationRules && type === "speculationrules" };
-  const context = { location: new URL(pageUrl), document, HTMLScriptElement, URL, Set, Element: class {}, console };
+  const context = {
+    location: new URL(pageUrl), document, HTMLScriptElement, URL, Set, Map, Date, Element, console,
+    navigator: { connection: safari ? undefined : { saveData, effectiveType: "4g" } },
+    matchMedia: () => ({ matches: touch }),
+    fetch: async (href) => { fetched.push(href.replace(/^.*\//, "")); return { text: async () => "" }; },
+    setTimeout: (fn) => timers.push(fn), clearTimeout: () => { timers.length = 0; },
+    IntersectionObserver: class {
+      constructor(fn) { inView = fn; this.links = []; }
+      observe(link) { this.links.push(link); inView([{ isIntersecting: true, target: link }]); }
+      unobserve() {}
+      disconnect() {}
+    }
+  };
   context.window = context;
   vm.runInNewContext(PRELOAD, context);
   const script = added.find((el) => el.type === "speculationrules");
-  return { rules: script ? JSON.parse(script.textContent) : null, listeners, added };
+  const later = () => { for (const fn of timers.splice(0)) fn(); };
+  const send = (type, link) => { listeners[type]({ target: new Element(link), pointerType: touch ? "touch" : "mouse" }); };
+  return { rules: script ? JSON.parse(script.textContent) : null, fetched, later, send };
 }
 
 // The parts of the rules syntax that link-preload.js uses
@@ -62,6 +89,7 @@ test("pages that hold no project are built ahead, the others only fetched", () =
   assert.equal(whatHappens(page, { href: "documentation.html" }), "build ahead");
   assert.equal(whatHappens(page, { href: "tools.html#pid" }), "build ahead");
   assert.equal(whatHappens(page, { href: "stats.html" }), "build ahead");
+  assert.equal(whatHappens(page, { href: "what-is-odometry-in-vex.html" }), "build ahead");
   assert.equal(whatHappens(page, { href: "index.html" }), "fetch ahead");
   assert.equal(whatHappens(page, { href: "team.html" }), "fetch ahead");
   assert.equal(whatHappens(page, { href: "feedback.html" }), "fetch ahead");
@@ -90,10 +118,42 @@ test("pages are only prepared on hover or tap, not all at once", () => {
   for (const rule of [...rules.prerender, ...rules.prefetch]) assert.equal(rule.eagerness, "moderate");
 });
 
-test("browsers without speculation rules fetch on hover instead", () => {
-  const { rules, listeners } = rulesOn(SITE, { speculationRules: false });
-  assert.equal(rules, null);
-  for (const type of ["pointerover", "touchstart", "focusin"]) assert.equal(typeof listeners[type], "function");
+test("a link is fetched once when pointed at, also where the browser won't build pages ahead", () => {
+  for (const speculationRules of [true, false]) {
+    const page = rulesOn(SITE, { speculationRules });
+    page.send("pointerover", { href: "tools.html#pid" });
+    assert.deepEqual(page.fetched, [], "waits for the pointer to rest");
+    page.later();
+    page.send("mousedown", { href: "tools.html" });
+    page.send("focusin", { href: "team.html" });
+    assert.deepEqual(page.fetched, ["tools.html", "team.html"]);
+    for (const link of [{ href: "./" }, { href: "https://github.com/yl-loaf" }, { href: "api/team/data" }, { href: "ide.html", skip: true }]) page.send("mousedown", link);
+    assert.equal(page.fetched.length, 2);
+  }
+});
+
+test("on an iPhone the first links in view are fetched, and a tap fetches the rest", () => {
+  const links = ["ide", "translator", "tools", "tm", "team", "documentation", "feedback"].map((name) => ({ href: name + ".html" }));
+  const page = rulesOn(SITE, { speculationRules: false, safari: true, touch: true, links: [{ href: "https://github.com/yl-loaf" }, { href: "./" }, links[0], ...links] });
+  assert.deepEqual(page.fetched, [], "waits until the page has settled");
+  page.later();
+  assert.deepEqual(page.fetched, links.slice(0, 6).map((link) => link.href));
+  page.send("touchstart", links[6]);
+  assert.equal(page.fetched.at(-1), "feedback.html");
+});
+
+test("computers and Android phones don't fetch links nobody pointed at", () => {
+  for (const options of [{ touch: true }, { safari: true }]) {
+    const page = rulesOn(SITE, { ...options, links: [{ href: "tools.html" }] });
+    page.later();
+    assert.deepEqual(page.fetched, []);
+  }
+});
+
+test("nothing is fetched ahead when the browser is asked to save data", () => {
+  const page = rulesOn(SITE, { saveData: true });
+  page.send("mousedown", { href: "tools.html" });
+  assert.deepEqual(page.fetched, []);
 });
 
 // Runs analytics-tracker.js on a page that is (or isn't) being built ahead, and counts its visits

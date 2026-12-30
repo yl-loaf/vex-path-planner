@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>What Is Odometry in VEX? With Examples · VEX LemLib</title>
+  <meta name="description" content="Odometry is how a VEX robot tracks its own position on the field. See the math step by step, the sensors you need, common causes of drift, and LemLib code." />
+  <link rel="canonical" href="https://yl-loaf.github.io/vex-path-planner/what-is-odometry-in-vex.html" />
+  <meta name="robots" content="max-image-preview:large" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="VEX LemLib" />
+  <meta property="og:title" content="What Is Odometry in VEX? With Examples" />
+  <meta property="og:description" content="Odometry is how a VEX robot tracks its own position on the field. See the math step by step, the sensors you need, common causes of drift, and LemLib code." />
+  <meta property="og:url" content="https://yl-loaf.github.io/vex-path-planner/what-is-odometry-in-vex.html" />
+  <meta property="og:image" content="https://yl-loaf.github.io/vex-path-planner/share.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="An autonomous routine drawn on the VEX Override field in the path planner" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "VEX path planner",
+        "item": "https://yl-loaf.github.io/vex-path-planner/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "Docs",
+        "item": "https://yl-loaf.github.io/vex-path-planner/documentation.html"
+      },
+      {
+        "@type": "ListItem",
+        "position": 3,
+        "name": "What is odometry in VEX?",
+        "item": "https://yl-loaf.github.io/vex-path-planner/what-is-odometry-in-vex.html"
+      }
+    ]
+  }
+  </script>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+  <link rel="shortcut icon" href="favicon.ico" />
+  <link rel="preload" href="fonts/ibm-plex-sans-latin.woff2?v=1" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="style.css?v=20261230.k1" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('vex_theme') || (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
+  <script src="link-preload.js?v=20261230.k1" defer></script>
+  <script src="offline.js?v=20261230.k1" defer></script>
+</head>
+<body>
+  <header class="suite-header">
+    <a href="./#home" class="suite-brand" title="Home">VEX LemLib</a>
+    <nav class="suite-nav" aria-label="Main">
+      <a href="./" class="suite-nav-link">Planner</a>
+      <a href="ide.html" class="suite-nav-link">IDE</a>
+      <a href="translator.html" class="suite-nav-link">Translator</a>
+      <a href="tools.html" class="suite-nav-link">Tools</a>
+      <a href="tm.html" class="suite-nav-link">Competition</a>
+      <a href="team.html" class="suite-nav-link">Team</a>
+      <a href="documentation.html" class="suite-nav-link active">Docs</a>
+      <a href="feedback.html" class="suite-nav-link">Feedback</a>
+    </nav>
+    <div class="suite-header-right">
+      <button type="button" class="btn-theme-toggle" aria-label="Toggle theme">
+        <span class="theme-toggle-icon"></span>
+        <span class="theme-toggle-text">Theme</span>
+      </button>
+    </div>
+  </header>
+  <main class="feedback-page info-page guide-page">
+    <p class="guide-crumbs"><a href="documentation.html">Docs</a></p>
+    <h1>What is odometry in VEX?</h1>
+    <p class="guide-lead">Odometry is how a VEX robot keeps track of where it is on the field. The code reads how far the wheels have rolled and which way the robot faces, many times a second, and adds up each small movement into a position: X, Y and heading.</p>
+    <p>With it, your autonomous can say "go to this spot" instead of "drive forward 30 inches". If the robot gets bumped or stops a little short, the next motion corrects for it, as long as the sensors felt the bump.</p>
+
+    <section class="feedback-panel" id="odomDemo" aria-label="Diagram">
+      <h2>Track a robot yourself</h2>
+      <div class="guide-demo">
+        <svg id="odomSvg" viewBox="-74 -74 148 148" role="img" aria-label="A robot on a 12 by 12 foot field with the path it has driven"></svg>
+        <div class="guide-sliders">
+          <div class="guide-buttons">
+            <button type="button" class="guide-btn" data-odom="drive:24">Drive 24 in</button>
+            <button type="button" class="guide-btn" data-odom="drive:-12">Back up 12 in</button>
+            <button type="button" class="guide-btn" data-odom="turn:-45">Turn left 45°</button>
+            <button type="button" class="guide-btn" data-odom="turn:45">Turn right 45°</button>
+            <button type="button" class="guide-btn" data-odom="reset">Start again</button>
+          </div>
+          <p class="guide-pose" id="odomPose">X 0.0 · Y 0.0 · heading 0°</p>
+          <p class="guide-working" id="odomMath" aria-live="polite">Press a button to move the robot.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="feedback-panel">
+      <h2>The math, one step at a time</h2>
+      <p>LemLib measures from the middle of the field in inches. X grows to the right and Y grows up. A heading of 0° points up, and it grows clockwise.</p>
+      <pre class="guide-code"><code>x = x + distance * sin(heading)
+y = y + distance * cos(heading)</code></pre>
+      <p>Start at (0, 0) facing 0° and drive 24 inches. Sin 0° is 0 and cos 0° is 1, so the robot is at (0, 24). Turn right to 90° and drive 24 inches more. Now sin 90° is 1 and cos 90° is 0, so it ends at (24, 24).</p>
+      <p>A real robot drives and turns at once, so its path is made of curves. The code handles that by taking tiny steps. LemLib updates about 100 times a second, and treats each step as a small arc instead of a straight line.</p>
+    </section>
+
+    <section class="feedback-panel">
+      <h2>What sensors do you need?</h2>
+      <p>You need one thing that measures the heading and one that measures distance. A tracking wheel is a small wheel with no motor. It rolls along the floor and turns a sensor, so it keeps measuring correctly when the drive wheels slip.</p>
+      <div class="guide-table">
+        <table>
+          <thead><tr><th>To measure</th><th>Best</th><th>Also works</th></tr></thead>
+          <tbody>
+            <tr><td>Heading</td><td>V5 Inertial Sensor (IMU)</td><td>Two parallel tracking wheels</td></tr>
+            <tr><td>Forward and back</td><td>One tracking wheel in line with the drive wheels</td><td>The sensors inside the drive motors</td></tr>
+            <tr><td>Sideways</td><td>One tracking wheel across the robot</td><td>None, if traction wheels stop it from sliding</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>LemLib's best setup is one inertial sensor and two tracking wheels, one each way. You can start with just the inertial sensor and the motors. With only omni wheels, though, the robot slides sideways easily, and without a sideways tracking wheel the code never notices.</p>
+    </section>
+
+    <section class="feedback-panel">
+      <h2>Why the position drifts</h2>
+      <p>Odometry adds each step to the last one, so small errors pile up over a match. These are the usual causes:</p>
+      <ul>
+        <li><strong>Wrong wheel size:</strong> older 4&Prime; omni wheels really measure 4.18&Prime;. If the code says 4, a robot told to drive 48 inches goes about 50.</li>
+        <li><strong>Heading slightly off:</strong> an error of 2° puts the robot 3.4 inches to the side after 8 feet.</li>
+        <li><strong>Slipping wheels:</strong> motor sensors count a wheel that spins on the spot as distance. A tracking wheel doesn't.</li>
+        <li><strong>Wrong offset:</strong> the code needs to know how far each tracking wheel is from the robot's turning center. If that is wrong, X and Y change when the robot only spins.</li>
+      </ul>
+    </section>
+
+    <section class="feedback-panel">
+      <h2>Odometry in LemLib</h2>
+      <p>This sets up one inertial sensor and two tracking wheels. Change the ports and distances to match your robot.</p>
+      <pre class="guide-code"><code>pros::Imu imu(10);
+pros::Rotation forward_sensor(11);
+pros::Rotation sideways_sensor(12);
+
+// Sensor, wheel size, inches from the turning center
+// (left and back are negative, right and front are positive)
+lemlib::TrackingWheel forward_wheel(&amp;forward_sensor, lemlib::Omniwheel::NEW_275, -1.5);
+lemlib::TrackingWheel sideways_wheel(&amp;sideways_sensor, lemlib::Omniwheel::NEW_275, -4.0);
+
+lemlib::OdomSensors sensors(&amp;forward_wheel, nullptr, &amp;sideways_wheel, nullptr, &amp;imu);</code></pre>
+      <p>Pass <code>sensors</code> to your <code>lemlib::Chassis</code> and call <code>chassis.calibrate()</code> in <code>initialize()</code>. Then tell it where the robot starts, as the first line of <code>autonomous()</code>:</p>
+      <pre class="guide-code"><code>chassis.setPose(-54, -36, 90); // x, y, heading</code></pre>
+    </section>
+
+    <section class="feedback-panel">
+      <h2>How to test it</h2>
+      <ol>
+        <li>Show X, Y and heading on the brain's screen with <code>chassis.getPose()</code>.</li>
+        <li>Push the robot forward two tiles by hand. Y should go up by about 48.</li>
+        <li>Turn it all the way around ten times on the spot. The heading should change by 3600°, and X and Y should end close to where they began.</li>
+        <li>Push it around a square and back to the start. The further it is from (0, 0), the more there is to fix.</li>
+      </ol>
+      <p>Once the numbers hold up, motions like <a href="lemlib-boomerang-controller.html">LemLib's boomerang controller</a> can rely on them. You can plan them on the field in the <a href="./">path planner</a>, and use <a href="./#replay">match replay</a> to lay a logged run over the plan.</p>
+    </section>
+
+    <p class="guide-sources">Sources: <a href="https://lemlib.readthedocs.io/en/v0.5.0/tutorials/2_configuration.html" target="_blank" rel="noopener">LemLib's configuration guide</a> and its <a href="https://github.com/LemLib/LemLib/blob/stable/src/lemlib/chassis/odom.cpp" target="_blank" rel="noopener">odometry code</a>.</p>
+  </main>
+  <footer class="site-footer">
+    <a href="about.html">About</a>
+    <a href="about.html#contact">Contact</a>
+    <a href="privacy.html">Privacy</a>
+    <a href="documentation.html">Docs</a>
+    <a href="feedback.html">Feedback</a>
+    <a href="https://github.com/yl-loaf/vex-path-planner" target="_blank" rel="noopener">GitHub</a>
+  </footer>
+  <script src="version.js?v=20261230.k1"></script>
+  <script src="theme.js?v=20261230.k1"></script>
+  <script src="guides.js?v=20261230.k1"></script>
+</body>
+</html>

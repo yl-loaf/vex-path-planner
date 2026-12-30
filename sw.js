@@ -17,6 +17,7 @@ const NETWORK_TIMEOUT_MS = 4000;
 const PAGES = [
   "./", "index.html", "ide.html", "translator.html", "tools.html", "tm.html", "team.html",
   "documentation.html", "feedback.html", "stats.html", "about.html", "privacy.html",
+  "vex-drivetrain-speed-calculator.html", "lemlib-boomerang-controller.html", "what-is-odometry-in-vex.html",
 ];
 // Files that pages load from script rather than from their HTML
 const EXTRA_FILES = [

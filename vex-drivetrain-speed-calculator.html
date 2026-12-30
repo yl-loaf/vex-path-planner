@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VEX Drivetrain Speed Calculator for V5 · VEX LemLib</title>
+  <meta name="description" content="Free VEX V5 drivetrain speed calculator. Enter your wheel size, motor cartridge and gears to get top speed in inches per second, feet per second and wheel RPM." />
+  <link rel="canonical" href="https://yl-loaf.github.io/vex-path-planner/vex-drivetrain-speed-calculator.html" />
+  <meta name="robots" content="max-image-preview:large" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="VEX LemLib" />
+  <meta property="og:title" content="VEX Drivetrain Speed Calculator for V5" />
+  <meta property="og:description" content="Free VEX V5 drivetrain speed calculator. Enter your wheel size, motor cartridge and gears to get top speed in inches per second, feet per second and wheel RPM." />
+  <meta property="og:url" content="https://yl-loaf.github.io/vex-path-planner/vex-drivetrain-speed-calculator.html" />
+  <meta property="og:image" content="https://yl-loaf.github.io/vex-path-planner/share.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="An autonomous routine drawn on the VEX Override field in the path planner" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "VEX path planner",
+        "item": "https://yl-loaf.github.io/vex-path-planner/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "Tools",
+        "item": "https://yl-loaf.github.io/vex-path-planner/tools.html"
+      },
+      {
+        "@type": "ListItem",
+        "position": 3,
+        "name": "VEX drivetrain speed calculator",
+        "item": "https://yl-loaf.github.io/vex-path-planner/vex-drivetrain-speed-calculator.html"
+      }
+    ]
+  }
+  </script>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+  <link rel="shortcut icon" href="favicon.ico" />
+  <link rel="preload" href="fonts/ibm-plex-sans-latin.woff2?v=1" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="style.css?v=20261230.k1" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('vex_theme') || (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
+  <script src="link-preload.js?v=20261230.k1" defer></script>
+  <script src="offline.js?v=20261230.k1" defer></script>
+</head>
+<body>
+  <header class="suite-header">
+    <a href="./#home" class="suite-brand" title="Home">VEX LemLib</a>
+    <nav class="suite-nav" aria-label="Main">
+      <a href="./" class="suite-nav-link">Planner</a>
+      <a href="ide.html" class="suite-nav-link">IDE</a>
+      <a href="translator.html" class="suite-nav-link">Translator</a>
+      <a href="tools.html" class="suite-nav-link active">Tools</a>
+      <a href="tm.html" class="suite-nav-link">Competition</a>
+      <a href="team.html" class="suite-nav-link">Team</a>
+      <a href="documentation.html" class="suite-nav-link">Docs</a>
+      <a href="feedback.html" class="suite-nav-link">Feedback</a>
+    </nav>
+    <div class="suite-header-right">
+      <button type="button" class="btn-theme-toggle" aria-label="Toggle theme">
+        <span class="theme-toggle-icon"></span>
+        <span class="theme-toggle-text">Theme</span>
+      </button>
+    </div>
+  </header>
+  <main class="feedback-page info-page guide-page">
+    <p class="guide-crumbs"><a href="tools.html">Tools</a></p>
+    <h1>VEX drivetrain speed calculator</h1>
+    <p class="guide-lead">Pick your wheels, motor cartridge and gears to see how fast a VEX V5 drivetrain can go. A common setup, blue motors geared 36T to 60T on 3.25&Prime; wheels, tops out at 61.3 inches per second.</p>
+
+    <section class="feedback-panel" id="speedCalculator" aria-label="Calculator">
+      <div class="guide-fields">
+        <label>Wheel
+          <select id="speedWheel">
+            <option value="2.75">2.75&Prime;</option>
+            <option value="3.25" selected>3.25&Prime;</option>
+            <option value="4">4&Prime;</option>
+            <option value="4.18">4&Prime; omni, older version (4.18&Prime;)</option>
+          </select>
+        </label>
+        <label>Motor cartridge
+          <select id="speedMotor">
+            <option value="100">Red, 100 RPM</option>
+            <option value="200">Green, 200 RPM</option>
+            <option value="600" selected>Blue, 600 RPM</option>
+          </select>
+        </label>
+        <label>Gear on the motor (teeth)
+          <input id="speedMotorTeeth" type="number" inputmode="numeric" min="6" max="100" step="1" value="36" />
+        </label>
+        <label>Gear on the wheel (teeth)
+          <input id="speedWheelTeeth" type="number" inputmode="numeric" min="6" max="100" step="1" value="60" />
+        </label>
+      </div>
+      <div class="guide-results" aria-live="polite">
+        <div class="guide-result-main"><span>Top speed</span><strong id="speedInches">61.3 in/s</strong></div>
+        <div><span>Feet per second</span><strong id="speedFeet">5.1 ft/s</strong></div>
+        <div><span>Meters per second</span><strong id="speedMeters">1.56 m/s</strong></div>
+        <div><span>Wheel speed</span><strong id="speedRpm">360 RPM</strong></div>
+        <div><span>Across a 12 ft field</span><strong id="speedField">2.4 s</strong></div>
+      </div>
+      <p class="guide-working" id="speedWorking">600 × 36 ÷ 60 = 360 RPM, then 360 ÷ 60 × π × 3.25 = 61.3 in/s</p>
+      <p class="guide-actions"><button type="button" class="guide-btn" id="speedToPlanner">Use in the planner</button> <span id="speedStatus" role="status"></span></p>
+      <p class="feedback-hint">The field time is at top speed all the way, so a real run from standing still takes longer. Wheels driven straight by the motor count as two gears of the same size.</p>
+    </section>
+
+    <section class="feedback-panel">
+      <h2>How to calculate drivetrain speed</h2>
+      <p>The gears change the motor's speed, and the wheel turns that into distance.</p>
+      <ol>
+        <li><strong>Wheel RPM</strong> = motor RPM × teeth on the motor's gear ÷ teeth on the wheel's gear</li>
+        <li><strong>Inches per second</strong> = wheel RPM ÷ 60 × π × wheel diameter</li>
+      </ol>
+      <p>For example, a blue motor turns at 600 RPM. With a 36-tooth gear on it and a 60-tooth gear on the wheel, the wheel turns at 600 × 36 ÷ 60 = 360 RPM, which is 6 turns a second. A 3.25&Prime; wheel rolls 10.2 inches each turn, so the robot moves at 61.3 inches per second.</p>
+      <p>The gears in between don't matter. If a motor gear turns an idler gear that turns the wheel gear, count only the first and the last. That stops being true when two different gears share one shaft.</p>
+    </section>
+
+    <section class="feedback-panel">
+      <h2>Common V5 drivetrain speeds</h2>
+      <div class="guide-table">
+        <table>
+          <thead><tr><th>Wheel</th><th>Motor</th><th>Gears</th><th>RPM</th><th>in/s</th><th>ft/s</th></tr></thead>
+          <tbody>
+            <tr><td>4&Prime;</td><td>Green</td><td>Direct</td><td>200</td><td>41.9</td><td>3.5</td></tr>
+            <tr><td>3.25&Prime;</td><td>Blue</td><td>36T to 60T</td><td>360</td><td>61.3</td><td>5.1</td></tr>
+            <tr><td>4&Prime;</td><td>Blue</td><td>36T to 72T</td><td>300</td><td>62.8</td><td>5.2</td></tr>
+            <tr><td>2.75&Prime;</td><td>Blue</td><td>36T to 48T</td><td>450</td><td>64.8</td><td>5.4</td></tr>
+            <tr><td>3.25&Prime;</td><td>Blue</td><td>48T to 72T</td><td>400</td><td>68.1</td><td>5.7</td></tr>
+            <tr><td>2.75&Prime;</td><td>Blue</td><td>48T to 60T</td><td>480</td><td>69.1</td><td>5.8</td></tr>
+            <tr><td>4&Prime;</td><td>Blue</td><td>36T to 60T</td><td>360</td><td>75.4</td><td>6.3</td></tr>
+            <tr><td>3.25&Prime;</td><td>Blue</td><td>36T to 48T</td><td>450</td><td>76.6</td><td>6.4</td></tr>
+            <tr><td>2.75&Prime;</td><td>Blue</td><td>Direct</td><td>600</td><td>86.4</td><td>7.2</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>In a well-known <a href="https://www.vexforum.com/t/catalogue-of-drive-gearings/109498" target="_blank" rel="noopener">VEX Forum list of drive gearings</a>, the author finds that speeds below 62 in/s work well even with four motors, and advises against going above 70 in/s unless you know what you're doing.</p>
+    </section>
+
+    <section class="feedback-panel">
+      <h2>Fast or strong?</h2>
+      <p>Gears trade speed for turning force, called torque. Halve the wheel's speed and it pushes about twice as hard. A drivetrain that is geared too fast speeds up slowly, loses pushing matches and heats its motors.</p>
+      <p>More motors don't raise the top speed. They help the robot reach it sooner and hold it while pushing. In the 2026–27 V5 Robotics Competition, all the drivetrain's motors together may use up to 55 W, and the whole robot up to 88 W (rules R11 and R10 in the <a href="https://manuals.vex.com/" target="_blank" rel="noopener">game manual</a>). That is five 11 W motors, or four 11 W and two 5.5 W.</p>
+      <p>Real robots are a little slower than the number here, because of friction and weight. Time your robot over a few tiles and use that speed when you plan a routine.</p>
+    </section>
+
+    <section class="feedback-panel">
+      <h2>Use the result</h2>
+      <p><strong>In LemLib:</strong> the drivetrain needs the wheel's RPM, not the motor's. For this setup:</p>
+      <pre class="guide-code"><code id="speedCode">lemlib::Drivetrain drivetrain(&amp;left_motors, &amp;right_motors,
+                              12.5, // track width in inches: measure yours
+                              lemlib::Omniwheel::NEW_325,
+                              360, // wheel RPM
+                              2); // horizontal drift</code></pre>
+      <p><strong>In the planner:</strong> press <strong>Use in the planner</strong> above, and the <a href="./">path planner</a> simulates your routine with this drivetrain. More calculators are on the <a href="tools.html">Tools page</a>.</p>
+      <p><strong>In CAD:</strong> <a href="https://yl-loaf.github.io/forgecad-site/vex-drivetrain-cad.html">How to CAD a VEX drivetrain</a> builds the 36T to 60T drive part by part.</p>
+    </section>
+
+    <p class="guide-sources">Sources: VEX on <a href="https://kb.vex.com/hc/en-us/articles/360035590932" target="_blank" rel="noopener">gear ratios</a>, <a href="https://kb.vex.com/hc/en-us/articles/360044325872-Understanding-V5-Smart-Motor-Performance" target="_blank" rel="noopener">V5 motors</a> and <a href="https://kb.vex.com/hc/en-us/articles/38888566734612-Understanding-VEX-V5-Wheels" target="_blank" rel="noopener">wheels</a>, and <a href="https://lemlib.readthedocs.io/en/v0.5.0/tutorials/2_configuration.html" target="_blank" rel="noopener">LemLib's configuration guide</a> for wheel sizes.</p>
+  </main>
+  <footer class="site-footer">
+    <a href="about.html">About</a>
+    <a href="about.html#contact">Contact</a>
+    <a href="privacy.html">Privacy</a>
+    <a href="documentation.html">Docs</a>
+    <a href="feedback.html">Feedback</a>
+    <a href="https://github.com/yl-loaf/vex-path-planner" target="_blank" rel="noopener">GitHub</a>
+  </footer>
+  <script src="version.js?v=20261230.k1"></script>
+  <script src="theme.js?v=20261230.k1"></script>
+  <script src="guides.js?v=20261230.k1"></script>
+</body>
+</html>

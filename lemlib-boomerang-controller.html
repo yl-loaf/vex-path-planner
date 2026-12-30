@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LemLib Boomerang Controller Explained · VEX LemLib</title>
+  <meta name="description" content="How the boomerang controller behind LemLib moveToPose works, what lead and horizontalDrift change, with a diagram you can move and C++ you can copy." />
+  <link rel="canonical" href="https://yl-loaf.github.io/vex-path-planner/lemlib-boomerang-controller.html" />
+  <meta name="robots" content="max-image-preview:large" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="VEX LemLib" />
+  <meta property="og:title" content="LemLib Boomerang Controller Explained" />
+  <meta property="og:description" content="How the boomerang controller behind LemLib moveToPose works, what lead and horizontalDrift change, with a diagram you can move and C++ you can copy." />
+  <meta property="og:url" content="https://yl-loaf.github.io/vex-path-planner/lemlib-boomerang-controller.html" />
+  <meta property="og:image" content="https://yl-loaf.github.io/vex-path-planner/share.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="An autonomous routine drawn on the VEX Override field in the path planner" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "VEX path planner",
+        "item": "https://yl-loaf.github.io/vex-path-planner/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "Docs",
+        "item": "https://yl-loaf.github.io/vex-path-planner/documentation.html"
+      },
+      {
+        "@type": "ListItem",
+        "position": 3,
+        "name": "LemLib boomerang controller",
+        "item": "https://yl-loaf.github.io/vex-path-planner/lemlib-boomerang-controller.html"
+      }
+    ]
+  }
+  </script>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+  <link rel="shortcut icon" href="favicon.ico" />
+  <link rel="preload" href="fonts/ibm-plex-sans-latin.woff2?v=1" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="style.css?v=20261230.k1" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('vex_theme') || (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
+  <script src="link-preload.js?v=20261230.k1" defer></script>
+  <script src="offline.js?v=20261230.k1" defer></script>
+</head>
+<body>
+  <header class="suite-header">
+    <a href="./#home" class="suite-brand" title="Home">VEX LemLib</a>
+    <nav class="suite-nav" aria-label="Main">
+      <a href="./" class="suite-nav-link">Planner</a>
+      <a href="ide.html" class="suite-nav-link">IDE</a>
+      <a href="translator.html" class="suite-nav-link">Translator</a>
+      <a href="tools.html" class="suite-nav-link">Tools</a>
+      <a href="tm.html" class="suite-nav-link">Competition</a>
+      <a href="team.html" class="suite-nav-link">Team</a>
+      <a href="documentation.html" class="suite-nav-link active">Docs</a>
+      <a href="feedback.html" class="suite-nav-link">Feedback</a>
+    </nav>
+    <div class="suite-header-right">
+      <button type="button" class="btn-theme-toggle" aria-label="Toggle theme">
+        <span class="theme-toggle-icon"></span>
+        <span class="theme-toggle-text">Theme</span>
+      </button>
+    </div>
+  </header>
+  <main class="feedback-page info-page guide-page">
+    <p class="guide-crumbs"><a href="documentation.html">Docs</a></p>
+    <h1>LemLib boomerang controller</h1>
+    <p class="guide-lead">The boomerang controller drives a robot to a point so that it arrives facing the way you chose. In LemLib you use it by calling <code>moveToPose</code>. Instead of driving straight at the target, the robot chases a moving point called the carrot, which bends its path into a curve.</p>
+
+    <section class="feedback-panel" id="boomerangDemo" aria-label="Diagram">
+      <h2>Try it</h2>
+      <div class="guide-demo">
+        <svg id="boomSvg" viewBox="-14 -78 76 90" role="img" aria-label="A robot curving from the start to a target 36 inches right and 36 inches up, chasing the carrot point"></svg>
+        <div class="guide-sliders">
+          <label>Lead: <output id="boomLeadOut">0.6</output><input id="boomLead" type="range" min="0" max="0.8" step="0.05" value="0.6" /></label>
+          <label>Final heading: <output id="boomHeadingOut">90°</output><input id="boomHeading" type="range" min="0" max="150" step="5" value="90" /></label>
+          <label>Along the path: <output id="boomProgressOut">0%</output><input id="boomProgress" type="range" min="0" max="100" step="1" value="0" /></label>
+          <p class="guide-key"><span class="key-robot"></span>robot <span class="key-carrot"></span>carrot <span class="key-target"></span>target</p>
+        </div>
+      </div>
+      <p class="feedback-hint">Slide "Along the path" and watch the carrot close in on the target as the robot does. It's a simplified robot using LemLib's carrot formula, so yours will take a slightly different line.</p>
+    </section>
+
+    <section class="feedback-panel">
+      <h2>How the carrot point works</h2>
+      <p>The carrot sits behind the target, on the line the robot should arrive along. Its distance from the target is <code>lead</code> times the robot's own distance from the target:</p>
+      <pre class="guide-code"><code>carrot.x = target.x - distance * lead * sin(heading)
+carrot.y = target.y - distance * lead * cos(heading)</code></pre>
+      <p>Say the robot is at (0, 0) and should reach (36, 36) facing 90°, which is to the right. It is 50.9 inches away. With a lead of 0.6 the carrot is 0.6 × 50.9 = 30.5 inches to the left of the target, at (5.5, 36). So the robot first drives almost straight up the field, not at the target.</p>
+      <p>As it gets closer the carrot moves in. At 20 inches away it is 12 inches from the target, and the robot is already turning right. Within 7.5 inches, LemLib 0.5 drops the carrot, aims at the target itself and turns to the final heading.</p>
+    </section>
+
+    <section class="feedback-panel">
+      <h2>moveToPose example</h2>
+      <pre class="guide-code"><code>// Start at (0, 0), facing up the field
+chassis.setPose(0, 0, 0);
+
+// Go to (36, 36) and finish facing right, within 3 seconds
+chassis.moveToPose(36, 36, 90, 3000, {.lead = 0.6, .maxSpeed = 100});
+
+// Wait here until the robot has arrived
+chassis.waitUntilDone();</code></pre>
+      <p>Positions are in inches. A heading of 0° points up the field and grows clockwise, so 90° is to the right. To arrive backwards, add <code>.forwards = false</code>.</p>
+    </section>
+
+    <section class="feedback-panel">
+      <h2>What each setting does</h2>
+      <div class="guide-table">
+        <table>
+          <thead><tr><th>Setting</th><th>Default</th><th>What it changes</th></tr></thead>
+          <tbody>
+            <tr><td><code>lead</code></td><td>0.6</td><td>How wide the curve is, from 0 to 1. Higher swings wider. At 0 the carrot is the target, so the robot drives straight at it.</td></tr>
+            <tr><td><code>horizontalDrift</code></td><td>from your drivetrain</td><td>How fast the robot may go while turning. LemLib suggests starting at 2 with only omni wheels, and 8 with traction wheels in the center.</td></tr>
+            <tr><td><code>maxSpeed</code></td><td>127</td><td>The speed limit, from 0 to 127.</td></tr>
+            <tr><td><code>minSpeed</code></td><td>0</td><td>Above 0, the robot keeps rolling at the end instead of settling. It's less exact, and useful when another motion follows.</td></tr>
+            <tr><td><code>earlyExitRange</code></td><td>0</td><td>How far from the target the motion may end. It only works when <code>minSpeed</code> is above 0.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="feedback-panel">
+      <h2>When it goes wrong</h2>
+      <ul>
+        <li><strong>The robot swings out too far:</strong> lower <code>lead</code>, for example from 0.6 to 0.3.</li>
+        <li><strong>It arrives facing the wrong way:</strong> raise <code>lead</code> a little or start further away, so the curve has room. If it still turns past the heading, <a href="documentation.html#section-pid-tuning">tune the angular PID</a>.</li>
+        <li><strong>It slides sideways in the curve:</strong> lower <code>horizontalDrift</code> or <code>maxSpeed</code>.</li>
+        <li><strong>It misses by the same amount each time:</strong> the robot's idea of where it is may be off. See <a href="what-is-odometry-in-vex.html">What is odometry in VEX?</a></li>
+      </ul>
+    </section>
+
+    <section class="feedback-panel">
+      <h2>moveToPose or moveToPoint?</h2>
+      <p>Use <code>moveToPoint</code> when only the position matters. LemLib's own guide calls it the simplest and fastest way to a point. Use <code>moveToPose</code> when the robot must arrive facing something, like backing into a goal.</p>
+      <p>You can draw both on the field in the <a href="./">path planner</a>, simulate them and copy the C++. EZ-Template, RW-Template and JAR-Template have their own version of this motion: the <a href="documentation.html#section-cheat-sheet">cheat sheet</a> shows them side by side.</p>
+    </section>
+
+    <p class="guide-sources">Sources: <a href="https://lemlib.readthedocs.io/en/stable/tutorials/6_lateral_motion.html" target="_blank" rel="noopener">LemLib's lateral motion guide</a>, its <a href="https://lemlib.readthedocs.io/en/master/api/chassis.html" target="_blank" rel="noopener">chassis reference</a>, and the code of <a href="https://github.com/LemLib/LemLib/blob/stable/src/lemlib/chassis/motions/moveToPose.cpp" target="_blank" rel="noopener">moveToPose</a>.</p>
+  </main>
+  <footer class="site-footer">
+    <a href="about.html">About</a>
+    <a href="about.html#contact">Contact</a>
+    <a href="privacy.html">Privacy</a>
+    <a href="documentation.html">Docs</a>
+    <a href="feedback.html">Feedback</a>
+    <a href="https://github.com/yl-loaf/vex-path-planner" target="_blank" rel="noopener">GitHub</a>
+  </footer>
+  <script src="version.js?v=20261230.k1"></script>
+  <script src="theme.js?v=20261230.k1"></script>
+  <script src="guides.js?v=20261230.k1"></script>
+</body>
+</html>
