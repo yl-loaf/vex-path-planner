@@ -43,7 +43,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
   <link rel="shortcut icon" href="favicon.ico" />
   <link rel="preload" href="fonts/ibm-plex-sans-latin.woff2?v=1" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="style.css?v=20261230.k1" />
+  <link rel="stylesheet" href="style.css?v=20261230.k2" />
   <script>
     (function () {
       try {
@@ -616,8 +616,8 @@
     .tool-note { margin: 0; font-size: 0.75rem; line-height: 1.5; color: var(--muted); }
     .tool-note a { color: var(--accent-text); }
   </style>
-  <script src="link-preload.js?v=20261230.k1" defer></script>
-  <script src="offline.js?v=20261230.k1" defer></script>
+  <script src="link-preload.js?v=20261230.k2" defer></script>
+  <script src="offline.js?v=20261230.k2" defer></script>
 </head>
 <body class="tools-page-body">
 
@@ -713,11 +713,13 @@
 
           <div class="tool-form-grid">
             <div class="tool-field">
-              <label for="dynoMotors">Drive Motor Count</label>
+              <label for="dynoMotors">Drive Motors</label>
+              <!-- The value is how many 11 W motors the drive is worth: two 5.5 W motors count as one -->
               <select id="dynoMotors">
-                <option value="4">4 Motors (44W)</option>
-                <option value="6" selected>6 Motors (66W)</option>
-                <option value="8">8 Motors (88W)</option>
+                <option value="4">4 × 11W (44W)</option>
+                <option value="5" selected>4 × 11W + 2 × 5.5W (55W)</option>
+                <option value="6">6 × 11W (66W, VEX U or AI only)</option>
+                <option value="8">8 × 11W (88W, VEX U or AI only)</option>
               </select>
             </div>
             <div class="tool-field">
@@ -733,7 +735,7 @@
             </div>
             <div class="result-cell">
               <span class="result-label">Loaded Speed</span>
-              <strong class="result-val green" id="dynoLoadedSpeed">58.3 in/s</strong>
+              <strong class="result-val green" id="dynoLoadedSpeed">57.0 in/s</strong>
             </div>
             <div class="result-cell">
               <span class="result-label">Wheel RPM</span>
@@ -741,14 +743,14 @@
             </div>
             <div class="result-cell">
               <span class="result-label">Cross 12ft Field</span>
-              <strong class="result-val amber" id="dynoFieldTime">2.47s</strong>
+              <strong class="result-val amber" id="dynoFieldTime">2.53s</strong>
             </div>
           </div>
 
-          <p class="tool-note">Free speed is wheel RPM ÷ 60 × wheel circumference. Loaded speed is an estimate from the robot's weight and motor count, so measure your own robot too. For any gear sizes, use the full <a href="vex-drivetrain-speed-calculator.html">VEX drivetrain speed calculator</a>.</p>
+          <p class="tool-note">Free speed is wheel RPM ÷ 60 × wheel circumference. Loaded speed is an estimate from the robot's weight and motor count, so measure your own robot too. In the 2026–27 V5 Robotics Competition a drivetrain's motors may add up to 55W (rule R11). VEX U and VEX AI have no such limit. For any gear sizes, use the full <a href="vex-drivetrain-speed-calculator.html">VEX drivetrain speed calculator</a>.</p>
 
           <div class="tool-actions-row">
-            <span style="font-size:0.75rem; color:var(--muted);" id="dynoRecommendation">Recommended defaultMaxSpeed: 115</span>
+            <span style="font-size:0.75rem; color:var(--muted);" id="dynoRecommendation">Recommended defaultMaxSpeed: 112 | Power: 55W</span>
             <button type="button" class="btn-tool-action primary" id="btnApplyDynoToBot">
               Use in the planner
             </button>
@@ -1272,10 +1274,10 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
   </div>
 
   <!-- Scripts -->
-  <script src="version.js?v=20261230.k1"></script>
-  <script src="site-services.js?v=20261230.k1"></script>
-  <script src="theme.js?v=20261230.k1"></script>
-  <script src="override-points.js?v=20261230.k1"></script>
+  <script src="version.js?v=20261230.k2"></script>
+  <script src="site-services.js?v=20261230.k2"></script>
+  <script src="theme.js?v=20261230.k2"></script>
+  <script src="override-points.js?v=20261230.k2"></script>
   <script>
     // =========================================================================
     // Tools Suite Main Interactivity Engine
@@ -1370,7 +1372,7 @@ chassis.moveToPose(36, 36, 90, 2500, {.lead = 0.65, .maxSpeed = 127});</div>
         const d = parseFloat(dynoWheelDiam?.value || "2.75");
         const cart = parseFloat(dynoCartridge?.value || "600");
         const ratio = parseFloat(dynoRatio?.value || "0.75"); // driven / driving
-        const motors = parseInt(dynoMotors?.value || "6", 10);
+        const motors = parseInt(dynoMotors?.value || "5", 10);
         const weight = parseFloat(dynoWeight?.value || "14.5");
 
         const wheelRpm = cart * ratio;

@@ -48,7 +48,7 @@
   <meta http-equiv="Expires" content="0" />
 
   <link rel="preload" href="fonts/ibm-plex-sans-latin.woff2?v=1" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="style.css?v=20261230.k1" />
+  <link rel="stylesheet" href="style.css?v=20261230.k2" />
   <script>
     (function () {
       try {
@@ -57,8 +57,8 @@
       } catch (e) {}
     })();
   </script>
-  <script src="link-preload.js?v=20261230.k1" defer></script>
-  <script src="offline.js?v=20261230.k1" defer></script>
+  <script src="link-preload.js?v=20261230.k2" defer></script>
+  <script src="offline.js?v=20261230.k2" defer></script>
 </head>
 <body>
   <!-- =================================================================
@@ -651,9 +651,10 @@
               <div class="row" style="margin-bottom:4px;">
                 <label title="Number of drivetrain drive motors">Motors
                   <select id="botMotorCount" style="font-size:0.72rem;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius: var(--radius);">
-                    <option value="6" selected>6-Motor (3L/3R)</option>
-                    <option value="4">4-Motor (2L/2R)</option>
-                    <option value="8">8-Motor (4L/4R)</option>
+                    <option value="4">4 × 11W (44W)</option>
+                    <option value="5">4 × 11W + 2 × 5.5W (55W)</option>
+                    <option value="6" selected>6 × 11W (66W, VEX U or AI only)</option>
+                    <option value="8">8 × 11W (88W, VEX U or AI only)</option>
                   </select>
                 </label>
                 <label title="Total robot weight including battery and mechanisms">Weight (lbs)
@@ -1897,10 +1898,10 @@ void autonomous() {
         <div class="physics-top-toolbar">
           <div class="physics-presets-bar">
             <span class="presets-label">Drivetrain Presets:</span>
-            <button type="button" class="btn-physics-preset" data-preset="6m_speed">6-Motor 600 RPM (14 lbs)</button>
-            <button type="button" class="btn-physics-preset" data-preset="6m_balanced">6-Motor 450 RPM (15 lbs)</button>
-            <button type="button" class="btn-physics-preset" data-preset="8m_heavy">8-Motor 360 RPM (18 lbs)</button>
-            <button type="button" class="btn-physics-preset" data-preset="4m_starter">4-Motor 200 RPM (12 lbs)</button>
+            <button type="button" class="btn-physics-preset" data-preset="55w_speed">55W 600 RPM (14 lbs)</button>
+            <button type="button" class="btn-physics-preset" data-preset="55w_balanced">55W 450 RPM (15 lbs)</button>
+            <button type="button" class="btn-physics-preset" data-preset="8m_heavy">88W 360 RPM (18 lbs, VEX U or AI only)</button>
+            <button type="button" class="btn-physics-preset" data-preset="4m_starter">44W 200 RPM (12 lbs)</button>
           </div>
           <div class="physics-period-toggle">
             <span class="period-label">Rule:</span>
@@ -1919,9 +1920,10 @@ void autonomous() {
             <div class="physics-form-row">
               <label>Drive Motor Count
                 <select id="physMotorCount">
-                  <option value="6" selected>6 Motors (3L / 3R - Competitive Standard)</option>
-                  <option value="4">4 Motors (2L / 2R - Classic)</option>
-                  <option value="8">8 Motors (4L / 4R - High Torque Pusher)</option>
+                  <option value="4">4 × 11W (44W)</option>
+                  <option value="5">4 × 11W + 2 × 5.5W (55W, the V5RC limit)</option>
+                  <option value="6" selected>6 × 11W (66W, VEX U or AI only)</option>
+                  <option value="8">8 × 11W (88W, VEX U or AI only)</option>
                 </select>
               </label>
             </div>
@@ -3271,30 +3273,30 @@ void autonomous() {
     </div>
   </div>
 
-  <script src="version.js?v=20261230.k1"></script>
+  <script src="version.js?v=20261230.k2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script src="firebase-config.js?v=20261230.k1"></script>
-  <script src="analytics-tracker.js?v=20261230.k1"></script>
-  <script src="google-drive-sync.js?v=20261230.k1"></script>
-  <script src="session-guard.js?v=20261230.k1"></script>
-  <script src="feedback-replies.js?v=20261230.k1"></script>
-  <script src="theme.js?v=20261230.k1"></script>
-  <script src="v5-brain-serial.js?v=20261230.k1"></script>
-  <script src="codegen.js?v=20261230.k1"></script>
-  <script src="starter-projects.js?v=20261230.k1"></script>
-  <script src="project-manager.js?v=20261230.k1"></script>
-  <script src="cpp-parser.js?v=20261230.k1"></script>
-  <script src="override-points.js?v=20261230.k1"></script>
-  <script src="scoring-engine.js?v=20261230.k1"></script>
-  <script src="example-routines.js?v=20261230.k1"></script>
-  <script src="match-analysis-engine.js?v=20261230.k1"></script>
-  <script src="field-collision.js?v=20261230.k1"></script>
-  <script src="simulator.js?v=20261230.k1"></script>
-  <script src="app.js?v=20261230.k1"></script>
-  <script src="tutorial.js?v=20261230.k1"></script>
+  <script src="firebase-config.js?v=20261230.k2"></script>
+  <script src="analytics-tracker.js?v=20261230.k2"></script>
+  <script src="google-drive-sync.js?v=20261230.k2"></script>
+  <script src="session-guard.js?v=20261230.k2"></script>
+  <script src="feedback-replies.js?v=20261230.k2"></script>
+  <script src="theme.js?v=20261230.k2"></script>
+  <script src="v5-brain-serial.js?v=20261230.k2"></script>
+  <script src="codegen.js?v=20261230.k2"></script>
+  <script src="starter-projects.js?v=20261230.k2"></script>
+  <script src="project-manager.js?v=20261230.k2"></script>
+  <script src="cpp-parser.js?v=20261230.k2"></script>
+  <script src="override-points.js?v=20261230.k2"></script>
+  <script src="scoring-engine.js?v=20261230.k2"></script>
+  <script src="example-routines.js?v=20261230.k2"></script>
+  <script src="match-analysis-engine.js?v=20261230.k2"></script>
+  <script src="field-collision.js?v=20261230.k2"></script>
+  <script src="simulator.js?v=20261230.k2"></script>
+  <script src="app.js?v=20261230.k2"></script>
+  <script src="tutorial.js?v=20261230.k2"></script>
   <script>
     (function () {
       if (window.history && window.history.replaceState && window.location.search.includes("reload=")) {

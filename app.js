@@ -47,7 +47,7 @@
     turnDrift: 1.0,
     defaultLead: 0.6,
     // Real-Time Drive Physics & Auton Clock
-    motorCount: 6,
+    motorCount: 6, // how many 11 W motors the drive is worth: two 5.5 W motors count as one
     robotWeightLbs: 15.0,
     wheelTraction: 0.85,
     batteryVolts: 12.8,
@@ -12131,8 +12131,8 @@ lemlib::ControllerSettings ${currentMode}_controller(
 
     // Preset buttons
     const presets = {
-      "6m_speed": { motorCount: 6, rpm: 600, weight: 14.0, diam: 3.25, traction: 0.85 },
-      "6m_balanced": { motorCount: 6, rpm: 450, weight: 15.0, diam: 3.25, traction: 0.85 },
+      "55w_speed": { motorCount: 5, rpm: 600, weight: 14.0, diam: 3.25, traction: 0.85 },
+      "55w_balanced": { motorCount: 5, rpm: 450, weight: 15.0, diam: 3.25, traction: 0.85 },
       "8m_heavy": { motorCount: 8, rpm: 360, weight: 18.0, diam: 4.0, traction: 1.10 },
       "4m_starter": { motorCount: 4, rpm: 200, weight: 12.0, diam: 4.0, traction: 0.85 },
     };
