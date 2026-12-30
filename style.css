@@ -13964,7 +13964,7 @@ input[type="range"] { min-width: 0; max-width: 100%; }
 .guide-results .guide-result-main { grid-column: 1 / -1; }
 .guide-results .guide-result-main strong { font-size: 1.8rem; line-height: 1.2; color: var(--accent-text); }
 .guide-page .guide-working { min-height: 3.2em; font-size: 0.86rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.guide-page .guide-actions { margin-top: 0; font-size: 0.86rem; }
+.guide-page .guide-actions { margin-top: 8px; font-size: 0.86rem; }
 .guide-btn { min-height: 40px; padding: 0 14px; font-size: 0.9rem; font-weight: 500; color: var(--text-heading); background: var(--btn-bg); border: 1px solid var(--btn-border); border-radius: var(--radius); cursor: pointer; }
 .guide-btn:hover { border-color: var(--accent-text); }
 .guide-btn:disabled { opacity: 0.5; cursor: default; }
@@ -13975,7 +13975,8 @@ input[type="range"] { min-width: 0; max-width: 100%; }
 .guide-demo { display: grid; grid-template-columns: 300px 1fr; gap: 20px; align-items: start; margin-top: 14px; }
 .guide-demo svg { display: block; width: 100%; background: var(--card-inner); border: 1px solid var(--border); border-radius: var(--radius); }
 .guide-sliders { display: grid; gap: 14px; }
-.guide-sliders input { width: 100%; height: 28px; }
+.guide-sliders label { display: block; }
+.guide-sliders input { display: block; width: 100%; height: 28px; margin-top: 2px; }
 .guide-sliders output { color: var(--text-heading); }
 .guide-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .guide-page .guide-pose { margin: 0; font-size: 1.05rem; font-weight: 600; color: var(--text-heading); font-variant-numeric: tabular-nums; }
@@ -13997,4 +13998,5 @@ input[type="range"] { min-width: 0; max-width: 100%; }
   .guide-results { grid-template-columns: 1fr 1fr; }
   .guide-demo { grid-template-columns: 1fr; }
   .guide-demo svg { max-height: 330px; }
+  .guide-table th, .guide-table td { padding-right: 10px; }
 }

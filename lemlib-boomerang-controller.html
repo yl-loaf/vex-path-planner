@@ -91,9 +91,9 @@
       <div class="guide-demo">
         <svg id="boomSvg" viewBox="-14 -78 76 90" role="img" aria-label="A robot curving from the start to a target 36 inches right and 36 inches up, chasing the carrot point"></svg>
         <div class="guide-sliders">
+          <label>Along the path: <output id="boomProgressOut">0%</output><input id="boomProgress" type="range" min="0" max="100" step="1" value="0" /></label>
           <label>Lead: <output id="boomLeadOut">0.6</output><input id="boomLead" type="range" min="0" max="0.8" step="0.05" value="0.6" /></label>
           <label>Final heading: <output id="boomHeadingOut">90°</output><input id="boomHeading" type="range" min="0" max="150" step="5" value="90" /></label>
-          <label>Along the path: <output id="boomProgressOut">0%</output><input id="boomProgress" type="range" min="0" max="100" step="1" value="0" /></label>
           <p class="guide-key"><span class="key-robot"></span>robot <span class="key-carrot"></span>carrot <span class="key-target"></span>target</p>
         </div>
       </div>
@@ -124,18 +124,14 @@ chassis.waitUntilDone();</code></pre>
 
     <section class="feedback-panel">
       <h2>What each setting does</h2>
-      <div class="guide-table">
-        <table>
-          <thead><tr><th>Setting</th><th>Default</th><th>What it changes</th></tr></thead>
-          <tbody>
-            <tr><td><code>lead</code></td><td>0.6</td><td>How wide the curve is, from 0 to 1. Higher swings wider. At 0 the carrot is the target, so the robot drives straight at it.</td></tr>
-            <tr><td><code>horizontalDrift</code></td><td>from your drivetrain</td><td>How fast the robot may go while turning. LemLib suggests starting at 2 with only omni wheels, and 8 with traction wheels in the center.</td></tr>
-            <tr><td><code>maxSpeed</code></td><td>127</td><td>The speed limit, from 0 to 127.</td></tr>
-            <tr><td><code>minSpeed</code></td><td>0</td><td>Above 0, the robot keeps rolling at the end instead of settling. It's less exact, and useful when another motion follows.</td></tr>
-            <tr><td><code>earlyExitRange</code></td><td>0</td><td>How far from the target the motion may end. It only works when <code>minSpeed</code> is above 0.</td></tr>
-          </tbody>
-        </table>
-      </div>
+      <p>These go in the braces at the end of <code>moveToPose</code>. The number is what you get if you leave the setting out.</p>
+      <ul>
+        <li><strong><code>lead</code>, 0.6:</strong> how wide the curve is, from 0 to 1. Higher swings wider. At 0 the carrot is the target, so the robot drives straight at it.</li>
+        <li><strong><code>horizontalDrift</code>, from your drivetrain:</strong> how fast the robot may go while turning. LemLib suggests starting at 2 with only omni wheels, and 8 with traction wheels in the center.</li>
+        <li><strong><code>maxSpeed</code>, 127:</strong> the speed limit, from 0 to 127.</li>
+        <li><strong><code>minSpeed</code>, 0:</strong> above 0, the robot keeps rolling at the end instead of settling. It's less exact, and useful when another motion follows.</li>
+        <li><strong><code>earlyExitRange</code>, 0:</strong> how far from the target the motion may end, in inches. It only works when <code>minSpeed</code> is above 0.</li>
+      </ul>
     </section>
 
     <section class="feedback-panel">
